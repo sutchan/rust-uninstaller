@@ -39,6 +39,7 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
+| [`docs/PROJECT-KICKOFF.md`](docs/PROJECT-KICKOFF.md) | 项目启动规格书：项目目标与核心范围、关键需求与验收标准、目标用户与使用场景、交付物优先级、技术约束与限制、里程碑与时间预期、探索性任务与风险、输出要求与可交付完成度 | 已交付（启动规格） |
 | [`docs/PRD.md`](docs/PRD.md) | **唯一需求来源**：项目概述、目标用户、FR-01~FR-14、NFR-01~NFR-08、用户旅程、需求追踪矩阵、待确认问题、术语表 | 已交付 |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | 优先级框架（MoSCoW + RICE）、依赖图、M0~M6 迭代计划、退出条件、范围裁剪策略 | 已交付 |
 | [`docs/RISKS.md`](docs/RISKS.md) | 风险登记册 R-01~R-13：概率/影响/等级、触发信号、缓解与应急预案、责任人、风险矩阵 | 已交付 |
@@ -56,7 +57,7 @@
 | [`VERSION`](VERSION) | 版本唯一来源（当前为 `0.1.0`，与 README 徽章/页脚、CHANGELOG 一致） | 已交付（根配置） |
 | [`.gitignore`](.gitignore) | 忽略规则：构建产物、会话级临时目录 `.tmp/`、测试与审计报告产物、日志与本机 OS 产物 | 已交付（根配置） |
 
-> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 12 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
+> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 13 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
 
 状态口径：**已交付**＝该文档已定稿并纳入版本控制；**规划稿**＝依据当前需求与设计文档写成的面向使用者说明，功能随 M1~M6 落地（文中所述行为以发布版本为准）；**设计期参考**＝面向实现与评审的技术参考，不含可执行代码；**社区指南**＝贡献流程与反馈规范。
 
@@ -68,8 +69,8 @@
 | --- | --- | --- |
 | 最终用户 | `docs/USER-GUIDE.md` → `docs/FAQ.md` → `docs/PRD.md` §1~§2（了解范围） | 先看怎么装、怎么用、出问题怎么办；关心「会不会误删」直接看 FAQ 第 B、H 组，「会不会联网或上传」看第 J 组 |
 | IT 管理员 | `docs/USER-GUIDE.md` §2（安装/便携/数据位置）→ §4（隐私与备份）→ `docs/CLI-REFERENCE.md` → `docs/EXAMPLES.md` → `docs/RISKS.md` | 关注静默部署形态、配置基线（`config.json`）与脚本化调用；便携模式不写注册表是主要卖点 |
-| 新贡献者 | `README.md` → `.github/CONTRIBUTING.md` → `docs/ARCHITECTURE.md` §1~§4（架构与文件清单）→ `docs/QA-PLAN.md` §2~§3（测试与门禁）→ `docs/EXAMPLES.md` | 先看边界与目录约定，再按 `docs/ARCHITECTURE.md` §4.2 的文件清单和 `docs/EXAMPLES.md` 的贡献者命令上手 |
-| 架构 / 技术评审 | `docs/PRD.md` → `docs/ARCHITECTURE.md`（含 §14 技术复核、§15 实施基线）→ `docs/DATA-MODEL.md` → `docs/UI-UX-SPEC.md` → `docs/RISKS.md` | 需求以 PRD 为唯一来源；技术口径以 ARCHITECTURE / DATA-MODEL 为准；两者不一致时按 PRD §8「冲突处理约定」同轮同步 |
+| 新贡献者 | `docs/PROJECT-KICKOFF.md` → `README.md` → `.github/CONTRIBUTING.md` → `docs/ARCHITECTURE.md` §1~§4（架构与文件清单）→ `docs/QA-PLAN.md` §2~§3（测试与门禁）→ `docs/EXAMPLES.md` | 先看启动规格与边界，再按 `docs/ARCHITECTURE.md` §4.2 的文件清单和 `docs/EXAMPLES.md` 的贡献者命令上手 |
+| 架构 / 技术评审 | `docs/PROJECT-KICKOFF.md` → `docs/PRD.md` → `docs/ARCHITECTURE.md`（含 §14 技术复核、§15 实施基线）→ `docs/DATA-MODEL.md` → `docs/UI-UX-SPEC.md` → `docs/RISKS.md` | 需求以 PRD 为唯一来源；技术口径以 ARCHITECTURE / DATA-MODEL 为准；两者不一致时按 PRD §8「冲突处理约定」同轮同步 |
 | QA | `docs/QA-PLAN.md` §6（用例）→ §8（门禁与 GA 检查）→ §9（需求-测试追踪矩阵）→ `docs/PRD.md` §4~§5（AC 与 NFR）→ `docs/UI-UX-SPEC.md` §12（界面验收清单） | 用例编号、章节与 NFR/风险 ID 一一对应；`docs/QA-PLAN.md` §9.3 可回溯到 `docs/RISKS.md` |
 
 > 跨文档索引：需求的唯一来源是 `docs/PRD.md`；界面元素 id 只以 `docs/UI-UX-SPEC.md` §10 为准；`config.json` 字段与默认值只以 `docs/DATA-MODEL.md` §2.9 / §6.2 为准；里程碑与交付节奏只以 `docs/ROADMAP.md` 为准。
@@ -115,7 +116,8 @@ M1 里程碑引入 Rust 工程后，构建与运行的前置条件为：
 rust-uninstaller/
 ├─ .github/
 │  └─ CONTRIBUTING.md        # 贡献指南（开发、提交规范、评审与反馈方式）
-├─ docs/                     # 共 12 份文档
+├─ docs/                     # 共 13 份文档
+│  ├─ PROJECT-KICKOFF.md     # 项目启动规格书（目标、范围、约束、里程碑与交付标准）
 │  ├─ PRD.md                 # 产品需求文档（唯一需求来源）
 │  ├─ ROADMAP.md             # 路线图与迭代计划
 │  ├─ RISKS.md               # 风险登记册（R-01~R-13）
@@ -135,7 +137,7 @@ rust-uninstaller/
 └─ rust-uninstaller.code-workspace
 ```
 
-后续里程碑将新增 `LICENSE`（权利人在引入源码前确定）、`Cargo.toml`、`Cargo.lock`、`src/`、`tests/`、`assets/` 等，具体布局由 `docs/ARCHITECTURE.md` 定义。项目文档统一存放于 `docs/`（当前 12 份文档均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根仅保留约定配置与社区惯例文档（本仓库当前仍为文档基线，尚无源码与 Cargo 工程）。
+后续里程碑将新增 `LICENSE`（权利人在引入源码前确定）、`Cargo.toml`、`Cargo.lock`、`src/`、`tests/`、`assets/` 等，具体布局由 `docs/ARCHITECTURE.md` 定义。项目文档统一存放于 `docs/`（当前 13 份文档均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根仅保留约定配置与社区惯例文档（本仓库当前仍为文档基线，尚无源码与 Cargo 工程）。
 
 ---
 
