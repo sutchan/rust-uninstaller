@@ -19,6 +19,8 @@
 - 新增 `docs/STATE.md`（执行约定，项目状态）：当前里程碑 M0 与阶段、本轮进展（`PROMPT.md` §7.1 的 V1~V5 基线实测结论）、已知坑 10 条（无 Cargo 工程致门禁命令不可执行、Rust 1.95 与本机 1.99 冲突、门禁 cargo 子命令缺失、缺 `i686-pc-windows-msvc` 目标、`LICENSE` 未发布、文档基线数值漂移、`PROMPT.md` 未入索引、QA 门禁编号悬空、外部测试环境未验证、占位符巡查判据需人工）、下一步与待裁决摘要。
 - 同步 `README.md` 文档索引与仓库结构（新增 `docs/TASKS.md`、`docs/STATE.md` 两行，`docs/` 文档数由 13 份更新为 15 份，并补「执行约定」状态口径说明）。
 - 本轮不改动 `PROMPT.md`、`docs/PROJECT-KICKOFF.md`、`VERSION` 与 README 版本徽章/页脚（用户裁决 D9：基线漂移只记入 `docs/STATE.md`「已知坑」；M0 期版本号与 build 号由主理人统一，不逐次升 patch，`.github/CONTRIBUTING.md:205`）。产品版本 `0.1.0` 与 build `2612301639` 不变，属 M0 文档基线内补记。
+- 文档体系更新（结构、术语与一致性）：`README.md` 新增「文档体系：覆盖范围、读者与写作约定」一章（13 个主题域的权威文档 / 内容要点 / 主要读者 / 详略程度对照表，四类读者与四层详略，写作约定摘要），文档索引与仓库结构树补入 `PROMPT.md`（D10 裁决：纳入索引），技术描述统一写作 `egui/eframe`；`.github/CONTRIBUTING.md` §10 文档贡献规范补全文件名清单（增 `docs/PROJECT-KICKOFF.md`、`docs/TASKS.md`、`docs/STATE.md` 与 `PROMPT.md` 说明）并增补章节层次、示例准确性、统一术语写法、文档计数事实等条目，文档版本升为 v0.1.0（修订 2）；`docs/TASKS.md` 完成区新增 T23，D10 记为已裁决；`docs/STATE.md` 已知坑第 6、7 条与引用行号同步更新。
+- 文档计数与引用对齐：`docs/PROJECT-KICKOFF.md` 文档信息表表头统一为「文档信息」并补版本展示与 `docs/TASKS.md`、`docs/STATE.md`、`PROMPT.md` 关联；§4.1、§6.2、§8.1、§8.2 的过期计数（12 份 `docs/`、18 个基线文件、15+1 份）修订为当前基线（`docs/` 15 份、全仓库 Markdown 19 份、`git ls-files` 22 个文件）；重编号因 `README.md`、`.github/CONTRIBUTING.md` 行数变化而失准的 `文件:行号` 引用（含 `CHANGELOG.md`、`README.md`、`.github/CONTRIBUTING.md` 共 20 余处），并校正与新版 §10 不一致的文档状态口径。示例准确性抽检：`docs/EXAMPLES.md` §1.1 与 `docs/DATA-MODEL.md` §6.2 默认配置逐字一致，`docs/USER-GUIDE.md` §2.4 配置项表与 `docs/DATA-MODEL.md` §2.9/§6.2 一致，全部 19 个 JSON/JSONL 示例块可解析。产品版本 `0.1.0` 与 build `2612301639` 不变，属 M0 文档基线内补记。
 
 ### 待实现（尚无对应源码）
 

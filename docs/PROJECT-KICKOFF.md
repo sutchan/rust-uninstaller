@@ -9,7 +9,7 @@
 | 责任人 | 齐活林（交付总监，汇编）；许清楚（产品）、高见远（架构）、严过关（QA）分章产出 |
 | 关联文档 | `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md`、`README.md`、`CHANGELOG.md`、`.github/CONTRIBUTING.md`、`docs/TASKS.md`、`docs/STATE.md`、`PROMPT.md` |
 
-> **状态声明**：仓库当前为 `0.1.0` 纯文档基线，已发布至 GitHub（`https://github.com/sutchan/rust-uninstaller`），**尚无 `Cargo.toml`、Rust 源码、可执行产物或测试执行记录**（`README.md:10`、`README.md:150`、`CHANGELOG.md:25`）。本规格书定义「启动开发」的目标、范围、约束、节奏与交付标准，并如实列出 M1 开工前的阻塞项；文中所有能力均处于需求与设计阶段。
+> **状态声明**：仓库当前为 `0.1.0` 纯文档基线，已发布至 GitHub（`https://github.com/sutchan/rust-uninstaller`），**尚无 `Cargo.toml`、Rust 源码、可执行产物或测试执行记录**（`README.md:10`、`README.md:150`、`CHANGELOG.md:27`）。本规格书定义「启动开发」的目标、范围、约束、节奏与交付标准，并如实列出 M1 开工前的阻塞项；文中所有能力均处于需求与设计阶段。
 
 ## 目录
 
