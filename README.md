@@ -52,7 +52,7 @@
 | [`docs/CLI-REFERENCE.md`](docs/CLI-REFERENCE.md) | 命令行参考：调用约定、5 个公开参数的语法与退出码语义（0 成功 / 非 0 失败；数值映射由 M4 固化）、内部参数（非用户接口）、平台与运行模式差异、安全与审计 | 已交付（设计期参考） |
 | [`docs/API-REFERENCE.md`](docs/API-REFERENCE.md) | 接口参考（设计期）：crate 公开面、核心数据契约、trait 与服务接口、事件与状态机、错误码、API 稳定性政策 | 已交付（设计期参考） |
 | [`docs/EXAMPLES.md`](docs/EXAMPLES.md) | 示例集：配置、便携布局、命令行、管理员场景、数据格式与安全反例 | 已交付（设计期参考） |
-| [`docs/TASKS.md`](docs/TASKS.md) | 唯一任务清单：M0~M6 任务（M1 细粒度 T01~T16、M2~M6 粗粒度 T18~T22）、已完成区 T17「M0 收口」、可核对验收判据与待裁决登记 D1~D12 | 已交付（执行约定） |
+| [`docs/TASKS.md`](docs/TASKS.md) | 唯一任务清单：M0~M6 任务（M1 细粒度 T01~T16、M2~M6 粗粒度 T18~T22）、已完成区 T17「M0 收口」与 T23「文档体系与一致性更新」、可核对验收判据与待裁决登记 D1~D12 | 已交付（执行约定） |
 | [`docs/STATE.md`](docs/STATE.md) | 项目状态：当前里程碑与阶段、本轮进展、已知坑、下一步与待裁决摘要（只保留最近一轮） | 已交付（执行约定） |
 | [`PROMPT.md`](PROMPT.md) | 项目接力执行指令：每轮循环、验收命令 V1~V5、停止条件与输出格式（由主理人维护、执行者只读，非产品文档） | 已交付（执行约定） |
 | [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) | 贡献指南：开发环境、分支与提交规范、评审流程，以及缺陷与功能请求的反馈方式 | 已交付（社区指南） |
@@ -140,7 +140,7 @@
 
 - 产品版本：`0.1.0`。
 - 版本号单一来源：`VERSION`、本 README 的版本徽章与页脚、`CHANGELOG.md` 三处必须一致。
-- 展示格式：`V0.1.0· build <yymmddhhmm>`，其中 build 编号为 `yymmddhhmm` 时间戳；本基线构建号为 `2612301639`。
+- 展示格式：`V0.1.0· build 2612301639`（格式 `V<MAJOR.MINOR.PATCH>· build <yymmddhhmm>`，build 编号为 `yymmddhhmm` 时间戳；本基线构建号为 `2612301639`）。
 - 里程碑版本序列：v0.1.0 文档基线 → v0.2.0 M1 → v0.3.0 M2 → v0.4.0 M3 → v0.5.0 M4 → v0.6.0 M5 → v1.0.0 M6（GA）。
 
 ---

@@ -34,7 +34,7 @@
 
 | 字段 | 含义 |
 | --- | --- |
-| 编号 | `T01`~`T22`，不复用、不重排 |
+| 编号 | `T01`~`T23`，不复用、不重排 |
 | 标题 | 一句话动作，可验收 |
 | 对应需求 / 门禁 | 引用既有编号体系：`FR-xx`、`NFR-xx`、`AC-xx-y`、`R-xx`、`Q-xx`、`E-xx`、`B-xx`、`N-xx`、`GATE-0x`、`TC-xxx-nnn`、`Dxx`；不新造平行编号 |
 | 可核对验收判据 | 一条可执行命令或一条可核对事实（含成功标准）；判据不满足即不得标记完成 |
@@ -48,7 +48,7 @@
 | 编号 | 标题 | 完成日期 | 交付物与判据 | 依据 |
 | --- | --- | --- | --- | --- |
 | T17 | M0 收口（首轮初始化落盘） | 2026-12-30 | 交付物：`docs/TASKS.md`、`docs/STATE.md` 落盘，`README.md` 文档索引与仓库结构同步（`docs/` 15 份），`CHANGELOG.md` `[Unreleased]` 补记；用户裁决 D1=B（M0~M6 全量清单：M1 细粒度 T01~T16、M2~M6 粗粒度 T18~T22）、D9（不改 `PROMPT.md`，基线漂移只记入 `docs/STATE.md`「已知坑」）。判据：M0 退出条件「基线评审通过、版本号全局单一来源机制明确、无占位符」成立（本文件与 `docs/STATE.md` 写入后 `PROMPT.md` §7.1 的 V1~V5 复核通过，「无占位符」判定为仅命中条文提及，无真实占位符） | `docs/ROADMAP.md:117-121` |
-| T23 | 文档体系与一致性更新（文档范围/读者/风格、术语统一、计数与引用对齐） | 2026-12-30 | 交付物：`README.md` 新增「文档体系：覆盖范围、读者与写作约定」章节并补 `PROMPT.md` 索引（D10 裁决：纳入）；`.github/CONTRIBUTING.md` §10 补齐文件名清单与章节层次、示例准确性、统一术语、文档计数事实，文档版本 v0.1.0（修订 2）；`docs/PROJECT-KICKOFF.md` 文档信息表统一、§4.1/§6.2/§8.1/§8.2 计数对齐当前基线（`docs/` 15 份、全仓库 Markdown 19 份、`git ls-files` 22 个文件）并重编号失准的 `文件:行号` 引用；`docs/STATE.md` 已知坑第 6、7 条与引用行号同步；`CHANGELOG.md` `[Unreleased]` 补记。判据：内部链接 432 条 0 失效、标题层级无跳级、19 个 JSON/JSONL 示例块可解析、`VERSION`/README 徽章与页脚/`CHANGELOG.md` 三处一致（`0.1.0` / `V0.1.0· build 2612301639`） | 用户 2026-12-30 文档更新要求；`.github/CONTRIBUTING.md` §10 |
+| T23 | 文档体系与一致性更新（文档范围/读者/风格、术语统一、计数与引用对齐） | 2026-12-30 | 交付物：`README.md` 新增「文档体系：覆盖范围、读者与写作约定」章节并补 `PROMPT.md` 索引（D10 裁决：纳入）；`.github/CONTRIBUTING.md` §10 补齐文件名清单与章节层次、示例准确性、统一术语、文档计数事实，文档版本 v0.1.0（修订 2）；`docs/PROJECT-KICKOFF.md` 文档信息表统一、§4.1/§6.2/§8.1/§8.2 计数对齐当前基线（`docs/` 15 份、全仓库 Markdown 19 份、`git ls-files` 22 个文件）并重编号失准的 `文件:行号` 引用；`docs/STATE.md` 已知坑第 6、7 条与引用行号同步；`CHANGELOG.md` `[Unreleased]` 补记。判据：内部链接 435 条 0 失效、标题层级无跳级、19 个 JSON/JSONL 示例块可解析、`VERSION`/README 徽章与页脚/`CHANGELOG.md` 三处一致（`0.1.0` / `V0.1.0· build 2612301639`） | 用户 2026-12-30 文档更新要求；`.github/CONTRIBUTING.md` §10 |
 
 > 归档规则：完成项连同字段移入本区，状态区只保留未完成项；本文件不保留逐轮进度日志（进度记 `docs/STATE.md`）。
 
@@ -58,7 +58,7 @@
 
 | 编号 | 标题 | 对应需求 / 门禁 | 可核对验收判据 | 前置依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| T01 | 工具链版本裁定并落地（Rust 1.95 vs 本机 1.99） | NFR-06；`.github/CONTRIBUTING.md:60`、`docs/ARCHITECTURE.md:1361/1367/1383` | 裁决记录写入 `docs/STATE.md`；选装 1.95 → `rustup toolchain list` 含 1.95 且仓库内 `rustup show` 为 1.95；选改文档 → 三处 MSRV 与 `Cargo.toml` 的 `rust-version` 一致（`git diff` 可查） | 无 | **受阻**（待用户裁决 D2） |
+| T01 | 工具链版本裁定并落地（Rust 1.95 vs 本机 1.99） | NFR-06；`.github/CONTRIBUTING.md:59`、`docs/ARCHITECTURE.md:1361/1367/1383` | 裁决记录写入 `docs/STATE.md`；选装 1.95 → `rustup toolchain list` 含 1.95 且仓库内 `rustup show` 为 1.95；选改文档 → 三处 MSRV 与 `Cargo.toml` 的 `rust-version` 一致（`git diff` 可查） | 无 | **受阻**（待用户裁决 D2） |
 | T02 | 门禁工具可用性裁定与降级书面回写 | GATE-04~GATE-08、R-10；`docs/QA-PLAN.md:150`、`docs/ARCHITECTURE.md:1437` | `cargo llvm-cov --version`、`cargo deny --version`、`cargo audit --version`、`cargo cyclonedx --version` 四条均返回版本号；或按 `docs/QA-PLAN.md` §3.2 降级顺序处理并书面回写 `docs/QA-PLAN.md` §3.2 与 `docs/ARCHITECTURE.md` §15.3（`git diff` 可查），**不得静默跳过**。本轮实测四条均 `error: no such command`（退出码 101） | 无 | **受阻**（待用户裁决 D3） |
 | T03 | `LICENSE` 决策（类型与发布时点） | R-08；`README.md:206`、`docs/ROADMAP.md:185`、`docs/ARCHITECTURE.md:1384` | 仓库根存在 `LICENSE` 且与 `Cargo.toml` 的 `license` 一致并同步 `README.md` 许可节；或裁决「M6 才发布」写入 `docs/STATE.md`，`Cargo.toml` 保持 `LicenseRef-Proprietary` 并在 PR 说明 | 无 | **受阻**（待用户裁决 D4） |
 | T04 | QA 门禁编号对齐（B-08 / E-13） | `docs/PROJECT-KICKOFF.md:329,343,398`；`docs/QA-PLAN.md:48,89,91,93`（4 处引用 `GATE-09`）与 §3.2 `:141-148`（只定义 GATE-01~08）不一致；QG-01~QG-08 的「门禁位置」列 `:47-54` 与语义错配 | `grep -n "GATE-09" docs/QA-PLAN.md` 的引用与 §3.2 门禁表一致（补定义或清引用，二选一并回写 `docs/QA-PLAN.md` §3.2/§3.3 与 `docs/ARCHITECTURE.md` §15.3）；QG-01~QG-08 每行「门禁位置」列引用的 GATE 与其语义一致 | 无硬性前置；若 QG 口径随 T05 需求裁决变更则复用 T05 结论 | **未开始**（可执行） |
@@ -86,7 +86,7 @@
 
 ## 6. 里程碑粗粒度任务（T18~T22，M2~M6）
 
-> 粗粒度任务在**前一里程碑达到退出条件后**按 `docs/ROADMAP.md` 与 `docs/QA-PLAN.md` 拆为细粒度任务（编号续排 `T23` 起），拆分需主理人确认。
+> 粗粒度任务在**前一里程碑达到退出条件后**按 `docs/ROADMAP.md` 与 `docs/QA-PLAN.md` 拆为细粒度任务（编号续排 `T24` 起），拆分需主理人确认。
 
 | 编号 | 标题 | 对应需求 / 门禁 | 可核对验收判据 | 前置依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |

@@ -187,7 +187,7 @@ MoSCoW 与 P0~P3 映射：`P0=Must`（不可裁剪，GA 必须全部达标）、
 | 产品与项目文档（4 份） | `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`README.md` | 已交付 | `docs/ROADMAP.md:119`、`README.md:43-45` |
 | 技术/设计/QA/用户文档（9 份） | `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md` | 已交付（其中 USER-GUIDE/FAQ 为规划稿，CLI/API/EXAMPLES 为设计期参考） | `README.md:46-54` |
 | 执行约定（3 份） | `docs/TASKS.md`、`docs/STATE.md`、`PROMPT.md` | 已交付（执行约定） | `README.md` 文档索引（状态列口径）、`git ls-files` |
-| 根配置与社区指南（5 份） | `.github/CONTRIBUTING.md`、`CHANGELOG.md`、`VERSION`、`.gitignore`、`rust-uninstaller.code-workspace` | 已交付 | `README.md:54-58` |
+| 根配置与社区指南（5 份） | `.github/CONTRIBUTING.md`、`CHANGELOG.md`、`VERSION`、`.gitignore`、`rust-uninstaller.code-workspace` | 已交付 | `README.md:58-61,190` |
 | 本规格书（1 份） | `docs/PROJECT-KICKOFF.md` | 已交付（启动规格） | `README.md` 文档索引、`git ls-files` |
 | **合计** | **22 个文件**（4 + 9 + 3 + 5 + 1） | M0 已交付；版本展示 `V0.1.0· build 2612301639` 全局一致 | `README.md:60`、`README.md:139-143`、`git ls-files` 计数 22 |
 
@@ -415,7 +415,7 @@ MoSCoW 与 P0~P3 映射：`P0=Must`（不可裁剪，GA 必须全部达标）、
 
 #### A. 文档组织规范与当前文档构成（`docs/` 15 份、全仓库 Markdown 19 份）
 
-当前全仓库 19 份 Markdown = `docs/` 下 15 份 + `README.md` + `CHANGELOG.md` + `.github/CONTRIBUTING.md` + `PROMPT.md`（`README.md` 文档索引节；`PROMPT.md` 为接力执行指令，非产品文档）；本规格书为 `docs/` 第 13 份。
+当前全仓库 19 份 Markdown = `docs/` 下 15 份 + `README.md` + `CHANGELOG.md` + `.github/CONTRIBUTING.md` + `PROMPT.md`（`README.md` 文档索引节；`PROMPT.md` 为接力执行指令，非产品文档）；本规格书紧随 12 份核心基线之后落盘。
 
 ```text
 docs/ （12 份核心基线 + PROJECT-KICKOFF.md + TASKS.md + STATE.md，共 15 份）
@@ -432,7 +432,7 @@ docs/ （12 份核心基线 + PROJECT-KICKOFF.md + TASKS.md + STATE.md，共 15 
   CLI-REFERENCE.md       # 设计期参考：5 公开参数 + 2 内部参数
   API-REFERENCE.md       # 设计期参考：crate 公开面与数据契约
   EXAMPLES.md            # 规划示例：配置/便携/CLI/管理员脚本/数据格式/安全反例
-  TASKS.md               # 唯一任务清单：M0~M6 任务（M1 T01~T16、M2~M6 T18~T22）、已完成区 T17「M0 收口」、验收判据与待裁决登记 D1~D12
+  TASKS.md               # 唯一任务清单：M0~M6 任务（M1 T01~T16、M2~M6 T18~T22）、已完成区 T17「M0 收口」、T23「文档体系与一致性更新」、验收判据与待裁决登记 D1~D12
   STATE.md               # 项目状态：当前里程碑与阶段、本轮进展、已知坑、下一步与待裁决摘要（只保留最近一轮）
 README.md                # 项目简介、文档索引、按角色阅读路径、版本规范、合规声明
 PROMPT.md                # 项目接力执行指令：每轮循环、验收命令 V1~V5、停止条件与输出格式（非产品文档）
