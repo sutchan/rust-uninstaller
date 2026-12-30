@@ -1,0 +1,159 @@
+# rust-uninstaller
+
+![version](https://img.shields.io/badge/version-V0.1.0%C2%B7%20build%202612301639-blue?style=flat-square)
+![platform](https://img.shields.io/badge/platform-Windows%207%20%7C%208%20%7C%208.1%20%7C%2010%20%7C%2011-informational?style=flat-square)
+![tech](https://img.shields.io/badge/Rust%20%2B%20egui%2Feframe-native-orange?style=flat-square)
+![status](https://img.shields.io/badge/status-docs%20baseline-yellow?style=flat-square)
+
+**Windows 桌面端专业卸载与系统清理工具**，使用纯 Rust 原生 GUI（egui/eframe）实现。统一呈现桌面应用、系统组件、隐藏项与 Microsoft Store 应用，提供卸载向导、残留文件与注册表清理、强制卸载、批量操作、启动项管理与安装追踪，并以风险分级、二次确认与完整日志保证过程可控、可审计。
+
+> 当前版本 `0.1.0` 为**文档基线**：仓库仅包含产品与项目文档，尚未创建 Rust 源码或 Cargo 工程。所有功能均处于需求与设计阶段，文档中描述的能力不代表已实现。
+
+---
+
+## 核心特性一览
+
+| 能力 | 说明 | 优先级 | 计划里程碑 |
+| --- | --- | --- | --- |
+| 应用列表与扫描 | 四类分组（Apps / System / Hidden / Microsoft Store Apps），注册表卸载键、Windows Installer、Appx/MSIX 数据源，大小估算与图标缓存，F5 全量与增量刷新 | P0 | M1 / v0.2.0 |
+| 搜索与排序 | 即时模糊匹配、Esc 清空、按名称/大小/安装日期排序并记忆 | P0 | M1 / v0.2.0 |
+| 软件信息与跳转 | 版本、发布者、安装路径、日期、官网；Ctrl+R 注册表、Ctrl+E 目录、Ctrl+W 官网、Ctrl+G 搜索 | P0 | M1 / v0.2.0 |
+| 权限与 UAC | 安装模式 `requireAdministrator`，便携模式最小权限，拒绝提权后只读可用 | P0 | M1 / v0.2.0 |
+| 卸载向导 | 调用自带卸载器、超时与进程终止、残留深度扫描、复核窗口两组清单 | P0 | M2 / v0.3.0 |
+| 残留清理 | 追踪数据优先 + 启发式匹配，`safe`/`caution`/`critical` 风险分级，占用检测与重启延迟删除 | P0 | M2 / v0.3.0 |
+| 强制卸载 | 跳过卸载器，清理服务与驱动、文件关联、COM 组件与外壳扩展、快捷方式（删除前 unpin） | P1 | M3 / v0.4.0 |
+| 批量操作 | 多选、合并残留清单复核、仅删除列表项（不动磁盘与注册表） | P1 | M3 / v0.4.0 |
+| 导出与日志 | HTML 列表报告、XML 残留清单、逐次尝试与错误码的详细日志 | P1 | M3 / v0.4.0 |
+| 多语言与主题 | 简体中文（默认）→ 繁体中文（台湾用语）→ 英文，回退链与枚举校验；明/暗/跟随系统 | P1 | M5 / v0.6.0 |
+| 启动项管理 | Run/RunOnce 键、启动文件夹、任务计划程序启动任务（UWP 尽力探测），启停增删与来源跳转（Win8+ 用 `StartupApproved`，Win7 由本工具托管） | P1 | M4 / v0.5.0 |
+| 安装追踪器 | ETW 实时追踪安装的文件与注册表改动（Win7 回退 `NT Kernel Logger`），可选用户态追踪服务，嵌套合并与追加追踪，右键/托盘/CLI 入口 | P2 | M4 / v0.5.0 |
+| 便携模式 | U 盘运行，不写系统注册表与服务、不装追踪服务，配置随程序目录 | P2 | M5 / v0.6.0 |
+| 命令行集成 | 五个公开参数：`/install`、`/install_log`、`/uninstall_service` 随 FR-10 在 M4 交付，`/startup`、`/store_apps` 在 M5 交付；单实例互斥与参数转发 | P2 | M4（部分）/ M5 |
+| 内核 minifilter 驱动 | 追踪能力的高权限增强，需代码签名与兼容性验证 | P3 | 条件触发（不纳入 v1.0 门槛） |
+
+完整需求与验收标准见 [`docs/PRD.md`](docs/PRD.md)。
+
+---
+
+## 文档索引
+
+| 文档 | 内容 | 状态 |
+| --- | --- | --- |
+| [`docs/PRD.md`](docs/PRD.md) | **唯一需求来源**：项目概述、目标用户、FR-01~FR-14、NFR-01~NFR-08、用户旅程、需求追踪矩阵、待确认问题、术语表 | 已交付 |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | 优先级框架（MoSCoW + RICE）、依赖图、M0~M6 迭代计划、退出条件、范围裁剪策略 | 已交付 |
+| [`docs/RISKS.md`](docs/RISKS.md) | 风险登记册 R-01~R-13：概率/影响/等级、触发信号、缓解与应急预案、责任人、风险矩阵 | 已交付 |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 系统架构、模块划分、平台抽象接口、服务/延迟删除/追踪/启动项能力与关键技术方案（含 §14 技术复核 F-01~F-09） | 已交付 |
+| [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) | 数据模型：应用条目与去重键、残留项、追踪会话、启动项、配置与延迟删除队列 | 已交付 |
+| [`docs/UI-UX-SPEC.md`](docs/UI-UX-SPEC.md) | 界面与交互规范：布局、语义化 kebab-case id 清单、快捷键、确认分级、状态与错误文案 | 已交付 |
+| [`docs/QA-PLAN.md`](docs/QA-PLAN.md) | 测试策略与质量门禁、用例（183 条）、NFR 验证方案（含阶段 A/B 计时口径）、里程碑回退门禁与需求-测试追踪矩阵 | 已交付（QA） |
+| [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) | 面向最终用户与 IT 管理员：系统要求与 Win7 差异、安装与配置（安装版/便携版、数据位置、`config.json` 字段与默认值）、使用指南（界面元素 id 对照）、数据隐私与脱敏、故障排查速查表 | 已交付（规划稿） |
+| [`docs/FAQ.md`](docs/FAQ.md) | 常见问题 27 条（权限、卸载与残留、强制卸载与批量、安装追踪、启动项、便携与介质、平台兼容、数据隐私与恢复、反馈、联网与安装），每条给结论、依据与操作 | 已交付（规划稿） |
+| [`docs/CLI-REFERENCE.md`](docs/CLI-REFERENCE.md) | 命令行参考：调用约定、5 个公开参数的语法与退出码语义（0 成功 / 非 0 失败；数值映射由 M4 固化）、内部参数（非用户接口）、平台与运行模式差异、安全与审计 | 已交付（设计期参考） |
+| [`docs/API-REFERENCE.md`](docs/API-REFERENCE.md) | 接口参考（设计期）：crate 公开面、核心数据契约、trait 与服务接口、事件与状态机、错误码、API 稳定性政策 | 已交付（设计期参考） |
+| [`docs/EXAMPLES.md`](docs/EXAMPLES.md) | 示例集：配置、便携布局、命令行、管理员场景、数据格式与安全反例 | 已交付（设计期参考） |
+| [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) | 贡献指南：开发环境、分支与提交规范、评审流程，以及缺陷与功能请求的反馈方式 | 已交付（社区指南） |
+| [`CHANGELOG.md`](CHANGELOG.md) | 版本变更记录（随版本号同步，当前记录 0.1.0 文档基线） | 已交付（根配置） |
+| [`VERSION`](VERSION) | 版本唯一来源（当前为 `0.1.0`，与 README 徽章/页脚、CHANGELOG 一致） | 已交付（根配置） |
+| [`.gitignore`](.gitignore) | 忽略规则：构建产物、会话级临时目录 `.tmp/`、测试与审计报告产物、日志与本机 OS 产物 | 已交付（根配置） |
+
+> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 12 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
+
+状态口径：**已交付**＝该文档已定稿并纳入版本控制；**规划稿**＝依据当前需求与设计文档写成的面向使用者说明，功能随 M1~M6 落地（文中所述行为以发布版本为准）；**设计期参考**＝面向实现与评审的技术参考，不含可执行代码；**社区指南**＝贡献流程与反馈规范。
+
+---
+
+## 按角色阅读路径
+
+| 角色 | 建议阅读顺序 | 说明 |
+| --- | --- | --- |
+| 最终用户 | `docs/USER-GUIDE.md` → `docs/FAQ.md` → `docs/PRD.md` §1~§2（了解范围） | 先看怎么装、怎么用、出问题怎么办；关心「会不会误删」直接看 FAQ 第 B、H 组，「会不会联网或上传」看第 J 组 |
+| IT 管理员 | `docs/USER-GUIDE.md` §2（安装/便携/数据位置）→ §4（隐私与备份）→ `docs/CLI-REFERENCE.md` → `docs/EXAMPLES.md` → `docs/RISKS.md` | 关注静默部署形态、配置基线（`config.json`）与脚本化调用；便携模式不写注册表是主要卖点 |
+| 新贡献者 | `README.md` → `.github/CONTRIBUTING.md` → `docs/ARCHITECTURE.md` §1~§4（架构与文件清单）→ `docs/QA-PLAN.md` §2~§3（测试与门禁）→ `docs/EXAMPLES.md` | 先看边界与目录约定，再按 `docs/ARCHITECTURE.md` §4.2 的文件清单和 `docs/EXAMPLES.md` 的贡献者命令上手 |
+| 架构 / 技术评审 | `docs/PRD.md` → `docs/ARCHITECTURE.md`（含 §14 技术复核、§15 实施基线）→ `docs/DATA-MODEL.md` → `docs/UI-UX-SPEC.md` → `docs/RISKS.md` | 需求以 PRD 为唯一来源；技术口径以 ARCHITECTURE / DATA-MODEL 为准；两者不一致时按 PRD §8「冲突处理约定」同轮同步 |
+| QA | `docs/QA-PLAN.md` §6（用例）→ §8（门禁与 GA 检查）→ §9（需求-测试追踪矩阵）→ `docs/PRD.md` §4~§5（AC 与 NFR）→ `docs/UI-UX-SPEC.md` §12（界面验收清单） | 用例编号、章节与 NFR/风险 ID 一一对应；`docs/QA-PLAN.md` §9.3 可回溯到 `docs/RISKS.md` |
+
+> 跨文档索引：需求的唯一来源是 `docs/PRD.md`；界面元素 id 只以 `docs/UI-UX-SPEC.md` §10 为准；`config.json` 字段与默认值只以 `docs/DATA-MODEL.md` §2.9 / §6.2 为准；里程碑与交付节奏只以 `docs/ROADMAP.md` 为准。
+
+---
+
+## 技术栈与技术前提
+
+- **语言**：Rust（稳定版工具链），全栈 Rust。
+- **GUI**：egui / eframe 原生立即模式界面，**不使用 WebView 或前端运行时**。
+- **平台**：仅 Windows —— Windows 11 / 10 / 8.1 / 8 / 7（x86、x64），Windows 11 ARM64 通过 x64 模拟运行。**明确不支持 macOS、Linux、Windows XP 与 Vista**。
+- **分发形态**：安装版（含可选追踪服务与资源管理器右键入口）与便携版（不写系统注册表）。
+- **平台能力前提**：注册表卸载键与 Windows Installer 产品信息、Appx/MSIX 包信息（Win8+）、ETW 事件追踪、Windows 服务与任务计划程序、UAC 提权；内核 minifilter 驱动为条件性可选能力（P3）。
+- **i18n**：简体中文（默认）→ 繁体中文（台湾用语）→ 英文；繁中与英文缺失键回退简体中文。
+
+### 版本规范
+
+- 产品版本：`0.1.0`。
+- 版本号单一来源：`VERSION`、本 README 的版本徽章与页脚、`CHANGELOG.md` 三处必须一致。
+- 展示格式：`V0.1.0· build <yymmddhhmm>`，其中 build 编号为 `yymmddhhmm` 时间戳；本基线构建号为 `2612301639`。
+- 里程碑版本序列：v0.1.0 文档基线 → v0.2.0 M1 → v0.3.0 M2 → v0.4.0 M3 → v0.5.0 M4 → v0.6.0 M5 → v1.0.0 M6（GA）。
+
+---
+
+## 构建与运行前置条件
+
+**当前状态：仓库仅含文档，没有 `Cargo.toml`、源码或可执行构建产物。** 在本基线阶段无法执行构建或运行。
+
+M1 里程碑引入 Rust 工程后，构建与运行的前置条件为：
+
+1. Rust 稳定版工具链（`rustup` 安装，含 `cargo`）；
+2. MSVC 生成工具（Visual Studio Build Tools，含 Windows SDK），用于链接 Windows 系统库；
+3. Windows 10/11 x64 开发机（Win7/8.1 目标需在对应虚拟机中验证运行）；
+4. 标准安装模式运行时需要管理员权限（UAC 提权）；便携模式以最小权限运行。
+
+在此之前，请以 [`docs/PRD.md`](docs/PRD.md)、[`docs/ROADMAP.md`](docs/ROADMAP.md)、[`docs/RISKS.md`](docs/RISKS.md)、[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)、[`docs/DATA-MODEL.md`](docs/DATA-MODEL.md)、[`docs/UI-UX-SPEC.md`](docs/UI-UX-SPEC.md) 与 [`docs/QA-PLAN.md`](docs/QA-PLAN.md) 作为项目现状的权威描述；面向使用者的说明见 [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) 与 [`docs/FAQ.md`](docs/FAQ.md)，面向贡献者的说明见 [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md)。
+
+---
+
+## 仓库结构
+
+```text
+rust-uninstaller/
+├─ .github/
+│  └─ CONTRIBUTING.md        # 贡献指南（开发、提交规范、评审与反馈方式）
+├─ docs/                     # 共 12 份文档
+│  ├─ PRD.md                 # 产品需求文档（唯一需求来源）
+│  ├─ ROADMAP.md             # 路线图与迭代计划
+│  ├─ RISKS.md               # 风险登记册（R-01~R-13）
+│  ├─ ARCHITECTURE.md        # 系统架构与技术方案
+│  ├─ DATA-MODEL.md          # 数据模型
+│  ├─ UI-UX-SPEC.md          # 界面与交互规范
+│  ├─ QA-PLAN.md             # 测试与质量保证方案
+│  ├─ USER-GUIDE.md          # 用户指南（安装、配置与使用）
+│  ├─ FAQ.md                 # 常见问题
+│  ├─ CLI-REFERENCE.md       # 命令行参考
+│  ├─ API-REFERENCE.md       # 模块与接口参考
+│  └─ EXAMPLES.md            # 示例代码与用法示例
+├─ VERSION                   # 版本唯一来源（0.1.0）
+├─ .gitignore                # 忽略规则（构建产物 / .tmp / 报告 / 日志）
+├─ CHANGELOG.md              # 版本变更记录（当前记录 0.1.0 文档基线）
+├─ README.md                 # 本文件
+└─ rust-uninstaller.code-workspace
+```
+
+后续里程碑将新增 `LICENSE`（权利人在引入源码前确定）、`Cargo.toml`、`Cargo.lock`、`src/`、`tests/`、`assets/` 等，具体布局由 `docs/ARCHITECTURE.md` 定义。项目文档统一存放于 `docs/`（当前 12 份文档均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根仅保留约定配置与社区惯例文档（本仓库当前仍为文档基线，尚无源码与 Cargo 工程）。
+
+---
+
+## 合规与免责声明
+
+- **独立实现（clean-room）**：本产品在功能分类与交互模式上参考了公开的第三方卸载工具设计，但**完全独立设计与实现**：不复用任何第三方的名称、商标、图标、界面美术、文案、代码、私有文件格式、激活密钥体系、配置文件或内核驱动二进制；本项目与所参考的第三方产品无任何关联、合作或授权关系。
+- **操作风险**：卸载、强制删除与注册表清理会修改系统状态。产品通过风险分级、默认最小勾选、二次确认、注册表备份与详细日志降低风险，但**最终清理清单由用户复核确认**，用户应在执行前阅读复核窗口内容并保留必要备份。
+- **数据与隐私**：不采集、不上传用户软件清单或使用遥测；日志与报告保存在本地，导出文件可能包含本机软件信息，请谨慎分享。
+- **无担保**：本软件按「现状」提供，不附带任何明示或默示担保；因使用本软件导致的系统或数据损失，由使用者自行承担。
+
+## 许可
+
+版权归项目权利人所有。当前为文档基线阶段，`LICENSE` 文件尚未发布；在许可证正式发布前，本仓库内容的复制、修改与再分发须获得权利人书面许可。许可证类型由权利人在引入源码前确定，并在仓库根加入 `LICENSE` 后在本节更新（`LICENSE` 的发布已列入 `docs/ROADMAP.md` M6 的交付物与退出条件）。
+
+---
+
+<div align="right">
+
+`V0.1.0· build 2612301639`
+
+</div>
