@@ -36,7 +36,7 @@
 2. **用户裁决落记录**：D1 = **B**（一次性拆 M0~M6 全量清单：M1 细粒度 T01~T16、M2~M6 粗粒度 T18~T22）；D9 = **不改 `PROMPT.md`**，基线漂移只记入本文件「已知坑」；M0 期版本号与 build 号由主理人统一，不逐次升 patch（`.github/CONTRIBUTING.md:205`）。
 3. **落盘**：新建 `docs/TASKS.md`（唯一任务清单，含 T17「M0 收口」已完成区与 D1~D12 待裁决登记）、本文件；同步 `README.md` 文档索引与仓库结构（`docs/` 13 → 15 份，补「执行约定」状态口径）；`CHANGELOG.md` `[Unreleased]` 的「文档」类目补记。
 4. **未改动**：`PROMPT.md`、`docs/PROJECT-KICKOFF.md`、`VERSION`、`README.md` 版本徽章与页脚、`CHANGELOG.md` 版本小节；未创建 `Cargo.toml`、`src/`、`tests/`、`LICENSE`。
-5. **提交**：一次提交（不 push）；提交信息不含版本变更（M0 不升版）。
+5. **提交**：两次提交，均不 push、均不含版本变更（M0 不升版）——`e70aedc docs: 新增任务清单与项目状态并完成首轮初始化`（本轮主交付，4 files +213/-5）与 `a0538a5 docs: 修正项目状态中报错原文的代码段标记`（本文件行内代码转义修正，1 行）。
 
 ---
 
@@ -47,7 +47,7 @@
 3. **门禁工具链缺失（D3，阻塞 T02/T07/T16）**：本轮实测 `cargo llvm-cov --version`、`cargo deny --version`、`cargo audit --version`、`cargo cyclonedx --version` 四条均返回 `error: no such command`（退出码 101）。`rustup component list --installed` 含 `llvm-tools-x86_64-pc-windows-msvc`、`clippy`、`rustfmt`、`rust-src`，即**缺的是 cargo 子命令而非 rustup 组件**。不可用时的降级顺序见 `docs/QA-PLAN.md:150` 与 `docs/ARCHITECTURE.md:1437`，任何降级必须书面回写文档，不得静默跳过。
 4. **目标三元组只有 x86_64**：`rustup target list --installed` 仅含 `x86_64-pc-windows-msvc` 等主机目标，**没有 `i686-pc-windows-msvc`**；B2/B4 两个 i686 构建 job（`docs/QA-PLAN.md:157-159`）在安装该目标前无法执行。与 D2 一并裁定更省事。
 5. **`LICENSE` 未发布（D4）**：`README.md:151-153`、`docs/ROADMAP.md:185` 说明许可证类型由权利人在引入源码前确定；`docs/ARCHITECTURE.md:1384` 的 `license = "LicenseRef-Proprietary"` 为临时口径。许可证发布前，仓库内容不得假定可自由再分发。
-6. **文档基线数值漂移（用户裁定 D9：只记此处，不改 `PROMPT.md`）**：`PROMPT.md:46`「`docs/` 下 12 份文档」、`:147`「期望 12（当前基线）」、`:163` 的 V4「命中 4 处」与当前事实不符——初始化前 `docs/` 为 13 份（已含 `docs/PROJECT-KICKOFF.md`）、V4 为 8 处；初始化后 `docs/` 为 **15 份**（+`docs/TASKS.md`、`docs/STATE.md`）、V4 仍为 8 处（新增两份文件未产生命中）。`PROMPT.md:11` 的关联文档表未列 `docs/PROJECT-KICKOFF.md`。另 `docs/PROJECT-KICKOFF.md:296` 写「12 份 `docs/*.md`」、`:415` 写「当前 15 份 Markdown = `docs/` 下 12 份 + `README.md` + `CHANGELOG.md` + `.github/CONTRIBUTING.md`，本规格书为第 16 份」，与实测（初始化前 13 份、初始化后 15 份；全仓库 Markdown 初始化前 16 份、初始化后 18 份）不一致。**V3 判据当前以 `README.md` 文档索引一致（15 份）为准**；上述数字是否修订由主理人裁定。
+6. **文档基线数值漂移（用户裁定 D9：只记此处，不改 `PROMPT.md`）**：`PROMPT.md:46`「`docs/` 下 12 份文档」、`:147`「期望 12（当前基线）」、`:163` 的 V4「命中 4 处」与当前事实不符——初始化前 `docs/` 为 13 份（已含 `docs/PROJECT-KICKOFF.md`）、V4 为 8 处；初始化后 `docs/` 为 **15 份**（+`docs/TASKS.md`、`docs/STATE.md`）、V4 仍为 8 处（新增两份文件未产生命中）。`PROMPT.md:11` 的关联文档表未列 `docs/PROJECT-KICKOFF.md`。另 `docs/PROJECT-KICKOFF.md:296` 写「12 份 `docs/*.md`」、`:415` 写「当前 15 份 Markdown = `docs/` 下 12 份 + `README.md` + `CHANGELOG.md` + `.github/CONTRIBUTING.md`，本规格书为第 16 份」，与实测（`docs/` 初始化前 13 份、初始化后 15 份；全仓库 Markdown 按 `git ls-tree -r --name-only 7941b5f | grep -c '\.md$'` = **17**、`git ls-files | grep -c '\.md$'`（HEAD）= **19**，两份新增为 `docs/TASKS.md` 与 `docs/STATE.md`）不一致。**V3 判据当前以 `README.md` 文档索引一致（15 份）为准**；上述数字是否修订由主理人裁定。
 7. **`PROMPT.md` 未进 `README.md` 文档索引与仓库结构树（D10 未决）**：`PROMPT.md` 已在仓库根且已入库，但 `README.md` 的文档索引与「仓库结构」代码块均未列它；本轮按 D9 的同类口径未改动，待 D10 裁决。另 `docs/` 新增 `TASKS.md`/`STATE.md` 后，`README.md`「文档索引」已补行，但 `PROMPT.md` 引用 TASKS/STATE 的初始化规则本身未受影响。
 8. **门禁编号悬空（B-08/E-13，T04）**：`docs/QA-PLAN.md` 第 48、89、91、93 行 4 处引用 `GATE-09`，但 §3.2（`:141-148`）只定义 `GATE-01~GATE-08`；同文件 `:47-54` 的 QG-01~QG-08「门禁位置」列与门禁语义错配（如性能 QG-01 指向 GATE-07 已知漏洞）。该错配在 CI 搭建前必须闭环。
 9. **外部环境未验证（D11）**：ENV-01~ENV-16 快照 VM、性能基准机（Win10 x64/SSD/16GB）、Win7 SP1 实机与 RDP 会话、MSVC 生成工具与 Windows SDK 的可用性均未在本机逐项验证。缺测试机属 `PROMPT.md` §8 的停止条件——T15/T16 开工前需主理人确认环境。
