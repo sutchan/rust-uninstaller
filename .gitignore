@@ -1,0 +1,44 @@
+# rust-uninstaller 版本库忽略规则
+# 说明：本仓库当前为文档基线（M0），以下规则按已确认的项目约定预先建立，
+#       覆盖构建产物、会话级临时目录、测试/审计报告产物与本机 OS 产物。
+#       规则保持最小集：只忽略可再生或与机器绑定的内容，文档与版本化配置一律入库。
+
+## 构建产物（Rust 工程在 M1 引入后生效）
+/target/
+**/*.rs.bk
+*.pdb
+
+## 会话级临时目录
+# .tmp/ 为会话级临时目录：存放本次会话的临时解包、日志转储与人工试验文件，
+# 内容不具可重现性，禁止入库；需要保留的内容必须先显式移动到 docs/ 或 assets/。
+.tmp/
+
+## 测试与审计报告产物（可再生，禁止入库）
+/reports/
+/coverage/
+/playwright-report/
+/test-results/
+audit-*.json
+*-result.json
+
+## 日志与诊断转储
+*.log
+*.out
+
+## 配置损坏副本（运行时自动生成，见 docs/ARCHITECTURE.md §9.6）
+config.corrupt.*.json
+
+## 本机 OS 与编辑器产物
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*~
+
+## 以下内容必须保留入库，故显式反向声明（防止后续规则误伤）
+# Cargo.lock：本项目交付形态是单一二进制应用（非库），
+#               依赖版本锁定是构建可复现与供应链审计（NFR-08 / SBOM / cargo-deny）的前提，
+#               因此 Cargo.lock 必须入库并随版本发布。
+!Cargo.lock
+# rust-uninstaller.code-workspace：团队共享的编辑器工作区定义（根目录约定文件），不得忽略或删除。
+!rust-uninstaller.code-workspace

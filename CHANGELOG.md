@@ -1,0 +1,80 @@
+# 更新日志
+
+本文件记录 rust-uninstaller 的全部重要变更。
+
+格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本（`MAJOR.MINOR.PATCH`），条目以 `type` 化动词开头（新增 / 变更 / 修正 / 移除 / 安全 / 文档 / 构建）。
+
+版本号的唯一来源是仓库根 `VERSION`；README 版本徽章、页脚与本文件必须与其保持一致。
+应用内展示格式为 `V<MAJOR.MINOR.PATCH>· build <yymmddhhmm>`（build 号为构建时间戳，不写入 `VERSION`）。
+
+---
+
+## [Unreleased]
+
+### 待实现（尚无对应源码）
+
+- 本轮周期尚未开始代码实现：M1（列表扫描，v0.2.0）的 Rust 工程、crate 与源码均未创建，`Cargo.toml`、`Cargo.lock`、`src/`、`tests/` 尚未存在。
+- 尚未落地：`LICENSE`（许可证类型由权利人在引入源码前确定后加入仓库根）。测试与质量保证方案已随本基线交付，见 `docs/QA-PLAN.md`。
+
+---
+
+## [0.1.0] - 2026-12-30
+
+文档基线版本，构建号 `2612301639`（展示为 `V0.1.0· build 2612301639`）。
+
+**本版本为纯文档基线：不含任何 Rust 源码、`Cargo.toml`、可执行产物或测试代码，文档中描述的能力均未实现。**
+
+### 文档
+
+- 新增 `docs/PRD.md`：产品需求文档（唯一需求来源），包含项目概述与四项边界、目标用户与用户故事、FR-01~FR-14 功能需求及验收标准、NFR-01~NFR-08 非功能性需求、用户旅程、需求追踪矩阵、待确认问题（Q-01~Q-10，含裁定状态：Q-01/Q-02/Q-03/Q-05/Q-09/Q-10 已裁定，Q-04/Q-06/Q-07/Q-08 已记录待确认，以 `docs/PRD.md` §8 为准）、术语表与参考来源。
+- 新增 `docs/ROADMAP.md`：优先级框架（MoSCoW 与 RICE 评分口径）、里程碑依赖图、M0~M6 迭代计划与退出条件、里程碑汇总表、范围裁剪策略。
+- 新增 `docs/RISKS.md`：风险登记册 R-01~R-13（概率 / 影响 / 等级、触发信号、缓解措施、应急预案、责任人；含新增 R-13「Win7 图形后端与托盘集成兼容性（OpenGL 版本 / RDP 会话 / 托盘创建线程）」）、风险矩阵与复核机制。
+- 新增 `docs/ARCHITECTURE.md`：系统架构与技术选型，包含分层架构、模块与 crate 布局及文件清单、并发模型（UI 单线程 + 工作线程 + channel 事件流 + Job Object 进程隔离）、Windows API 与 crate 映射表、`PlatformProvider` 平台抽象接口、安全策略网关与风险分级、关键子系统设计（两阶段扫描、卸载编排状态机、重启延迟删除、ETW 安装追踪、启动项管理、配置与存储、错误分层）、关键调用时序、ADR-001~ADR-010、构建打包发布、需求追踪对照、与 PRD 的复核发现（F-01~F-09）、实现假设（A-01~A-05）与 M1 启动基线（依赖版本、crate feature 锁定与开工清单）。
+- 新增 `docs/DATA-MODEL.md`：数据模型，包含核心类型与枚举（`InstalledApp`、`DedupKey`、`StartupEntry`、`CleanupItem`、`TraceSession`、`UninstallSession`、`PendingDeleteEntry`、`AppConfig`、`BatchJob`、`ExportPayload`）、分组与风险判定规则、规则 ID 表、HTML/XML/CSV 导出格式与脱敏转义规则、删除阶段固定顺序、SQLite DDL（`PRAGMA user_version = 1`）与迁移约定、`config.json` 默认值、追踪 JSONL 格式、数据生命周期与清理策略、字段级示例数据。
+- 新增 `docs/UI-UX-SPEC.md`：界面与交互规范，包含信息架构与主视图、窗口布局、对话框与流程（卸载向导、强制删除、导出、延迟删除、批量、安装追踪、日志查看器、偏好设置、托盘、首次权限引导）、全局状态矩阵与二次确认阶梯、快捷键全表、视觉规范（明暗主题色板 token、字号阶梯、间距圆角、图标规范、列表密度）、多语言规范与台湾用语术语表、无障碍要求、语义化 kebab-case id 全清单、界面验收清单。
+- 新增 `README.md`：项目简介、核心特性一览与计划里程碑、文档索引、技术栈与技术前提、版本规范、构建与运行前置条件、仓库结构、合规与免责声明、许可说明。
+- 新增 `docs/QA-PLAN.md`：测试与质量保证方案（11 章，183 条用例），包含质量目标、测试策略与测试金字塔、质量门禁、测试环境矩阵、测试数据设计、用例编号体系与全量测试用例（覆盖 FR-01~FR-14、NFR-01~NFR-08 与 R-01~R-13 的需求-测试追踪矩阵）、缺陷管理、里程碑测试门禁与 GA 检查清单、测试报告模板与度量指标、与其他文档的一致性说明；本基线内该文档已补充目录（随 commit `85bb49a` 落库）并按最终架构门禁口径完成对齐（commit `fc68d08`）。
+- 新增 `docs/USER-GUIDE.md`：用户指南（规划稿），面向最终用户与 IT 管理员，覆盖安装与首次运行、界面与配置、卸载与残留清理、启动项与安装追踪、便携模式、数据与隐私、故障排查；逐项标注适用里程碑与限制，功能随 M1~M6 落地，最终行为以发布版本为准。
+- 新增 `docs/FAQ.md`：常见问题（规划稿，27 条问答，10 个分组），按 A「权限与账户」、B「卸载与残留清理」、C「强制卸载与批量操作」、D「安装追踪」、E「启动项管理」、F「便携模式与只读介质」、G「平台与兼容性」、H「数据、隐私与恢复」、I「反馈渠道」、J「联网、安装与升级」组织；每条含「简明结论」与「依据 / 操作」，依据引用 `docs/PRD.md` 的 FR/NFR/AC 编号与设计文档章节。
+- 新增 `docs/EXAMPLES.md`：示例代码与用法示例（规划示例），含配置 `config.json` 完整示例与损坏恢复、便携目录布局、命令行示例、IT 管理员 PowerShell 场景、数据格式样本（安装追踪 JSONL、卸载日志条目、清理复核 XML、CSV 导出）、贡献者本地命令与常见错误/安全反例；每条示例带状态标签（`【规划示例·M1 后可用】`／`【格式示例·当前不可执行】`）与核对方式，数据样本取自 `docs/DATA-MODEL.md` §4.2/§4.3/§6.2/§6.3/§8.7/§8.8/§8.11，命令取自 `docs/ARCHITECTURE.md` §15.3/§15.4 与 `docs/QA-PLAN.md` §3。
+- 新增 `.github/CONTRIBUTING.md`：贡献指南（社区指南，按社区健康文件约定置于 `.github/` 下），覆盖欢迎与适用范围（clean-room 声明）、按角色先读哪些文档、开发环境（Rust 1.95 工具链、MSVC 与 Windows SDK、不联网拉依赖）、构建与质量门禁（引自 `docs/ARCHITECTURE.md` §15.3 与 `docs/QA-PLAN.md` §3）、目录与 crate 结构、编码规范、测试要求、提交规范、PR 流程、文档贡献规范、Issue 规范、合规与许可。
+- 新增 `docs/CLI-REFERENCE.md` 与 `docs/API-REFERENCE.md`（设计期参考，规划稿，由架构文档在 commit `54774b3` 同批交付）：命令行参考定义 5 个公开参数（`/startup`、`/store_apps`、`/install`、`/install_log`、`/uninstall_service`）与 2 个内部参数（`/internal:apply-op`、`/internal:pending-cleanup`）的调用约定、模式差异与安全审计要求，退出码只记录 `docs/PRD.md` 与 `docs/ARCHITECTURE.md` 已明确的语义（具体数值集合与映射在 M4 实现时固化并回写 `docs/CLI-REFERENCE.md` §1.3）；接口参考汇总分层与 crate 公开面、数据契约索引、trait 与服务接口、事件与状态机、错误码与稳定性政策，方法签名均取自已落盘章节、未新增未定义签名，且不提供外部 C ABI、网络 API 或插件 ABI。二者内容以架构文档为准，本版本不对其参数语义、退出码或接口细节作任何可执行性声明。
+- 本轮新增的 `docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/EXAMPLES.md` 与 `.github/CONTRIBUTING.md` 均为规划稿／规划示例／社区指南，仅依据既有设计文档编写，**不表示对应功能已实现、命令可执行或参数已被验证**。
+- 目录与基线构成：`docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md` 与 `docs/QA-PLAN.md` 均已附带目录（章首「目录」小节）；上述设计文档连同 `docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/EXAMPLES.md` 与 `.github/CONTRIBUTING.md`，同属 `[0.1.0]` 文档基线的组成部分（版本 `0.1.0`、build `2612301639`）。
+- 基线内补记（QA 完整性审计）：`docs/FAQ.md` 新增 J 组「联网、安装与升级」与 Q-26、Q-27（共 27 条问答、10 个分组）并修正失效锚点；`docs/USER-GUIDE.md` 补全安装、联网与退出码说明；`docs/PRD.md` FR-14 补规则 6 退出码口径；`docs/ROADMAP.md`、`README.md` 与架构、数据模型文档同步个别措辞（commit `656611e`、`7100c18`）。产品版本 `0.1.0` 与 build `2612301639` 不变，属同一文档基线内的补记，不新增版本小节。
+
+### 新增（根目录配置）
+
+- 新增 `VERSION`：值 `0.1.0`，作为产品版本号的唯一来源（build 号 `2612301639` 仅出现在展示层，不写入本文件）。
+- 新增 `.gitignore`：忽略构建产物（`/target/`）、会话级临时目录（`.tmp/`）、测试与审计报告产物（`/reports/`、`/coverage/`、`/playwright-report/`、`/test-results/`、`audit-*.json`、`*-result.json`）、日志（`*.log`、`*.out`）、配置损坏副本（`config.corrupt.*.json`）与本机 OS 产物；并显式保留 `Cargo.lock` 与 `rust-uninstaller.code-workspace` 入库。
+- 新增 `CHANGELOG.md`：本文件。
+
+### 构建
+
+- 未构建任何产物：仓库当前没有 `Cargo.toml`、Rust 源码或可执行文件，M0 阶段不产生构建输出。
+
+### 安全
+
+- 未涉及代码层面的安全修复；本版本仅建立安全相关设计基线：风险分级与默认最小勾选、内置白名单与用户排除列表、注册表删除前 `.reg` 备份、HTML/XML 导出转义、日志脱敏、clean-room 与零遥测约束（详见 `docs/ARCHITECTURE.md` §8 与 `docs/PRD.md` NFR-04、NFR-08）。
+
+### 质量保证
+
+- 已交付：`docs/QA-PLAN.md`（11 章，183 条用例，覆盖 FR-01~FR-14、NFR-01~NFR-08 与 R-01~R-13 追踪，M0 文档基线，commit `796ac70`；目录补充见 commit `85bb49a`，门禁口径对齐见 commit `fc68d08`）——定义质量目标、测试金字塔、质量门禁、测试环境矩阵与数据设计、用例编号体系、缺陷管理、里程碑门禁与 GA 检查清单、测试报告模板与度量指标。
+- 本版本不存在可执行的自动化测试与验收记录（无源码、无可测产物）：`docs/QA-PLAN.md` 为测试方案基线，其用例将在 M1 起随源码交付逐条执行。
+
+---
+
+## 版本序列（规划）
+
+| 版本 | 里程碑 | 主题 |
+| --- | --- | --- |
+| 0.1.0 | M0 | 文档基线（当前） |
+| 0.2.0 | M1 | 列表扫描、搜索、详情、权限 |
+| 0.3.0 | M2 | 卸载向导、残留清理、重启延迟删除 |
+| 0.4.0 | M3 | 强制删除、批量操作、日志与导出 |
+| 0.5.0 | M4 | 启动项管理、ETW 安装追踪 |
+| 0.6.0 | M5 | 多语言、主题、便携模式、CLI 与打包 |
+| 1.0.0 | M6 | 稳定性与 GA |
+
+[Unreleased]: #unreleased
+[0.1.0]: #010---2026-12-30
