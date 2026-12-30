@@ -52,14 +52,16 @@
 | [`docs/CLI-REFERENCE.md`](docs/CLI-REFERENCE.md) | 命令行参考：调用约定、5 个公开参数的语法与退出码语义（0 成功 / 非 0 失败；数值映射由 M4 固化）、内部参数（非用户接口）、平台与运行模式差异、安全与审计 | 已交付（设计期参考） |
 | [`docs/API-REFERENCE.md`](docs/API-REFERENCE.md) | 接口参考（设计期）：crate 公开面、核心数据契约、trait 与服务接口、事件与状态机、错误码、API 稳定性政策 | 已交付（设计期参考） |
 | [`docs/EXAMPLES.md`](docs/EXAMPLES.md) | 示例集：配置、便携布局、命令行、管理员场景、数据格式与安全反例 | 已交付（设计期参考） |
+| [`docs/TASKS.md`](docs/TASKS.md) | 唯一任务清单：M0~M6 任务（M1 细粒度 T01~T16、M2~M6 粗粒度 T18~T22）、已完成区 T17「M0 收口」、可核对验收判据与待裁决登记 D1~D12 | 已交付（执行约定） |
+| [`docs/STATE.md`](docs/STATE.md) | 项目状态：当前里程碑与阶段、本轮进展、已知坑、下一步与待裁决摘要（只保留最近一轮） | 已交付（执行约定） |
 | [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) | 贡献指南：开发环境、分支与提交规范、评审流程，以及缺陷与功能请求的反馈方式 | 已交付（社区指南） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本变更记录（随版本号同步，当前记录 0.1.0 文档基线） | 已交付（根配置） |
 | [`VERSION`](VERSION) | 版本唯一来源（当前为 `0.1.0`，与 README 徽章/页脚、CHANGELOG 一致） | 已交付（根配置） |
 | [`.gitignore`](.gitignore) | 忽略规则：构建产物、会话级临时目录 `.tmp/`、测试与审计报告产物、日志与本机 OS 产物 | 已交付（根配置） |
 
-> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 13 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
+> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 15 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
 
-状态口径：**已交付**＝该文档已定稿并纳入版本控制；**规划稿**＝依据当前需求与设计文档写成的面向使用者说明，功能随 M1~M6 落地（文中所述行为以发布版本为准）；**设计期参考**＝面向实现与评审的技术参考，不含可执行代码；**社区指南**＝贡献流程与反馈规范。
+状态口径：**已交付**＝该文档已定稿并纳入版本控制；**规划稿**＝依据当前需求与设计文档写成的面向使用者说明，功能随 M1~M6 落地（文中所述行为以发布版本为准）；**设计期参考**＝面向实现与评审的技术参考，不含可执行代码；**社区指南**＝贡献流程与反馈规范；**执行约定**＝接力执行流程文件（任务清单与项目状态），不参与产品文档验收口径。
 
 ---
 
@@ -116,7 +118,7 @@ M1 里程碑引入 Rust 工程后，构建与运行的前置条件为：
 rust-uninstaller/
 ├─ .github/
 │  └─ CONTRIBUTING.md        # 贡献指南（开发、提交规范、评审与反馈方式）
-├─ docs/                     # 共 13 份文档
+├─ docs/                     # 共 15 份文档
 │  ├─ PROJECT-KICKOFF.md     # 项目启动规格书（目标、范围、约束、里程碑与交付标准）
 │  ├─ PRD.md                 # 产品需求文档（唯一需求来源）
 │  ├─ ROADMAP.md             # 路线图与迭代计划
@@ -129,7 +131,9 @@ rust-uninstaller/
 │  ├─ FAQ.md                 # 常见问题
 │  ├─ CLI-REFERENCE.md       # 命令行参考
 │  ├─ API-REFERENCE.md       # 模块与接口参考
-│  └─ EXAMPLES.md            # 示例代码与用法示例
+│  ├─ EXAMPLES.md            # 示例代码与用法示例
+│  ├─ TASKS.md               # 唯一任务清单（M0~M6 任务、已完成区、待裁决登记）
+│  └─ STATE.md               # 项目状态（最近一轮进展、已知坑、下一步）
 ├─ VERSION                   # 版本唯一来源（0.1.0）
 ├─ .gitignore                # 忽略规则（构建产物 / .tmp / 报告 / 日志）
 ├─ CHANGELOG.md              # 版本变更记录（当前记录 0.1.0 文档基线）
@@ -137,7 +141,7 @@ rust-uninstaller/
 └─ rust-uninstaller.code-workspace
 ```
 
-后续里程碑将新增 `LICENSE`（权利人在引入源码前确定）、`Cargo.toml`、`Cargo.lock`、`src/`、`tests/`、`assets/` 等，具体布局由 `docs/ARCHITECTURE.md` 定义。项目文档统一存放于 `docs/`（当前 13 份文档均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根仅保留约定配置与社区惯例文档（本仓库当前仍为文档基线，尚无源码与 Cargo 工程）。
+后续里程碑将新增 `LICENSE`（权利人在引入源码前确定）、`Cargo.toml`、`Cargo.lock`、`src/`、`tests/`、`assets/` 等，具体布局由 `docs/ARCHITECTURE.md` 定义。项目文档统一存放于 `docs/`（当前 15 份文档均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根仅保留约定配置与社区惯例文档（本仓库当前仍为文档基线，尚无源码与 Cargo 工程）。
 
 ---
 
