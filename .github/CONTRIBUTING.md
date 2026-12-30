@@ -5,7 +5,7 @@
 | 文档路径 | `.github/CONTRIBUTING.md` |
 | 产品版本 | `0.1.0` |
 | 版本展示 | `V0.1.0· build 2612301639` |
-| 文档版本 | v0.1.0（修订 1） |
+| 文档版本 | v0.1.0（修订 2） |
 | 文档状态 | 社区指南（M0 文档基线）：**仓库当前没有 `Cargo.toml`、源码或可执行文件**；文中构建与门禁命令自 M1 引入 Rust 工程起适用，阈值与命令来自 `docs/ARCHITECTURE.md` §15 与 `docs/QA-PLAN.md` §3 |
 | 适用对象 | 代码贡献者、文档贡献者、评审者、发布负责人 |
 | 关联文档 | `README.md`、`docs/PRD.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/RISKS.md`、`docs/USER-GUIDE.md`、`docs/EXAMPLES.md` |
@@ -31,7 +31,7 @@
 
 ## 1. 欢迎与适用范围
 
-rust-uninstaller 是 Windows 桌面端专业卸载与系统清理工具，**纯 Rust + 原生 GUI（egui / eframe）**，不使用 WebView 或任何前端运行时，**只支持 Windows**（Win7 SP1 / 8 / 8.1 / 10 / 11；x86 / x64；Win11 ARM64 通过 x64 模拟运行），不提供 macOS / Linux 实现。
+rust-uninstaller 是 Windows 桌面端专业卸载与系统清理工具，**纯 Rust + 原生 GUI（egui/eframe）**，不使用 WebView 或任何前端运行时，**只支持 Windows**（Win7 SP1 / 8 / 8.1 / 10 / 11；x86 / x64；Win11 ARM64 通过 x64 模拟运行），不提供 macOS / Linux 实现。
 
 本项目是 **clean-room 独立实现**：仅在功能分类与交互模式上参考公开的第三方卸载工具（CrystalIDEA Uninstall Tool v3.8.2）设计，**不复用**其代码、图标、界面美术、文案、私有文件格式、配置文件、激活机制或内核驱动二进制，也不声称与其存在任何关联、合作或授权关系（`docs/PRD.md` §1.4；`docs/ARCHITECTURE.md` ADR-007）。
 
@@ -220,10 +220,21 @@ cargo build -p uninstaller-app --features manifest-installed,manifest-portable
 ## 10. 文档贡献规范
 
 - 文档统一放 `docs/`；仓库根仅保留约定配置与社区惯例文档；社区健康文件放 `.github/`（**禁止创建 `.github/readme.md`**）。
-- 每份文档必须有**文档信息表**（文档路径、产品版本、版本展示 `V0.1.0· build 2612301639`、状态、责任人、关联文档）；长文档（建议 >200 行）加目录。
-- 需求与验收必须使用既有编号体系引用：`FR-xx`、`NFR-xx`、`R-xx`、`Q-xx`、`AC-xx-y`，不得新造平行编号；`docs/PRD.md` 是唯一需求来源。
-- 文档必须标注**状态**：设计期参考 / 规划稿 / 基线已确认 / 社区指南；示例与命令必须标注可用里程碑与验证方式（参见 `docs/EXAMPLES.md` 的状态标签约定），**不得把未实现能力写成已可用**。
-- 变更文档须同步 `CHANGELOG.md`；跨文档引用（章节号、文件名）必须逐字核对，文件名统一为 `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md`。
+- 每份文档必须有**文档信息表**（文档路径、产品版本、版本展示 `V0.1.0· build 2612301639`、文档状态、责任人、关联文档），置于 H1 之后、正文之前；长文档（建议 >200 行）附目录。
+- **章节层次**：每份文档 H1 唯一（仅文档标题）；H2 为章（`## 1. 标题`）、H3 为节（`### 1.1 标题`）、H4 为子节，**不得跳级**；目录条目与标题文字、锚点逐一对应，锚点随标题同轮更新。
+- 需求与验收必须使用既有编号体系引用：`FR-xx`、`NFR-xx`、`R-xx`、`Q-xx`、`AC-xx-y`（其余既有编号为 `T-xx`、`B-xx`、`N-xx`、`E-xx`、`GATE-xx`、`TC-xx`、`D-xx`），不得新造平行编号；`docs/PRD.md` 是唯一需求来源。
+- 文档必须标注**状态**：文档信息表的「文档状态」沿用既有标注（如「基线已确认」），交付状态取「已交付 / 规划稿 / 设计期参考 / 社区指南 / 执行约定」；示例与命令必须标注可用里程碑与验证方式（参见 `docs/EXAMPLES.md` 的状态标签约定，如 `【规划示例·M2 后可用】`、`【格式示例·当前不可执行】`），**不得把未实现能力写成已可用**。
+- **示例准确性**：可复制示例（JSON / JSONL / 命令行 / 配置 / PowerShell）必须与权威文档逐字一致，并能通过语法校验（JSON / JSONL 示例必须可被标准解析器解析）；配置字段以 `docs/DATA-MODEL.md` §2.9 / §6.2 为唯一权威，命令行参数以 `docs/CLI-REFERENCE.md` 为唯一权威；每个示例标注可用里程碑与核对方法（如「M2 起可用，对照 `docs/DATA-MODEL.md` §2.9 校验字段」）。修改权威文档（配置字段、CLI 参数等）时，必须在**同一轮**同步引用它的 `docs/EXAMPLES.md`、`docs/USER-GUIDE.md` 示例。
+- **统一术语写法**：
+  - 产品名一律写 `rust-uninstaller`（全小写、连字符）。
+  - GUI 栈写 `egui/eframe`；不写 `egui / eframe`、`eframe/egui`。
+  - 分发形态「安装版 / 便携版」与运行模式「安装模式 / 便携模式」按语境区分，**不混用**。
+  - 核心术语固定为：卸载器、卸载向导、残留项、清理清单、复核窗口、强制卸载、启动项管理、安装追踪器、批量操作、风险分级（`safe` / `caution` / `critical`）。
+  - 「回退」用于语言 / i18n 与降级链，「回滚」用于版本发布回退，两者不互换。
+  - 第三方参考产品写作 CrystalIDEA Uninstall Tool v3.8.2。
+  - 新增术语先写入 `docs/PRD.md` 术语表，再在其他文档使用。
+- **文档计数事实**：`docs/` 文档数、全仓库 Markdown 数等计数以当前工作树为准，引用前先核对（当前 `docs/` 15 份、全仓库 Markdown 19 份）；新增或删除文档须同步 `README.md` 的文档索引与仓库结构树，并在 `CHANGELOG.md` 记账。
+- 变更文档须同步 `CHANGELOG.md`（在 `[Unreleased]` 的「文档」类目补记）；跨文档引用（章节号、文件名）必须逐字核对，文件名统一为 `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md`、`docs/PROJECT-KICKOFF.md`、`docs/TASKS.md`、`docs/STATE.md`（`PROMPT.md` 由主理人维护、非产品文档，引用时写 `PROMPT.md`）。
 - **禁止占位**：不写 `TODO`、`TBD`、`待补充` 或空表格；不确定的内容写明「存疑 + 验证方法」。
 - 繁体中文使用**台湾用语**（設定 / 搜尋 / 網格 / 檔案 / 複製 / 匯入 / 資訊 / 網路），三语词条键集一致（`docs/UI-UX-SPEC.md` §8.1、§8.2）。
 - Markdown 格式：表格列数一致、代码围栏成对并标注语言、JSON/XML/CSV 示例须为合法可解析内容（与 `docs/DATA-MODEL.md` §8 一致）。

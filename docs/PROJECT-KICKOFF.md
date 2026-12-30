@@ -1,14 +1,15 @@
 # 项目启动规格书
 
-| 项 | 内容 |
+| 文档信息 | 内容 |
 | --- | --- |
 | 文档路径 | `docs/PROJECT-KICKOFF.md` |
-| 产品版本 | `0.1.0`（展示 `V0.1.0· build 2612301639`） |
+| 产品版本 | `0.1.0` |
+| 版本展示 | `V0.1.0· build 2612301639` |
 | 文档状态 | 基线已确认（启动规格） |
 | 责任人 | 齐活林（交付总监，汇编）；许清楚（产品）、高见远（架构）、严过关（QA）分章产出 |
-| 关联文档 | `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md`、`README.md`、`CHANGELOG.md`、`.github/CONTRIBUTING.md` |
+| 关联文档 | `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md`、`README.md`、`CHANGELOG.md`、`.github/CONTRIBUTING.md`、`docs/TASKS.md`、`docs/STATE.md`、`PROMPT.md` |
 
-> **状态声明**：仓库当前为 `0.1.0` 纯文档基线，已发布至 GitHub（`https://github.com/sutchan/rust-uninstaller`），**尚无 `Cargo.toml`、Rust 源码、可执行产物或测试执行记录**（`README.md:10`、`README.md:99`、`CHANGELOG.md:16`）。本规格书定义「启动开发」的目标、范围、约束、节奏与交付标准，并如实列出 M1 开工前的阻塞项；文中所有能力均处于需求与设计阶段。
+> **状态声明**：仓库当前为 `0.1.0` 纯文档基线，已发布至 GitHub（`https://github.com/sutchan/rust-uninstaller`），**尚无 `Cargo.toml`、Rust 源码、可执行产物或测试执行记录**（`README.md:10`、`README.md:150`、`CHANGELOG.md:25`）。本规格书定义「启动开发」的目标、范围、约束、节奏与交付标准，并如实列出 M1 开工前的阻塞项；文中所有能力均处于需求与设计阶段。
 
 ## 目录
 
@@ -42,7 +43,7 @@
 
 ### 1.1 一句话定位
 
-Windows 桌面端专业卸载与系统清理工具，采用**纯 Rust 原生 egui/eframe** 实现（无 WebView、无前端运行时），单二进制为核心，提供安装版与便携版两种分发形态（`docs/PRD.md:48-50`、`README.md:8`、`README.md:82`）。参考 CrystalIDEA Uninstall Tool v3.8.2 的公开交互模式与功能分类，clean-room 独立实现（`docs/PRD.md:52-61`、`docs/PRD.md:653`）。
+Windows 桌面端专业卸载与系统清理工具，采用**纯 Rust 原生 egui/eframe** 实现（无 WebView、无前端运行时），单二进制为核心，提供安装版与便携版两种分发形态（`docs/PRD.md:48-50`、`README.md:8`、`README.md:130`）。参考 CrystalIDEA Uninstall Tool v3.8.2 的公开交互模式与功能分类，clean-room 独立实现（`docs/PRD.md:52-61`、`docs/PRD.md:653`）。
 
 ### 1.2 业务目标与可衡量成功指标
 
@@ -121,7 +122,7 @@ PRD 定义 3 个正交目标（`docs/PRD.md:42-46`），指标取自 NFR 与 QA 
 
 ### 3.1 可验收性总判定
 
-**当前所有 AC 均不可直接验收**：仓库仅 18 个文档/根配置文件，无 `Cargo.toml`、源码与可执行产物（`README.md:10`、`README.md:99`），且 §7.2 的 10 项 P0 阻塞尚未闭环。下表「可直接验收」列全部为「否」，并标出文档级/工程级前置。
+**当前所有 AC 均不可直接验收**：仓库仅 22 个跟踪文件（全仓库 Markdown 19 份），无 `Cargo.toml`、源码与可执行产物（`README.md:10`、`README.md:150`），且 §7.2 的 10 项 P0 阻塞尚未闭环。下表「可直接验收」列全部为「否」，并标出文档级/工程级前置。
 
 ### 3.2 M1 关键 P0 需求与 AC
 
@@ -179,16 +180,18 @@ M1 同时覆盖 NFR-01 性能（`docs/PRD.md:409-426`）、NFR-02 兼容性（`d
 
 MoSCoW 与 P0~P3 映射：`P0=Must`（不可裁剪，GA 必须全部达标）、`P1=Should`（GA 应有，资源严重不足时按裁剪策略延期并登记风险）、`P2=Could`（按资源排期）、`P3=Won't have in v1.0`（不纳入 v1.0 验收门槛）（`docs/ROADMAP.md:26-31`）。
 
-### 4.1 文档基线（已交付，M0 / v0.1.0，共 18 个文件）
+### 4.1 文档基线（已交付，M0 / v0.1.0，共 22 个跟踪文件）
 
 | 类别 | 交付物 | 状态 | 依据 |
 | --- | --- | --- | --- |
-| 产品与项目文档（4 份） | `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`README.md` | 已交付 | `docs/ROADMAP.md:119`、`README.md:42-44` |
-| 技术/设计/QA/用户文档（9 份） | `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md` | 已交付（其中 USER-GUIDE/FAQ 为规划稿，CLI/API/EXAMPLES 为设计期参考） | `README.md:45-53` |
-| 根配置与社区指南（5 份） | `.github/CONTRIBUTING.md`、`CHANGELOG.md`、`VERSION`、`.gitignore`、`rust-uninstaller.code-workspace` | 已交付 | `README.md:54-57` |
-| **合计** | **18 个文件**（4 + 9 + 5） | M0 已交付；版本展示 `V0.1.0· build 2612301639` 全局一致 | `README.md:59`、`README.md:90-93`、`git ls-files` 计数 18 |
+| 产品与项目文档（4 份） | `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`README.md` | 已交付 | `docs/ROADMAP.md:119`、`README.md:43-45` |
+| 技术/设计/QA/用户文档（9 份） | `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md` | 已交付（其中 USER-GUIDE/FAQ 为规划稿，CLI/API/EXAMPLES 为设计期参考） | `README.md:46-54` |
+| 执行约定（3 份） | `docs/TASKS.md`、`docs/STATE.md`、`PROMPT.md` | 已交付（执行约定） | `README.md` 文档索引（状态列口径）、`git ls-files` |
+| 根配置与社区指南（5 份） | `.github/CONTRIBUTING.md`、`CHANGELOG.md`、`VERSION`、`.gitignore`、`rust-uninstaller.code-workspace` | 已交付 | `README.md:54-58` |
+| 本规格书（1 份） | `docs/PROJECT-KICKOFF.md` | 已交付（启动规格） | `README.md` 文档索引、`git ls-files` |
+| **合计** | **22 个文件**（4 + 9 + 3 + 5 + 1） | M0 已交付；版本展示 `V0.1.0· build 2612301639` 全局一致 | `README.md:60`、`README.md:139-143`、`git ls-files` 计数 22 |
 
-> 本规格书 `docs/PROJECT-KICKOFF.md` 为 M0 之后新增的启动规格文档，与上述 18 个基线文件共同构成当前仓库内容；开工前须按 §7.5 回写裁决项与 AC-05-2 等冲突。
+> 本规格书 `docs/PROJECT-KICKOFF.md` 与执行约定文件 `docs/TASKS.md`、`docs/STATE.md`、`PROMPT.md` 均为 M0 基线之后补充落盘，现已纳入上述 22 个跟踪文件（`git ls-files` 计数 22，其中全仓库 Markdown 19 份）；开工前须按 §7.5 回写裁决项与 AC-05-2 等冲突。
 
 ### 4.2 工程实现（M1~M6）
 
@@ -210,7 +213,7 @@ MoSCoW 与 P0~P3 映射：`P0=Must`（不可裁剪，GA 必须全部达标）、
 | 便携包（zip） | **M5 必交**（P2，打包） | zip 内含可执行文件、`portable.flag`、`README.txt`；数据与配置全在 `<exe_dir>\data\`，相对路径（`docs/USER-GUIDE.md:142-145`、`docs/FAQ.md:444`） | 依赖 FR-12 相对路径配置（M1 预留接口）与便携零注册表例外裁决（§7.5）；zip 内 exe 命名需在 §12 与 §15.4 统一 |
 | 代码签名 | **M6 / GA 必交**（P0，NFR-08） | GA 版本代码签名，证书与构建环境隔离；发布产物附校验值与构建来源说明（`docs/PRD.md:500`、`docs/RISKS.md:179-182`） | 依赖 Q-06 证书与分发渠道裁定；M1~M5 允许未签名内部构建 |
 | SBOM 与许可证清单 | **M6 / GA 必交**（P0，NFR-08；每里程碑归档趋势） | `cargo cyclonedx` 生成 SBOM，归档 `Cargo.lock`、exe、sha256、第三方 crate 许可证清单；禁止已知高危依赖（`docs/QA-PLAN.md:148`、`docs/PRD.md:499`） | 依赖 Cargo 工程与 `deny.toml`/`Cargo.lock` 落地 |
-| `LICENSE` 与发布说明 | **M6 / GA 必交** | 许可证类型由权利人在引入源码前确定并同步 README 许可节与 `CHANGELOG.md`；发布说明列已知降级项与行为变更（`docs/ROADMAP.md:185`、`docs/ROADMAP.md:179`） | 当前 `LICENSE` 未发布（`README.md:151`） |
+| `LICENSE` 与发布说明 | **M6 / GA 必交** | 许可证类型由权利人在引入源码前确定并同步 README 许可节与 `CHANGELOG.md`；发布说明列已知降级项与行为变更（`docs/ROADMAP.md:185`、`docs/ROADMAP.md:179`） | 当前 `LICENSE` 未发布（`README.md:206`） |
 | 内核 minifilter 驱动签名 / WHQL、原生 ARM64 产物 | **P3 条件触发，可延后** | 仅在满足有效代码签名、兼容性验证与 BSOD 应急卸载路径时发布，不随 GA 必需路径分发（`docs/PRD.md:316`、`docs/RISKS.md:66-69`、`docs/ROADMAP.md:208`） | 不阻塞 M1~M6 |
 
 ---
@@ -222,12 +225,12 @@ MoSCoW 与 P0~P3 映射：`P0=Must`（不可裁剪，GA 必须全部达标）、
 | 项 | 锁定值 | 证据 |
 | --- | --- | --- |
 | 语言 / 工具链 | 全栈 Rust；`rust-toolchain.toml` 固定 `channel = "1.95"`、`components = ["rustfmt","clippy","rust-src"]`、`targets = ["x86_64-pc-windows-msvc","i686-pc-windows-msvc"]`、`profile = "minimal"`；`[workspace.package] rust-version = "1.95"`；MSRV 取 `eframe 0.38.1` 的 1.95 与 `windows 0.101` 的 1.85 之高者 | `.github/CONTRIBUTING.md:59-63`；`docs/ARCHITECTURE.md:1357-1369,1380-1385,1208` |
-| GUI | `eframe 0.38`（实核 0.38.1）**显式 `default-features = false` + `features = ["glow","accesskit","default_fonts","links","system_fonts"]`**；**不得启用默认 `wgpu`**（0.38 起 `glow` 不再默认；wgpu 走 DX12/Vulkan，Win7 无后端）；配套 `egui 0.38`、`egui_extras 0.38`；无 WebView/Tauri/Node/Electron/前端运行时 | `docs/ARCHITECTURE.md:473-475,1129-1135,1300-1302`；`.github/CONTRIBUTING.md:34,132`；`README.md:82` |
-| 平台范围 | 仅 Windows：Win7 SP1 / 8 / 8.1 / 10 / 11，x86 + x64，Win11 ARM64 通过 x64 模拟；明确不支持 macOS / Linux / XP / Vista；原生 `aarch64` 为 P3 | `docs/ARCHITECTURE.md:104-105,1208`；`docs/PRD.md:430-439`；`README.md:83` |
+| GUI | `eframe 0.38`（实核 0.38.1）**显式 `default-features = false` + `features = ["glow","accesskit","default_fonts","links","system_fonts"]`**；**不得启用默认 `wgpu`**（0.38 起 `glow` 不再默认；wgpu 走 DX12/Vulkan，Win7 无后端）；配套 `egui 0.38`、`egui_extras 0.38`；无 WebView/Tauri/Node/Electron/前端运行时 | `docs/ARCHITECTURE.md:473-475,1129-1135,1300-1302`；`.github/CONTRIBUTING.md:34,132`；`README.md:133` |
+| 平台范围 | 仅 Windows：Win7 SP1 / 8 / 8.1 / 10 / 11，x86 + x64，Win11 ARM64 通过 x64 模拟；明确不支持 macOS / Linux / XP / Vista；原生 `aarch64` 为 P3 | `docs/ARCHITECTURE.md:104-105,1208`；`docs/PRD.md:430-439`；`README.md:134` |
 | 分发形态 | 单二进制 `rust-uninstaller.exe`（不拆 DLL、不装运行库、MSVC 静态 CRT）；安装版/便携版为**两条 cargo feature 构建配置**（非运行时切换）；便携产物 `rust-uninstaller-portable.exe` + `portable.flag` | `docs/ARCHITECTURE.md:228,1209-1214,1446-1459`；`docs/CLI-REFERENCE.md:55-58` |
 | crate 分层 | `crates/uninstaller-core`（纯逻辑、零 Win32、零 `unsafe`，可在 Linux runner 单测）→ `crates/uninstaller-platform`（唯一允许 Win32/`unsafe`）→ `crates/uninstaller-app`（二进制 UI/CLI/单实例/托盘/`DbActor`）；`crates/uninstaller-driver` 为 P3，`[workspace] exclude`；Cargo 依赖 `app → core`、`platform → core`，运行期经 `core::provider` trait 回调 platform | `docs/ARCHITECTURE.md:221-228,393,1375-1378,1555,1563`；`docs/API-REFERENCE.md:51-58,307` |
 | 存储 | `rusqlite 0.44` + `["bundled"]`（仅 app 持有连接，core 不依赖）+ `config.json`（UTF-8 无 BOM、不落绝对路径）+ 追踪 JSONL；WAL 打开后读取实际 `PRAGMA journal_mode` 返回值，非 `wal`（FAT32/exFAT/SMB）回退 `DELETE` 并记 Info；`busy_timeout = 5000`、写入事务内、幂等写入用 `ON CONFLICT DO UPDATE`（B-06） | `docs/ARCHITECTURE.md:480,900-916,1144-1149,914`；`docs/DATA-MODEL.md:967,969-979,981-988` |
-| 版本单一来源与页脚 | 根 `VERSION`（`0.1.0`）为唯一源，`build.rs` 比对 `[workspace.package].version` 不一致即 `panic!`；展示 `V0.1.0· build <yymmddhhmm>`（当前 build `2612301639`）；`build.rs` 注入 `APP_VERSION`/`APP_BUILD_ID`；展示位为页脚 `app-version-footer`（与详情字段 `app-version` 不得同 id）、README 徽章与页脚、`CHANGELOG.md`、`log-viewer` 头部 | `README.md:3,90-93`；`docs/ARCHITECTURE.md:1414,1464-1468,951`；`docs/UI-UX-SPEC.md:158,588,609` |
+| 版本单一来源与页脚 | 根 `VERSION`（`0.1.0`）为唯一源，`build.rs` 比对 `[workspace.package].version` 不一致即 `panic!`；展示 `V0.1.0· build <yymmddhhmm>`（当前 build `2612301639`）；`build.rs` 注入 `APP_VERSION`/`APP_BUILD_ID`；展示位为页脚 `app-version-footer`（与详情字段 `app-version` 不得同 id）、README 徽章与页脚、`CHANGELOG.md`、`log-viewer` 头部 | `README.md:3,139-143`；`docs/ARCHITECTURE.md:1414,1464-1468,951`；`docs/UI-UX-SPEC.md:158,588,609` |
 
 **依赖版本与 feature 全集（取自 `docs/ARCHITECTURE.md:1298-1323`、`471-493`）**：`eframe 0.38`（`default-features=false`, `["glow","accesskit","default_fonts","links","system_fonts"]`）、`egui 0.38`、`egui_extras 0.38`、`windows 0.101`（pin 并提交 `Cargo.lock`，feature 全集见 `docs/ARCHITECTURE.md:1328-1352`，需补 `Win32_Security_Cryptography`）、`windows-core 0.101`、`windows-future 0.101`、`winreg 0.56`、`rusqlite 0.44`（`["bundled"]`）、`serde 1`（`["derive"]`）、`serde_json 1`、`thiserror 2`、`tracing 0.1`、`tracing-subscriber 0.3`、`tracing-appender 0.2`、`regex 1`、`time 0.3`、`image 0.25`（`["png","ico"]`）、`tray-icon 0.29`、`muda`（M1 锁版）、`sha2 0.10`、`crossbeam-channel 0.5`（app）、`parking_lot 0.12`、`embed-resource 3`（`[build-dependencies]`）、`egui_kittest 0.38`（app dev-dependency，`["accesskit"]`，M1~M2 非阻断、不进发布产物）。明确不采用 `tauri`、`wmi`（默认不启用）、`winapi`、`anyhow`（`docs/ARCHITECTURE.md:495`）。
 
@@ -235,8 +238,8 @@ MoSCoW 与 P0~P3 映射：`P0=Must`（不可裁剪，GA 必须全部达标）、
 
 | 前置 | 口径与证据 |
 | --- | --- |
-| Rust 1.95 | `rustup` 固定 1.95，含 `rustfmt`/`clippy`/`rust-src`；不再 `rustup update`；`cargo test -p uninstaller-core` 可在任意平台（含 Linux runner）执行，`platform`/`app` 门禁须 Windows runner（`.github/CONTRIBUTING.md:59-67`；`docs/ARCHITECTURE.md:1369,1440`） |
-| MSVC v143 / Windows SDK、Win7 API-set 约束 | 文档写「MSVC 生成工具（Visual Studio Build Tools）+ Windows SDK」与 `x86_64`/`i686-pc-windows-msvc`（`.github/CONTRIBUTING.md:62`；`README.md:104`）；实机现有 **MSVC v143**，具体版本与组件需在 README/CONTRIBUTING 固化。静态 CRT 由 `.cargo/config.toml` 的 `rustflags = ["-C","target-feature=+crt-static"]` 固定（不用 `RUSTFLAGS`）；Win7 需避免仅 Win8+ 存在的导入（`docs/ARCHITECTURE.md:1209,1405-1413`）。Win7 降级表见 `docs/ARCHITECTURE.md:1497-1516`：`GetDpiForWindow` → `GetDeviceCaps(LOGPIXELSX)`；`PrivateExtractIconsW`（`pszIcon: &[u16; 260]`）；`EnumServicesStatusExW(SC_ENUM_PROCESS_INFO)` → `EnumServicesStatusW`；嵌套 Job → `TerminateProcess`+Toolhelp；`StartupApproved` → `ToolManaged`；Appx 不可用。验证：`dumpbin /imports` + Win7 SP1 VM 冒烟 |
+| Rust 1.95 | `rustup` 固定 1.95，含 `rustfmt`/`clippy`/`rust-src`；不再 `rustup update`；`cargo test -p uninstaller-core` 可在任意平台（含 Linux runner）执行，`platform`/`app` 门禁须 Windows runner（`.github/CONTRIBUTING.md:59-67,140,171`；`docs/ARCHITECTURE.md:1369,1440`） |
+| MSVC v143 / Windows SDK、Win7 API-set 约束 | 文档写「MSVC 生成工具（Visual Studio Build Tools）+ Windows SDK」与 `x86_64`/`i686-pc-windows-msvc`（`.github/CONTRIBUTING.md:62`；`README.md:152-155`）；实机现有 **MSVC v143**，具体版本与组件需在 README/CONTRIBUTING 固化。静态 CRT 由 `.cargo/config.toml` 的 `rustflags = ["-C","target-feature=+crt-static"]` 固定（不用 `RUSTFLAGS`）；Win7 需避免仅 Win8+ 存在的导入（`docs/ARCHITECTURE.md:1209,1405-1413`）。Win7 降级表见 `docs/ARCHITECTURE.md:1497-1516`：`GetDpiForWindow` → `GetDeviceCaps(LOGPIXELSX)`；`PrivateExtractIconsW`（`pszIcon: &[u16; 260]`）；`EnumServicesStatusExW(SC_ENUM_PROCESS_INFO)` → `EnumServicesStatusW`；嵌套 Job → `TerminateProcess`+Toolhelp；`StartupApproved` → `ToolManaged`；Appx 不可用。验证：`dumpbin /imports` + Win7 SP1 VM 冒烟 |
 | bundled SQLite 的 C 编译器 | `rusqlite 0.44 ["bundled"]` 在构建期编译 SQLite C 源码，依赖 MSVC C 编译器与 Windows SDK，目标机无系统 SQLite 依赖，体积约 1~2MB（`docs/ARCHITECTURE.md:480,1147-1149,1212`）；core 不得依赖 `rusqlite`（B-10） |
 | `embed-resource` 的 `rc.exe`/`cvtres.exe`/`mt.exe` | `embed-resource 3.x` 为 app `[build-dependencies]`，`build.rs` 嵌入 `.rc` 与二选一 manifest（`docs/ARCHITECTURE.md:492,1466-1469`）；B1 与 TC-PERM-001 用 `mt.exe` 导出 manifest 校验执行级别（`docs/QA-PLAN.md:156,589`）。须明确「`build.rs` 禁止执行外部程序」仅约束其自身逻辑，SDK 工具链调用属既有构建依赖（N-03） |
 | Inno Setup 6 | 合成包 `ru-qa-studio` 用 Inno Setup 6 编译为 `ExampleStudio2026.exe`（`docs/QA-PLAN.md:259`）；项目 `installer/installer.iss` 负责安装、快捷方式、可选右键/追踪服务、`RemoveService.cmd`、卸载清理 `PendingDeleteCleanup`（`docs/ARCHITECTURE.md:378,1213`） |
@@ -275,11 +278,11 @@ MoSCoW 与 P0~P3 映射：`P0=Must`（不可裁剪，GA 必须全部达标）、
 
 - **唯一写路径与 PolicyGateway**：`UI/编排 → CleanupPlanner（决策）→ PolicyGateway.precheck（校验）→ ProtectedOps（执行）→ Audit（记录）`；`PolicyGateway` 纯判定、无 I/O 副作用，`precheck` 在每次写前**重新执行**；`ProtectedOps` 入参须 `SafePath` / `SafeRegKey` 新类型（分层裁定见 E-11）；风险分级 6 条顺序 `risk.protected-hit` → `risk.system-tier` → `risk.shared-or-fuzzy` → `risk.traced-exact` → `risk.install-path-exact` → `risk.heuristic-other`；默认勾选 `selected = (risk == safe) && !locked && !matched_protected_publisher && !matched_user_exclusion`；内置保护白名单不可由用户解除；注册表删除前 `.reg` 备份失败即中止；二次确认等级 1/2/3（`docs/ARCHITECTURE.md:748-793`；`docs/API-REFERENCE.md:142`；`docs/DATA-MODEL.md:783-820`；`docs/PRD.md:454`）。
 - **零遥测、无网络、无自动更新**：`AppConfig.telemetry.enabled` 恒为 `false`；除用户显式 `Ctrl+W`/`Ctrl+G` 浏览器跳转外无网络行为；单实例用命名管道，无 TCP/UDP 监听与出站连接；禁止运行时下载执行代码，无静默自动卸载与批量静默卸载开关；`build.rs` 禁止网络访问与执行外部程序（`docs/ARCHITECTURE.md:112,1469`；`docs/CLI-REFERENCE.md:263-264`；`docs/DATA-MODEL.md:1159`）。
-- **clean-room**：仅参考公开功能分类与交互模式（CrystalIDEA Uninstall Tool v3.8.2），不复用名称、商标、图标、界面美术、文案、代码、私有文件格式、激活密钥体系与内核驱动二进制；README/发布说明含「非官方、无关联」声明（`README.md:144`；`.github/CONTRIBUTING.md:36,251`；`docs/RISKS.md:145-157`）。
+- **clean-room**：仅参考公开功能分类与交互模式（CrystalIDEA Uninstall Tool v3.8.2），不复用名称、商标、图标、界面美术、文案、代码、私有文件格式、激活密钥体系与内核驱动二进制；README/发布说明含「非官方、无关联」声明（`README.md:199`；`.github/CONTRIBUTING.md:36,262`；`docs/RISKS.md:145-157`）。
 - **依赖合规与签名**：仅 MIT/Apache-2.0/BSD 等宽松许可，`deny.toml` + `cargo deny check`/`cargo audit`/`cargo cyclonedx` SBOM + `Cargo.lock` 入库；GA 前 EV 代码签名（`signtool`），驱动独立签名流水线（`docs/ARCHITECTURE.md:495,1215`；`docs/RISKS.md:173-185`）。
 - **源码拆分与命名/版本规范**：源代码**单文件 >200 行强制拆分、无例外**，按职责/关注点提取子模块并保持公开 API 稳定；单文件不得同时含 Win32 调用与业务规则判定；`unsafe` 仅允许 `uninstaller-platform` 且须 `// SAFETY:` 注释（`undocumented_unsafe_blocks = "deny"`）；禁止 `unwrap()`/`panic!` 作控制流（`unwrap_used = "deny"`）；标识符英文、注释/文档注释/提交说明简体中文；类型/枚举/trait `PascalCase`，函数/变量/模块/文件名 `snake_case`，常量 `SCREAMING_SNAKE_CASE`，UI 语义 id 与 CSS 类 `kebab-case`；33 个语义 id 集中 `crates/uninstaller-app/src/ui/ids.rs` 兼作 AccessKit 标识；禁止 emoji 作图标（`docs/ARCHITECTURE.md:389-393,1553,1565`；`.github/CONTRIBUTING.md:153-161`）。
-- **i18n**：简体中文（默认）→ 繁体中文（台湾用语：設定/搜尋/網格/檔案/複製/匯入/資訊/網路）→ 英文；三语同键、缺失回退 `zh-CN` 并记 Debug、非法 `language` 枚举值回退 `zh-CN` 并记 Warn；键结构 `<域>.<对象>.<动作或状态>`，位置占位符 `{0}`/`{1}`，键只增不改；禁止硬编码界面文案（`docs/ARCHITECTURE.md:1537-1544`；`.github/CONTRIBUTING.md:162,228`）。
-- **临时文件 / 产物 / 提交**：临时文件只放项目根 `.tmp/` 用完即删；长期产物写 `/reports/`、`/coverage/` 等已忽略目录；提交采用 Conventional Commits、description 简体中文 ≤50 字符、正文每行 ≤72 字符；M1 引入源码后每次修改（含纯文档）至少升一个 patch（新功能 minor、破坏性 major）并同步 `VERSION`、README 徽章/页脚、`CHANGELOG.md`；源码文件头 `// path vX.Y.Z` 只更新实际改动文件、禁止全仓库批量刷写；不做 squash；禁止占位 `TODO`/`TBD`（`.github/CONTRIBUTING.md:147,164,175,181-208,216`；`README.md:57`）。
+- **i18n**：简体中文（默认）→ 繁体中文（台湾用语：設定/搜尋/網格/檔案/複製/匯入/資訊/網路）→ 英文；三语同键、缺失回退 `zh-CN` 并记 Debug、非法 `language` 枚举值回退 `zh-CN` 并记 Warn；键结构 `<域>.<对象>.<动作或状态>`，位置占位符 `{0}`/`{1}`，键只增不改；禁止硬编码界面文案（`docs/ARCHITECTURE.md:1537-1544`；`.github/CONTRIBUTING.md:162,239`）。
+- **临时文件 / 产物 / 提交**：临时文件只放项目根 `.tmp/` 用完即删；长期产物写 `/reports/`、`/coverage/` 等已忽略目录；提交采用 Conventional Commits、description 简体中文 ≤50 字符、正文每行 ≤72 字符；M1 引入源码后每次修改（含纯文档）至少升一个 patch（新功能 minor、破坏性 major）并同步 `VERSION`、README 徽章/页脚、`CHANGELOG.md`；源码文件头 `// path vX.Y.Z` 只更新实际改动文件、禁止全仓库批量刷写；不做 squash；禁止占位 `TODO`/`TBD`（`.github/CONTRIBUTING.md:147,164,175,181-208,216`；`README.md:58`）。
 
 ---
 
@@ -293,7 +296,7 @@ MoSCoW 与 P0~P3 映射：`P0=Must`（不可裁剪，GA 必须全部达标）、
 
 | 阶段 / 版本 | 阶段目标与关键交付物（证据） | 退出条件（证据） | 依赖（证据） | Effort 基线与相对周数（假设） |
 | --- | --- | --- | --- | --- |
-| **M0 文档基线** `v0.1.0` | 12 份 `docs/*.md` + `README.md` + `CHANGELOG.md` + `.github/CONTRIBUTING.md` + `VERSION` + `.gitignore`；确认四项边界、FR/NFR 编号体系、AC、风险登记册与追踪矩阵（`docs/ROADMAP.md:117-121`） | 基线评审通过；版本号全局单一来源明确；无 TODO/TBD 占位符（`docs/ROADMAP.md:121`） | 无 | 已交付，源码人月 0 |
+| **M0 文档基线** `v0.1.0` | 15 份 `docs/*.md`（12 份核心基线 + `docs/PROJECT-KICKOFF.md`、`docs/TASKS.md`、`docs/STATE.md`）+ `README.md` + `CHANGELOG.md` + `.github/CONTRIBUTING.md` + `PROMPT.md` + `VERSION` + `.gitignore` + `rust-uninstaller.code-workspace`；确认四项边界、FR/NFR 编号体系、AC、风险登记册与追踪矩阵（`docs/ROADMAP.md:117-121`） | 基线评审通过；版本号全局单一来源明确；无 TODO/TBD 占位符（`docs/ROADMAP.md:121`） | 无 | 已交付，源码人月 0 |
 | **M1 列表扫描** `v0.2.0` | 四类分组应用列表、数据源扫描与去重、大小估算与图标缓存、即时模糊搜索与排序记忆、详情面板与四项跳转（Ctrl+R/E/W/G）、UAC 权限框架、简中文案基线、egui 应用骨架与配置存储（`docs/ROADMAP.md:123-126`） | 缓存命中冷启动 P95 ≤2s、万级阶段 A（缓存预热）P95 ≤3s、搜索 ≤100ms、帧率 ≥30fps、主线程阻塞 ≤50ms、常驻内存 ≤300MB；首次无缓存 ≤8s（放宽项，记基准）；阶段 B 异步不阻塞、图标 LRU ≤64MB；四类分组计数准确、F5 无崩溃；拒绝 UAC 后只读可用（口径依 Q-11）；Win7/8.1/10/11 冒烟并登记降级项（`docs/ROADMAP.md:127-133`、`docs/QA-PLAN.md:109,811`） | M0 基线；**§7.2 P0 解阻前置全部完成**；FR-13、配置存储、i18n 基线、平台抽象接口必须在 M1 定型（`docs/ROADMAP.md:108`）；FR-12 相对路径配置约束须在 M1 预留（`docs/ROADMAP.md:65,111`）；Win7 GL 1.1 / RDP 负向环境验证（`docs/QA-PLAN.md:229-230,641-642`） | FR 基线 **3.25 人月**（FR-13 0.75 + FR-02 0.5 + FR-01 1.5 + FR-03 0.5；`docs/ROADMAP.md:45-48`）+ 工程/CI/基准机/夹具假设 0.5~1.0 人月 → **约 8~10 周**（不含 P0 解阻） |
 | **M2 卸载向导与残留清理** `v0.3.0` | 自带卸载器调用与超时控制、进程检测与终止提示、残留启发式扫描、风险分级与白名单、复核窗口两组清单、注册表 `.reg` 备份、占用检测与重启延迟删除队列、详细日志骨架（`docs/ROADMAP.md:135-137`） | 取消勾选 100% 不进入删除队列且日志可查；默认勾选严格等于 `safe && !locked`；损坏卸载器/超时/权限不足/占用四类异常有提示与日志；延迟删除队列重启后可复核；回归中系统关键路径零误删（`docs/ROADMAP.md:139-144`、`docs/QA-PLAN.md:110`） | M1 无 S1/S2 未关闭（`docs/QA-PLAN.md:110`）；FR-01/FR-13 已定型；**M2 残留模型必须预留 `source = traced` 字段**供 M4 FR-10 消费（`docs/ROADMAP.md:109`）；快照 VM 与黄金清单夹具复用 | FR 基线 **4.5 人月**（FR-04 2.0 + FR-05 2.5；`docs/ROADMAP.md:49,51`）→ **约 10~11 周** |
 | **M3 强制删除 / 批量 / 日志导出** `v0.4.0` | Force Removal（服务/驱动/COM/文件关联/快捷方式/unpin）、多选与三种批量操作、HTML 报告、XML 残留清单、详细日志保存与级别配置（`docs/ROADMAP.md:146-148`） | 强制卸载不调用 `UninstallString`；unpin 在文件删除前执行；批量强制删除合并去重复核清单条目数准确；`Batch Remove Entries` 执行前后磁盘与注册表零变化；HTML 无卸载命令明文、XML 勾选状态与复核窗口一致、日志含每次尝试与错误码（`docs/ROADMAP.md:150-154`） | M2 退出条件达成；复用 FR-04/05 复核机制；**M3 评审决定是否将 `egui_kittest` 升为阻断**（`docs/QA-PLAN.md:188,195`） | FR 基线 **4.0 人月**（FR-08 1.0 + FR-07 1.0 + FR-06 2.0；`docs/ROADMAP.md:50,52-53`）→ **约 9~10 周** |
@@ -403,19 +406,19 @@ MoSCoW 与 P0~P3 映射：`P0=Must`（不可裁剪，GA 必须全部达标）、
 
 - [ ] 八项要求齐备：项目目标与核心范围、关键需求与验收标准、目标用户与使用场景、交付物与优先级、技术约束与限制条件、阶段划分与里程碑时间预期、探索性任务与风险点、输出要求与完成度；全部带 `文件:行号` 证据。
 - [ ] 忠实呈现：如实列出 B-01~B-10、N-01~N-07、Q-11 两案并列、GATE-09 悬空、QG 错配、执行级零验证，不表述为「全绿」。
-- [ ] 数字一致：FR-01~14、NFR-01~08、56 AC、183 用例、21 域、33 语义 id、12 份 `docs/` 基线文档 + 18 个基线文件、19.5 人月、GATE-01~08、QG-01~08、ENV-01~16、B1~B6、R-01~R-13 与仓库一致。
+- [ ] 数字一致：FR-01~14、NFR-01~08、56 AC、183 用例、21 域、33 语义 id、15 份 `docs/` 文档 + 22 个跟踪文件（其中全仓库 Markdown 19 份）、19.5 人月、GATE-01~08、QG-01~08、ENV-01~16、B1~B6、R-01~R-13 与仓库一致。
 - [ ] 假设显式标注：所有相对周数/人月标注「规划估算假设、非承诺日期」并给出计算基数。
 - [ ] 无 `TODO`/`TBD`/`待补充`/空表格；不确定内容写明「存疑 + 验证方法」（`docs/ROADMAP.md:121`、`.github/CONTRIBUTING.md:208`）。
 - [ ] 版本展示与仓库一致：`V0.1.0· build 2612301639`；不新增未定义门禁引用。
 
 ### 8.2 成果清单与目录结构
 
-#### A. 文档组织规范与 15+1 份 md 骨架
+#### A. 文档组织规范与当前文档构成（`docs/` 15 份、全仓库 Markdown 19 份）
 
-当前 15 份 Markdown = `docs/` 下 12 份 + `README.md` + `CHANGELOG.md` + `.github/CONTRIBUTING.md`（`README.md:40-59`）；本规格书为第 16 份。
+当前全仓库 19 份 Markdown = `docs/` 下 15 份 + `README.md` + `CHANGELOG.md` + `.github/CONTRIBUTING.md` + `PROMPT.md`（`README.md` 文档索引节；`PROMPT.md` 为接力执行指令，非产品文档）；本规格书为 `docs/` 第 13 份。
 
 ```text
-docs/ （12 份 M0 基线 + 1 份启动规格）
+docs/ （12 份核心基线 + PROJECT-KICKOFF.md + TASKS.md + STATE.md，共 15 份）
   PROJECT-KICKOFF.md     # 本文件：项目启动规格书（目标/范围/需求/约束/里程碑/风险/交付标准）
   PRD.md                 # 唯一需求来源：FR-01~14、NFR-01~08、AC-01-1~AC-14-4（56 条）
   ROADMAP.md             # MoSCoW+RICE、依赖图、M0~M6、退出条件、裁剪策略
@@ -429,12 +432,15 @@ docs/ （12 份 M0 基线 + 1 份启动规格）
   CLI-REFERENCE.md       # 设计期参考：5 公开参数 + 2 内部参数
   API-REFERENCE.md       # 设计期参考：crate 公开面与数据契约
   EXAMPLES.md            # 规划示例：配置/便携/CLI/管理员脚本/数据格式/安全反例
+  TASKS.md               # 唯一任务清单：M0~M6 任务（M1 T01~T16、M2~M6 T18~T22）、已完成区 T17「M0 收口」、验收判据与待裁决登记 D1~D12
+  STATE.md               # 项目状态：当前里程碑与阶段、本轮进展、已知坑、下一步与待裁决摘要（只保留最近一轮）
 README.md                # 项目简介、文档索引、按角色阅读路径、版本规范、合规声明
+PROMPT.md                # 项目接力执行指令：每轮循环、验收命令 V1~V5、停止条件与输出格式（非产品文档）
 CHANGELOG.md             # Keep a Changelog，记录 [0.1.0] 与 [Unreleased]
 .github/CONTRIBUTING.md  # 贡献指南：环境、门禁、目录、编码/测试/提交/PR/文档规范
 ```
 
-组织规范：每份文档必须有**文档信息表**（路径、版本、展示 `V0.1.0· build 2612301639`、状态、责任人、关联文档）与目录；状态限「设计期参考 / 规划稿 / 基线已确认 / 社区指南」；示例与命令标注可用里程碑与验证方式，不得把未实现能力写成已可用（`.github/CONTRIBUTING.md:223-227`）。版本展示 `V<MAJOR.MINOR.PATCH>· build <yymmddhhmm>`，根 `VERSION` 为唯一来源，build 号仅展示层；CHANGELOG 遵循 Keep a Changelog 并同步版本号；社区健康文件统一放 `.github/`（**禁止创建 `.github/readme.md`**）；长期产物写 `/reports/`、`/coverage/`，会话级临时文件只放 `.tmp/` 且不入库。
+组织规范：每份文档必须有**文档信息表**（路径、版本、展示 `V0.1.0· build 2612301639`、状态、责任人、关联文档）与目录（`.github/CONTRIBUTING.md:223-240`）；文档信息表的「文档状态」沿用既有标注（如「基线已确认」），交付状态取「已交付 / 规划稿 / 设计期参考 / 社区指南 / 执行约定」；示例与命令标注可用里程碑与验证方式，不得把未实现能力写成已可用（`.github/CONTRIBUTING.md:226`）。版本展示 `V<MAJOR.MINOR.PATCH>· build <yymmddhhmm>`，根 `VERSION` 为唯一来源，build 号仅展示层；CHANGELOG 遵循 Keep a Changelog 并同步版本号；社区健康文件统一放 `.github/`（**禁止创建 `.github/readme.md`**）；长期产物写 `/reports/`、`/coverage/`，会话级临时文件只放 `.tmp/` 且不入库。
 
 #### B. 工程目录结构（规划，`docs/ARCHITECTURE.md:300-385,1546-1569`、`docs/QA-PLAN.md:299-319`）
 
@@ -456,7 +462,7 @@ rust-uninstaller/
 │  └─ uninstaller-driver/              # P3 条件性，[workspace] exclude
 ├─ installer/installer.iss             # Inno Setup 安装包（含 RemoveService.cmd）
 ├─ assets/app.ico, assets/icons/       # 自研 clean-room 图标，禁止 emoji
-├─ docs/                               # 12 份基线文档 + PROJECT-KICKOFF.md
+├─ docs/                               # 15 份文档（12 份核心基线 + PROJECT-KICKOFF/TASKS/STATE）
 ├─ tests/fixtures/
 │  ├─ installers/{inno,msi,nsis,scripts}/
 │  ├─ golden/{ru-qa-studio,ru-qa-notes,ru-qa-frob}/{manifest.json,cleanup_expected.json}

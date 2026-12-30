@@ -54,12 +54,13 @@
 | [`docs/EXAMPLES.md`](docs/EXAMPLES.md) | 示例集：配置、便携布局、命令行、管理员场景、数据格式与安全反例 | 已交付（设计期参考） |
 | [`docs/TASKS.md`](docs/TASKS.md) | 唯一任务清单：M0~M6 任务（M1 细粒度 T01~T16、M2~M6 粗粒度 T18~T22）、已完成区 T17「M0 收口」、可核对验收判据与待裁决登记 D1~D12 | 已交付（执行约定） |
 | [`docs/STATE.md`](docs/STATE.md) | 项目状态：当前里程碑与阶段、本轮进展、已知坑、下一步与待裁决摘要（只保留最近一轮） | 已交付（执行约定） |
+| [`PROMPT.md`](PROMPT.md) | 项目接力执行指令：每轮循环、验收命令 V1~V5、停止条件与输出格式（由主理人维护、执行者只读，非产品文档） | 已交付（执行约定） |
 | [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) | 贡献指南：开发环境、分支与提交规范、评审流程，以及缺陷与功能请求的反馈方式 | 已交付（社区指南） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本变更记录（随版本号同步，当前记录 0.1.0 文档基线） | 已交付（根配置） |
 | [`VERSION`](VERSION) | 版本唯一来源（当前为 `0.1.0`，与 README 徽章/页脚、CHANGELOG 一致） | 已交付（根配置） |
 | [`.gitignore`](.gitignore) | 忽略规则：构建产物、会话级临时目录 `.tmp/`、测试与审计报告产物、日志与本机 OS 产物 | 已交付（根配置） |
 
-> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 15 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
+> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 15 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`，接力执行指令 `PROMPT.md` 亦已入索引）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
 
 状态口径：**已交付**＝该文档已定稿并纳入版本控制；**规划稿**＝依据当前需求与设计文档写成的面向使用者说明，功能随 M1~M6 落地（文中所述行为以发布版本为准）；**设计期参考**＝面向实现与评审的技术参考，不含可执行代码；**社区指南**＝贡献流程与反馈规范；**执行约定**＝接力执行流程文件（任务清单与项目状态），不参与产品文档验收口径。
 
@@ -79,10 +80,57 @@
 
 ---
 
+## 文档体系：覆盖范围、读者与写作约定
+
+本节给出文档地图、读者分层与写作口径；完整规范见 [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) §10。
+
+### 覆盖范围
+
+| 主题域 | 权威文档 | 内容要点 | 主要读者 | 详略程度 |
+| --- | --- | --- | --- | --- |
+| 项目概述与定位 | `README.md`、`docs/PROJECT-KICKOFF.md` §0~§1、`docs/PRD.md` §1~§2 | 产品定位、目标用户、范围边界与明确不做的事 | 全部读者 | 概览（1~2 屏） |
+| 安装与运行说明 | `README.md`「构建与运行前置条件」、`docs/USER-GUIDE.md` §1~§2、`docs/FAQ.md` G / J 组 | 系统要求与 Win7 差异、安装版/便携版部署、数据位置、联网与权限口径 | 最终用户、IT 管理员 | 操作步骤（可照做） |
+| 功能特性与需求 | `docs/PRD.md`（FR-01~FR-14、NFR-01~NFR-08、56 条 AC） | **唯一需求来源**：功能需求、非功能需求、验收标准、追踪矩阵、术语表 | 全部读者（评审必读） | 规范（逐条可验收） |
+| 配置选项 | `docs/DATA-MODEL.md` §2.9 / §6.2（唯一权威）、`docs/USER-GUIDE.md` §2.4、`docs/EXAMPLES.md` §1 | `config.json` 字段、类型、默认值与校验规则 | IT 管理员、实现者、文档作者 | 参考规范（逐字段） |
+| 使用示例 | `docs/EXAMPLES.md` | 配置、便携布局、命令行、管理员场景、数据格式与安全反例 | IT 管理员、贡献者、QA | 示例（可复制并标注里程碑） |
+| 命令行与 API 参考 | `docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md` | 5 个公开参数与退出码语义；crate 公开面、数据契约、trait、错误码与稳定性政策 | IT 管理员、实现者、架构评审 | 参考规范（唯一定义处） |
+| 架构与数据模型 | `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md` | 模块划分与边界、平台抽象、子系统方案、数据实体与去重/分级规则 | 实现者、架构评审、QA | 参考规范（实现依据） |
+| 界面与交互规范 | `docs/UI-UX-SPEC.md` | 布局、语义化 `kebab-case` id、快捷键、确认分级、状态与错误文案 | 实现者（app/UI）、QA | 参考规范（逐元素） |
+| 测试与质量保证 | `docs/QA-PLAN.md` | 测试策略、质量门禁 GATE、183 条用例、NFR 验证口径、需求-测试追踪矩阵 | QA、实现者、发布负责人 | 规范 + 用例清单 |
+| 常见问题 | `docs/FAQ.md` | 27 条问答：结论、依据、操作，按 A~J 分组 | 最终用户、IT 管理员 | 问答（结论先行） |
+| 路线图、风险与交付标准 | `docs/ROADMAP.md`、`docs/RISKS.md`、`docs/PROJECT-KICKOFF.md` | M0~M6 迭代与退出条件、R-01~R-13 风险与缓解、交付物优先级与完成度判据 | 架构评审、项目经理/主理人 | 计划（里程碑粒度） |
+| 贡献与变更记录 | `.github/CONTRIBUTING.md`、`CHANGELOG.md`、`VERSION` | 开发与构建门禁、提交与评审流程、写作规范；版本唯一来源与变更记账 | 新贡献者与维护者 | 流程约定（可执行） |
+| 任务与项目状态 | `docs/TASKS.md`、`docs/STATE.md`、`PROMPT.md` | 唯一任务清单与验收判据、最近一轮状态、接力执行指令与停止条件 | 执行者、主理人 | 执行记录（逐轮更新） |
+
+> 判据：同一事实若出现在多份文档中，以本表「权威文档」列所指的一份为准，其余文档只引用不复述；「内容要点」列仅用于定位，不构成规范。
+
+### 目标读者与详略
+
+四类读者共用同一套文档，但入口与详略不同：**最终用户**从 `README.md` 与 `docs/USER-GUIDE.md`、`docs/FAQ.md` 入手，只读概念概览与操作步骤，不进入实现细节；**IT 管理员**在操作步骤之上追加 `docs/CLI-REFERENCE.md`、`docs/EXAMPLES.md`，需要可直接使用的配置与命令行参考；**新贡献者与维护者**从 `.github/CONTRIBUTING.md` 与 `docs/ARCHITECTURE.md` 入手，使用参考规范与执行约定；**架构评审与 QA** 以 `docs/PRD.md` 为需求基线、以 `docs/ARCHITECTURE.md` / `docs/DATA-MODEL.md` / `docs/QA-PLAN.md` 为技术与质量基线，阅读执行记录与门禁。
+
+文档整体按四层组织并保持单向精化：**概念概览**（README、PROJECT-KICKOFF、PRD §1~§2）→ **操作步骤**（USER-GUIDE、FAQ、EXAMPLES）→ **参考规范**（PRD 全文、ARCHITECTURE、DATA-MODEL、UI-UX-SPEC、CLI-REFERENCE、API-REFERENCE、QA-PLAN）→ **执行记录**（TASKS、STATE、CHANGELOG、PROMPT）。同一事实只在最权威的一份文档写全，其余文档引用而不复述。
+
+各角色的具体阅读顺序见上文「按角色阅读路径」表，此处不重复。
+
+### 写作约定（摘要）
+
+完整规则见 [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) §10，以下为对外摘要：
+
+- **语言**：全部文档用简体中文；繁体中文词条用台湾用语（設定 / 搜尋 / 檔案 / 複製），代码标识符、参数名与文件名保持英文原样。
+- **结构**：每份文档以「文档信息」表开头（文档路径、产品版本、版本展示 `V0.1.0· build 2612301639`、文档状态、责任人、关联文档）；H1 唯一，H2 为章、H3 为节，不得跳级；长文档（建议 >200 行）附目录且锚点与标题一致。
+- **状态标签**：未实现能力必须带状态标注；本索引状态取值限于「已交付 / 规划稿 / 设计期参考 / 社区指南 / 执行约定」（各文档「文档信息」表的文档状态另用「基线已确认」表示基线转正）；示例另用 `【规划示例·Mx 后可用】` 与 `【格式示例·当前不可执行】` 标明可用性，不得把规划写成已可用。
+- **编号**：只沿用既有体系（FR / NFR / AC / R / Q / T / B / N / E / GATE / TC / D），不新造平行编号；需求与验收的唯一编号来源是 `docs/PRD.md`。
+- **统一术语**：产品名 `rust-uninstaller`；GUI 栈写 `egui/eframe`（不写 `egui / eframe`、`eframe/egui`）；分发形态「安装版 / 便携版」与运行模式「安装模式 / 便携模式」按语境区分、不混用；核心术语固定为卸载器、卸载向导、残留项、清理清单、复核窗口、强制卸载、启动项管理、安装追踪器、批量操作、风险分级（`safe` / `caution` / `critical`）；「回退」用于语言 / i18n 与降级链，「回滚」用于版本发布回退；第三方参考产品写作 CrystalIDEA Uninstall Tool v3.8.2。新增术语先写入 `docs/PRD.md` 术语表，再在其他文档使用。
+- **示例准确性**：可复制的配置、JSON / JSONL、命令行与 PowerShell 示例必须可解析、并与权威文档逐字一致——配置以 `docs/DATA-MODEL.md` §2.9 / §6.2 为准，命令行以 `docs/CLI-REFERENCE.md` 为准；每个示例标注可用里程碑与核对方法（如「M2 起可用，对照 `docs/DATA-MODEL.md` §2.9 校验字段」）。
+- **更新顺序**：先改权威文档，同轮同步引用它的文档与示例；进入实现阶段后先改文档再改代码，不允许文档与实现分叉（`docs/PRD.md` §8 冲突处理约定）。
+- **计数与变更记账**：文档数量等计数以当前工作树为准，改动文档集合后同步更新本 README 的文档索引与仓库结构树；每次文档变更在 `CHANGELOG.md` 的 `[Unreleased]` 小节按「文档」类目补记。
+
+---
+
 ## 技术栈与技术前提
 
 - **语言**：Rust（稳定版工具链），全栈 Rust。
-- **GUI**：egui / eframe 原生立即模式界面，**不使用 WebView 或前端运行时**。
+- **GUI**：egui/eframe 原生立即模式界面，**不使用 WebView 或前端运行时**。
 - **平台**：仅 Windows —— Windows 11 / 10 / 8.1 / 8 / 7（x86、x64），Windows 11 ARM64 通过 x64 模拟运行。**明确不支持 macOS、Linux、Windows XP 与 Vista**。
 - **分发形态**：安装版（含可选追踪服务与资源管理器右键入口）与便携版（不写系统注册表）。
 - **平台能力前提**：注册表卸载键与 Windows Installer 产品信息、Appx/MSIX 包信息（Win8+）、ETW 事件追踪、Windows 服务与任务计划程序、UAC 提权；内核 minifilter 驱动为条件性可选能力（P3）。
@@ -134,6 +182,7 @@ rust-uninstaller/
 │  ├─ EXAMPLES.md            # 示例代码与用法示例
 │  ├─ TASKS.md               # 唯一任务清单（M0~M6 任务、已完成区、待裁决登记）
 │  └─ STATE.md               # 项目状态（最近一轮进展、已知坑、下一步）
+├─ PROMPT.md                 # 接力执行指令（每轮循环、验收命令、停止条件；非产品文档）
 ├─ VERSION                   # 版本唯一来源（0.1.0）
 ├─ .gitignore                # 忽略规则（构建产物 / .tmp / 报告 / 日志）
 ├─ CHANGELOG.md              # 版本变更记录（当前记录 0.1.0 文档基线）
