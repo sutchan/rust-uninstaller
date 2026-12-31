@@ -42,7 +42,7 @@ eframe = { version = "0.38.1", default-features = false, features = [
 ] }
 egui = "0.38.1"
 egui_extras = "0.38.1"
-egui_kittest = { version = "0.38.1", features = ["accesskit"] }
+egui_kittest = { version = "0.38.1", features = ["eframe"] }
 tray-icon = "0.29.0"
 muda = "0.22.3"
 rusqlite = { version = "0.44.0", features = ["bundled"] }

@@ -179,7 +179,7 @@ pub struct ParsedCommand {
 }
 
 /// 受监督执行的结局（不以退出码单独判定成功）。
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RunOutcome {
     /// 进程退出码（超时/启动失败时为 `None`）。
     pub exit_code: Option<i32>,

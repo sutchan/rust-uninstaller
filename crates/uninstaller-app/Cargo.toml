@@ -1,0 +1,43 @@
+[package]
+name = "uninstaller-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "rust-uninstaller 可执行程序：egui/eframe 界面、CLI、单实例与 DbActor（M1 骨架）"
+build = "build.rs"
+
+[[bin]]
+name = "rust-uninstaller"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[features]
+# 默认安装版：requireAdministrator（docs/ARCHITECTURE.md §15.4）
+default = ["manifest-installed"]
+# 安装版 manifest（app.manifest，requireAdministrator）
+manifest-installed = []
+# 便携版 manifest（app.portable.manifest，asInvoker）；与 manifest-installed 互斥（B5）
+manifest-portable = []
+# 透传 core/platform 的测试替代
+test-support = ["uninstaller-core/test-support", "uninstaller-platform/test-support"]
+
+[dependencies]
+uninstaller-core = { path = "../uninstaller-core" }
+uninstaller-platform = { path = "../uninstaller-platform" }
+eframe = { workspace = true }
+egui = { workspace = true }
+egui_extras = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+egui_kittest = { workspace = true }
+
+[build-dependencies]
+embed-resource = { workspace = true }

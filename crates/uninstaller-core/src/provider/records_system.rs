@@ -120,11 +120,12 @@ pub struct TraceScope {
 }
 
 /// 提权/只读状态（D5 方案 A：安装版 `requireAdministrator`，asInvoker 形态只读降级）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ElevationState {
     /// 已提权（管理员）。
     Elevated,
     /// 未提权但可请求提权（标准安装版；UAC 拒绝时进程不会启动）。
+    #[default]
     Standard,
     /// asInvoker 只读降级形态（便携版 / 策略禁止提权）：写操作 100% 拦截并给出原因。
     ReadOnly,

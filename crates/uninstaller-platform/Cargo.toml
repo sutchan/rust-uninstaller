@@ -1,0 +1,23 @@
+[package]
+name = "uninstaller-platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "rust-uninstaller 平台层：Win32 封装、PlatformProvider/ProtectedOps 的 Windows 实现与能力探测（唯一允许调用 Win32 的 crate）"
+
+[lints]
+workspace = true
+
+[features]
+# 透传 core 的测试替代（FakePlatformProvider），供契约测试复用
+test-support = ["uninstaller-core/test-support"]
+
+[dependencies]
+uninstaller-core = { path = "../uninstaller-core" }
+windows = { workspace = true }
+windows-core = { workspace = true }
+windows-future = { workspace = true }
+winreg = { workspace = true }
+image = { workspace = true }

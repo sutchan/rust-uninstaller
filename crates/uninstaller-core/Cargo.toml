@@ -10,6 +10,10 @@ description = "rust-uninstaller 纯逻辑核心：领域类型、策略判定、
 [lints]
 workspace = true
 
+[features]
+# 测试替代（FakePlatformProvider 等）对外可用，供 platform 的契约测试复用
+test-support = []
+
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
