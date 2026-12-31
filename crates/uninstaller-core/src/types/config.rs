@@ -90,3 +90,32 @@ pub struct AppConfig {
     /// 自动化与单实例配置。
     pub auto: AutoConfig,
 }
+
+impl Default for AppConfig {
+    /// `AppConfig::default()`（docs/DATA-MODEL.md §2.9「默认值」段）。
+    ///
+    /// `language` 默认取 `ZhCn`（配置文件缺省/非法时的回退目标；首次启动的系统语言探测由
+    /// app 层在写入配置前完成，见 `docs/DATA-MODEL.md` §2.9 注）。
+    fn default() -> Self {
+        Self {
+            schema_version: 1,
+            language: Language::ZhCn,
+            theme: ThemeMode::System,
+            toolbar_position: ToolbarPosition::Top,
+            show_secondary_toolbar: true,
+            sorting: SortState::default(),
+            columns: ColumnLayout::default(),
+            window: WindowState::default(),
+            timeouts: Timeouts::default(),
+            logging: LoggingConfig::default(),
+            cleanup: CleanupConfig::default(),
+            exclusions: Exclusions::default(),
+            scan: ScanConfig::default(),
+            ui: UiConfig::default(),
+            network: NetworkConfig::default(),
+            tracing: TracingConfig::default(),
+            telemetry: TelemetryConfig::default(),
+            auto: AutoConfig::default(),
+        }
+    }
+}

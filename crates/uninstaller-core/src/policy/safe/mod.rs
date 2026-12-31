@@ -10,6 +10,3 @@ pub mod path;
 
 pub use key::SafeRegKey;
 pub use path::SafePath;
-
-#[cfg(test)]
-mod tests;

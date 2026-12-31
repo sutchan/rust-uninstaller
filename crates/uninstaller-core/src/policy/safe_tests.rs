@@ -1,6 +1,8 @@
 // crates/uninstaller-core/src/policy/safe_tests.rs v0.1.0
 //! `SafePath` / `SafeRegKey` 纯词法校验单测（docs/ARCHITECTURE.md §8.3、E-11）。
 
+#![allow(clippy::unwrap_used)]
+
 use super::safe::{SafePath, SafeRegKey};
 
 fn path_err(raw: &str) -> String {

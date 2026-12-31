@@ -118,6 +118,8 @@ fn glob_match(pattern: &str, text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
+
     use super::{ExclusionRules, glob_match};
 
     #[test]
@@ -137,8 +139,8 @@ mod tests {
             &["Acme  Corp".to_string()],
             &["HKCU\\Software\\Shared*".to_string()],
         );
-        let inside = super::SafePath::new("D:\\Keep\\sub\\file.dll").unwrap_or_else(|_| unreachable!());
-        let outside = super::SafePath::new("D:\\Other\\file.dll").unwrap_or_else(|_| unreachable!());
+        let inside = super::SafePath::new("D:\\Keep\\sub\\file.dll").unwrap();
+        let outside = super::SafePath::new("D:\\Other\\file.dll").unwrap();
         assert!(rules.matches_path(&inside));
         assert!(!rules.matches_path(&outside));
         assert!(rules.matches_publisher("acme corp"));
