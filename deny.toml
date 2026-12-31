@@ -1,0 +1,59 @@
+# cargo-deny 配置（GATE-06 / GATE-07，NFR-08，ADR-007）
+# 依据：docs/ARCHITECTURE.md §15.1（依赖许可证列）、§15.3（GATE 命令）。
+# 策略：只接受宽松许可证；禁止未知来源与重复未归并版本。
+
+[graph]
+targets = [
+  "x86_64-pc-windows-msvc",
+  "i686-pc-windows-msvc",
+]
+
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+ignore = []
+# 有已知漏洞即失败（GATE-07 要求「无已知漏洞或有经批准缓解说明」）
+version = 2
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+# 宽松许可证白名单（ADR-007：MIT / Apache-2.0 / BSD 等）
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "BSL-1.0",
+  "CC0-1.0",
+  "CDLA-Permissive-2.0",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "MPL-2.0",
+]
+# 本项目自身：Apache-2.0（D4）
+# 注意：GPL/AGPL/LGPL 与 SSPL 一律拒绝；新增例外须按 ADR-007 由主理人裁定。
+exceptions = []
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# 依赖红线（docs/IMPLEMENTATION-SPEC.md §6.2）：不引入异步运行时与 WebView/JS 运行时
+deny = [
+  { name = "tokio" },
+  { name = "async-std" },
+  { name = "tauri" },
+  { name = "webview2-com" },
+]
+skip = []
+skip-tree = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

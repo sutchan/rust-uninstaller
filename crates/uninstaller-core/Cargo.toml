@@ -1,0 +1,18 @@
+[package]
+name = "uninstaller-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "rust-uninstaller 纯逻辑核心：领域类型、策略判定、搜索与去重、配置模型与平台 trait 定义（不依赖 Win32/rusqlite，禁止 unsafe）"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+sha2 = { workspace = true }

@@ -18,7 +18,7 @@
 | 应用列表与扫描 | 四类分组（Apps / System / Hidden / Microsoft Store Apps），注册表卸载键、Windows Installer、Appx/MSIX 数据源，大小估算与图标缓存，F5 全量与增量刷新 | P0 | M1 / v0.2.0 |
 | 搜索与排序 | 即时模糊匹配、Esc 清空、按名称/大小/安装日期排序并记忆 | P0 | M1 / v0.2.0 |
 | 软件信息与跳转 | 版本、发布者、安装路径、日期、官网；Ctrl+R 注册表、Ctrl+E 目录、Ctrl+W 官网、Ctrl+G 搜索 | P0 | M1 / v0.2.0 |
-| 权限与 UAC | 安装模式 `requireAdministrator`，便携模式最小权限，拒绝提权后只读可用 | P0 | M1 / v0.2.0 |
+| 权限与 UAC | 安装版 `requireAdministrator`（用户拒绝 UAC 时 Windows 不创建进程）；便携版 `asInvoker` 且零系统写入（需管理员权限的动作禁用并提示改用标准安装版）；asInvoker 形态（便携版、非管理员组、策略禁止提权）只读降级、只读能力完整可用 | P0 | M1 / v0.2.0 |
 | 卸载向导 | 调用自带卸载器、超时与进程终止、残留深度扫描、复核窗口两组清单 | P0 | M2 / v0.3.0 |
 | 残留清理 | 追踪数据优先 + 启发式匹配，`safe`/`caution`/`critical` 风险分级，占用检测与重启延迟删除 | P0 | M2 / v0.3.0 |
 | 强制卸载 | 跳过卸载器，清理服务与驱动、文件关联、COM 组件与外壳扩展、快捷方式（删除前 unpin） | P1 | M3 / v0.4.0 |
@@ -41,6 +41,7 @@
 | --- | --- | --- |
 | [`docs/PROJECT-KICKOFF.md`](docs/PROJECT-KICKOFF.md) | 项目启动规格书：项目目标与核心范围、关键需求与验收标准、目标用户与使用场景、交付物优先级、技术约束与限制、里程碑与时间预期、探索性任务与风险、输出要求与可交付完成度 | 已交付（启动规格） |
 | [`docs/PRD.md`](docs/PRD.md) | **唯一需求来源**：项目概述、目标用户、FR-01~FR-14、NFR-01~NFR-08、用户旅程、需求追踪矩阵、待确认问题、术语表 | 已交付 |
+| [`docs/IMPLEMENTATION-SPEC.md`](docs/IMPLEMENTATION-SPEC.md) | 实施上下文规格书（M1 实施上下文）：产品侧 §0~§5（目标、范围、用户场景、裁决与验收口径）+ 技术侧 §6~§10（技术栈与运行环境、代码风格与目录约定、接口与异常处理、交付物与验收标准、实施顺序与依赖图） | 已交付（完整版） |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | 优先级框架（MoSCoW + RICE）、依赖图、M0~M6 迭代计划、退出条件、范围裁剪策略 | 已交付 |
 | [`docs/RISKS.md`](docs/RISKS.md) | 风险登记册 R-01~R-13：概率/影响/等级、触发信号、缓解与应急预案、责任人、风险矩阵 | 已交付 |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 系统架构、模块划分、平台抽象接口、服务/延迟删除/追踪/启动项能力与关键技术方案（含 §14 技术复核 F-01~F-09） | 已交付 |
@@ -53,14 +54,14 @@
 | [`docs/API-REFERENCE.md`](docs/API-REFERENCE.md) | 接口参考（设计期）：crate 公开面、核心数据契约、trait 与服务接口、事件与状态机、错误码、API 稳定性政策 | 已交付（设计期参考） |
 | [`docs/EXAMPLES.md`](docs/EXAMPLES.md) | 示例集：配置、便携布局、命令行、管理员场景、数据格式与安全反例 | 已交付（设计期参考） |
 | [`docs/TASKS.md`](docs/TASKS.md) | 唯一任务清单：M0~M6 任务（M1 细粒度 T01~T16、M2~M6 粗粒度 T18~T22）、已完成区 T17「M0 收口」与 T23「文档体系与一致性更新」、可核对验收判据与待裁决登记 D1~D12 | 已交付（执行约定） |
-| [`docs/STATE.md`](docs/STATE.md) | 项目状态：当前里程碑与阶段、本轮进展、已知坑、下一步与待裁决摘要（只保留最近一轮） | 已交付（执行约定） |
+| [`docs/STATE.md`](docs/STATE.md) | 项目状态：当前里程碑与阶段、本轮进展、已知坑、下一步与裁决状态（只保留最近一轮） | 已交付（执行约定） |
 | [`PROMPT.md`](PROMPT.md) | 项目接力执行指令：每轮循环、验收命令 V1~V5、停止条件与输出格式（由主理人维护、执行者只读，非产品文档） | 已交付（执行约定） |
 | [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) | 贡献指南：开发环境、分支与提交规范、评审流程，以及缺陷与功能请求的反馈方式 | 已交付（社区指南） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本变更记录（随版本号同步，当前记录 0.1.0 文档基线） | 已交付（根配置） |
 | [`VERSION`](VERSION) | 版本唯一来源（当前为 `0.1.0`，与 README 徽章/页脚、CHANGELOG 一致） | 已交付（根配置） |
 | [`.gitignore`](.gitignore) | 忽略规则：构建产物、会话级临时目录 `.tmp/`、测试与审计报告产物、日志与本机 OS 产物 | 已交付（根配置） |
 
-> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 15 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`，接力执行指令 `PROMPT.md` 亦已入索引）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
+> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 16 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`，接力执行指令 `PROMPT.md` 亦已入索引）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
 
 状态口径：**已交付**＝该文档已定稿并纳入版本控制；**规划稿**＝依据当前需求与设计文档写成的面向使用者说明，功能随 M1~M6 落地（文中所述行为以发布版本为准）；**设计期参考**＝面向实现与评审的技术参考，不含可执行代码；**社区指南**＝贡献流程与反馈规范；**执行约定**＝接力执行流程文件（任务清单与项目状态），不参与产品文档验收口径。
 
@@ -95,6 +96,7 @@
 | 使用示例 | `docs/EXAMPLES.md` | 配置、便携布局、命令行、管理员场景、数据格式与安全反例 | IT 管理员、贡献者、QA | 示例（可复制并标注里程碑） |
 | 命令行与 API 参考 | `docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md` | 5 个公开参数与退出码语义；crate 公开面、数据契约、trait、错误码与稳定性政策 | IT 管理员、实现者、架构评审 | 参考规范（唯一定义处） |
 | 架构与数据模型 | `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md` | 模块划分与边界、平台抽象、子系统方案、数据实体与去重/分级规则 | 实现者、架构评审、QA | 参考规范（实现依据） |
+| 实施上下文 | `docs/IMPLEMENTATION-SPEC.md` | M1 实施上下文：技术栈与运行环境（MSRV 1.99、依赖、本机实测约束）、目录与代码规范、接口与异常处理、阶段交付物与验收判据、任务依赖图与裁决状态 | 实现者、架构评审、QA、主理人 | 参考规范（实施期唯一入口） |
 | 界面与交互规范 | `docs/UI-UX-SPEC.md` | 布局、语义化 `kebab-case` id、快捷键、确认分级、状态与错误文案 | 实现者（app/UI）、QA | 参考规范（逐元素） |
 | 测试与质量保证 | `docs/QA-PLAN.md` | 测试策略、质量门禁 GATE、183 条用例、NFR 验证口径、需求-测试追踪矩阵 | QA、实现者、发布负责人 | 规范 + 用例清单 |
 | 常见问题 | `docs/FAQ.md` | 27 条问答：结论、依据、操作，按 A~J 分组 | 最终用户、IT 管理员 | 问答（结论先行） |
@@ -151,10 +153,10 @@
 
 M1 里程碑引入 Rust 工程后，构建与运行的前置条件为：
 
-1. Rust 稳定版工具链（`rustup` 安装，含 `cargo`）；
+1. Rust 工具链 **1.99**（MSRV，用户裁决 D2；`rustup` 安装，含 `cargo`、`rustfmt`、`clippy`，由 `rust-toolchain.toml` 固定；`cargo` 1.99.0 已在本机实测）；
 2. MSVC 生成工具（Visual Studio Build Tools，含 Windows SDK），用于链接 Windows 系统库；
 3. Windows 10/11 x64 开发机（Win7/8.1 目标需在对应虚拟机中验证运行）；
-4. 标准安装模式运行时需要管理员权限（UAC 提权）；便携模式以最小权限运行。
+4. 安装版运行时需要管理员权限（`requireAdministrator`，用户拒绝 UAC 时进程不被创建）；便携版以最小权限（`asInvoker`）运行，且不执行任何需管理员权限的写入。
 
 在此之前，请以 [`docs/PRD.md`](docs/PRD.md)、[`docs/ROADMAP.md`](docs/ROADMAP.md)、[`docs/RISKS.md`](docs/RISKS.md)、[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)、[`docs/DATA-MODEL.md`](docs/DATA-MODEL.md)、[`docs/UI-UX-SPEC.md`](docs/UI-UX-SPEC.md) 与 [`docs/QA-PLAN.md`](docs/QA-PLAN.md) 作为项目现状的权威描述；面向使用者的说明见 [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) 与 [`docs/FAQ.md`](docs/FAQ.md)，面向贡献者的说明见 [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md)。
 
@@ -166,8 +168,9 @@ M1 里程碑引入 Rust 工程后，构建与运行的前置条件为：
 rust-uninstaller/
 ├─ .github/
 │  └─ CONTRIBUTING.md        # 贡献指南（开发、提交规范、评审与反馈方式）
-├─ docs/                     # 共 15 份文档
+├─ docs/                     # 共 16 份文档
 │  ├─ PROJECT-KICKOFF.md     # 项目启动规格书（目标、范围、约束、里程碑与交付标准）
+│  ├─ IMPLEMENTATION-SPEC.md # 实施上下文规格书（产品侧 §0~§5 + 技术侧 §6~§10）
 │  ├─ PRD.md                 # 产品需求文档（唯一需求来源）
 │  ├─ ROADMAP.md             # 路线图与迭代计划
 │  ├─ RISKS.md               # 风险登记册（R-01~R-13）
@@ -190,7 +193,7 @@ rust-uninstaller/
 └─ rust-uninstaller.code-workspace
 ```
 
-后续里程碑将新增 `LICENSE`（权利人在引入源码前确定）、`Cargo.toml`、`Cargo.lock`、`src/`、`tests/`、`assets/` 等，具体布局由 `docs/ARCHITECTURE.md` 定义。项目文档统一存放于 `docs/`（当前 15 份文档均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根仅保留约定配置与社区惯例文档（本仓库当前仍为文档基线，尚无源码与 Cargo 工程）。
+后续里程碑将新增 `LICENSE`（许可证以 **Apache-2.0** 发布，由工程师随 M1 落盘，见「许可」）、`Cargo.toml`、`Cargo.lock`、`crates/`、`resources/`、`assets/` 等，具体布局由 `docs/ARCHITECTURE.md` 与 `docs/IMPLEMENTATION-SPEC.md` §7.1 定义。项目文档统一存放于 `docs/`（当前 16 份文档均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根仅保留约定配置与社区惯例文档（本仓库当前仍为文档基线，尚无源码与 Cargo 工程）。
 
 ---
 
@@ -203,7 +206,7 @@ rust-uninstaller/
 
 ## 许可
 
-版权归项目权利人所有。当前为文档基线阶段，`LICENSE` 文件尚未发布；在许可证正式发布前，本仓库内容的复制、修改与再分发须获得权利人书面许可。许可证类型由权利人在引入源码前确定，并在仓库根加入 `LICENSE` 后在本节更新（`LICENSE` 的发布已列入 `docs/ROADMAP.md` M6 的交付物与退出条件）。
+本项目以 **Apache License 2.0** 发布（用户裁决 **D4**：立即以 Apache-2.0 发布，不再等待 M6）。仓库根目录的 `LICENSE` 文件与 `Cargo.toml` 的 `license = "Apache-2.0"` 由工程师随 M1 工程骨架落盘（`docs/TASKS.md`），在此之前本文档基线阶段的版权归项目权利人所有。第三方依赖的许可证须为 MIT / Apache-2.0 / BSD 等宽松许可并通过 `cargo deny check`（`.github/CONTRIBUTING.md` §12、`docs/ARCHITECTURE.md` §15.3）。
 
 ---
 

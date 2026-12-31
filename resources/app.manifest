@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  rust-uninstaller 安装版清单（manifest-installed，默认 feature）。
+  依据：docs/ARCHITECTURE.md §6.6、§15.4；docs/IMPLEMENTATION-SPEC.md §5.1（D5 方案 A）。
+  - requestedExecutionLevel = requireAdministrator：用户拒绝 UAC 时 Windows 不创建进程，
+    不进入只读模式；只读降级仅发生在 asInvoker 形态（便携版）。
+  - 与 resources/app.portable.manifest 互斥，build.rs 同时检测到两者时终止构建（QA-PLAN B5）。
+-->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity version="0.1.0.0" processorArchitecture="*" name="rust-uninstaller" type="win32" />
+  <description>rust-uninstaller — Windows 专业卸载与系统清理工具</description>
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+    <security>
+      <requestedPrivileges>
+        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <!-- per-monitor DPI 感知（Win10+ 生效；旧系统按系统 DPI 渲染） -->
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">permonitorv2,permonitor</dpiAwareness>
+      <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
+    </windowsSettings>
+  </application>
+  <!-- 兼容性声明：Win7 SP1 / Win8 / Win8.1 / Win10 / Win11 -->
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <supportedOS Id="{35138b9a-5d96-4fbd-8e2d-a2440225f93a}" />
+      <supportedOS Id="{4a2f28e3-53b9-4441-ba9c-d69d4a4a6e38}" />
+      <supportedOS Id="{1f676c76-80e1-4239-95bb-83d0f6d0da78}" />
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+    </application>
+  </compatibility>
+</assembly>

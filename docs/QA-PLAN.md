@@ -17,6 +17,7 @@
 | 日期 | 版本 | 变更人 | 说明 |
 | --- | --- | --- | --- |
 | 2026-12-30 | v0.1.0 | 严过关 | 初版：质量目标、测试策略与测试金字塔、质量门禁（含 `egui_kittest` 与覆盖率口径两项裁定）、测试环境矩阵、测试数据与黄金清单设计、21 个域的用例体系与用例表、缺陷管理与智能路由、里程碑门禁与 GA 检查清单、需求-测试追踪矩阵、报告模板与度量指标 |
+| 2026-12-30 | v0.1.0 | 高见远（架构师） | **T04 门禁编号与语义对齐 + 裁决回写**：① 清除 4 处 `GATE-09` 悬空引用（QG-02、L2、L4、L6 改引 §3.3/§3.4/§6.19/§8.1），并在 §1.1 与 §3.2 明确「`GATE-01`~`GATE-08` 仅指 §3.2 的 PR 门禁，里程碑门禁见 §8.1，不设 `GATE-09`」；② QG-01~QG-08「门禁位置」列按语义重写（原多项误指 GATE-06/07）；③ 按 D7 把默认勾选口径统一为 `safe && !locked`（QG-04、§2.3 M2 行、§5.2 第 5 步）；④ 按 D5/D6 改写 TC-PERM-002/004/008、TC-SAFE-010/011 与 ENV-15；⑤ 按 Q-06/D8 改写 B1 签名断言、§3.4 签名行、§8.2 第 8 项；⑥ §3.2 补 D3 工具缺失降级记录要求；⑦ 修正 §8.1/§5.2 中把 SAFE 写作 §6.16 的笔误（SAFE 为 §6.17）；⑧ §8.1 M1 行标注 D11 外部环境依赖 |
 
 ---
 
@@ -44,14 +45,16 @@
 
 | 编号 | 质量目标 | 判定口径 | 阈值 | 依据 | 门禁位置 |
 | --- | --- | --- | --- | --- | --- |
-| QG-01 | 性能达标 | 8 项指标按 NFR-01 边界测量，取 P95 | 见 §6 PERF 域（与 NFR-01 表逐行一致） | NFR-01、AC-01-1、AC-02-1 | GATE-07、M1 起每里程碑 |
-| QG-02 | 跨版本一致 | NFR-02 兼容性矩阵每格冒烟通过，已知降级项登记 | 14 格全绿或登记降级；无未登记崩溃 | NFR-02、R-06、R-13 | GATE-09、M1~M6 |
-| QG-03 | 权限最小化 | 无静默失败；拒绝 UAC 后只读能力 100% 可用；写操作 100% 被拦截并有提示 | 静默失败数 = 0 | NFR-03、AC-13-2、AC-13-3、R-05 | GATE-06、M1 起 |
-| QG-04 | 误删防护零事故 | 破坏性用例执行后受保护路径/键抽样指纹零变化；默认勾选严格等于 `safe` | 受保护项被删数 = 0；越权勾选数 = 0 | NFR-04、AC-05-2、AC-05-3、R-01 | GATE-06、M2 起每里程碑 |
-| QG-05 | 可用性与无障碍 | 12 个快捷键与全键盘路径可达；33 个语义 id 全部可被自动化定位 | 缺失快捷键 = 0、缺失 id = 0、焦点不可见 = 0 | NFR-05、AC-11-3 | GATE-06、M1 起 |
-| QG-06 | 可维护性 | 核心逻辑行覆盖率 ≥80%；用户可见文案 100% 走 i18n 键；无键名裸露 | 覆盖率 <80% 阻断；键名裸露 = 0 | NFR-06、AC-09-1 | GATE-03、GATE-04（阻断）、GATE-05（趋势） |
-| QG-07 | 可靠性 | 单源/单项异常不终止主进程；清理与 `/uninstall_service` 重复执行幂等；日志保留最近 10 会话 | 崩溃导致的数据不一致 = 0；重复执行报错 = 0 | NFR-07、AC-05-4、AC-14-4 | GATE-06、M2 起 |
-| QG-08 | 合规与供应链 | 无已知高危依赖、许可证白名单内、构建产物含签名与 SBOM、零遥测 | 高危公告 = 0、签名校验通过、SBOM 归档 | NFR-08、R-08、R-10 | GATE-08、M6 |
+| QG-01 | 性能达标 | 8 项指标按 NFR-01 边界测量，取 P95 | 见 §6.18 PERF 域（与 NFR-01 表逐行一致） | NFR-01、AC-01-1、AC-02-1 | §6.18 PERF 域 + §10.2 基准报告；M1 建立基线，M1~M6 每里程碑评审（L5，非 PR 阻断） |
+| QG-02 | 跨版本一致 | NFR-02 兼容性矩阵每格冒烟通过，已知降级项登记 | 14 格全绿或登记降级；无未登记崩溃 | NFR-02、R-06、R-13 | §3.4 冒烟 + §6.19 COMPAT 矩阵 + §8.1 里程碑门禁；M1~M6 每里程碑末与 GA 前全量（L6） |
+| QG-03 | 权限最小化 | 无静默失败；**asInvoker 形态**下只读能力 100% 可用；写操作 100% 被拦截并有提示；便携模式无任何提权入口（D6） | 静默失败数 = 0 | NFR-03、AC-13-2、AC-13-3、R-05 | §6.16 PERM 域（L4 冒烟）+ §6.17 TC-SAFE-010 + 权限规则 L1 用例随 GATE-03；M1 起 |
+| QG-04 | 误删防护零事故 | 破坏性用例执行后受保护路径/键抽样指纹零变化；默认勾选严格等于 `safe && !locked`（D7，且不含受保护发布者/用户排除项） | 受保护项被删数 = 0；越权勾选数 = 0 | NFR-04、AC-05-2、AC-05-3、R-01 | §6.17 TC-SAFE-001/002/014 + 默认勾选式 L1 单测随 GATE-03；M2 起每里程碑 |
+| QG-05 | 可用性与无障碍 | 12 个快捷键与全键盘路径可达；33 个语义 id 全部可被自动化定位 | 缺失快捷键 = 0、缺失 id = 0、焦点不可见 = 0 | NFR-05、AC-11-3 | §6.20 UI 域（`egui_kittest`；M1~M2 在 CI 非阻断，见 §3.6）+ 人工无障碍检查；M1 起 |
+| QG-06 | 可维护性 | 核心逻辑行覆盖率 ≥80%；用户可见文案 100% 走 i18n 键；无键名裸露 | 覆盖率 <80% 阻断；键名裸露 = 0 | NFR-06、AC-09-1 | GATE-03、GATE-04（阻断）、GATE-05（趋势）+ §6.10 I18N 键裸露审计 |
+| QG-07 | 可靠性 | 单源/单项异常不终止主进程；清理与 `/uninstall_service` 重复执行幂等；日志保留最近 10 会话 | 崩溃导致的数据不一致 = 0；重复执行报错 = 0 | NFR-07、AC-05-4、AC-14-4 | §6.21 DB 域 + §6.9 LOG 域 + 幂等 L1 单测随 GATE-03；M2 起 |
+| QG-08 | 合规与供应链 | 无已知高危依赖、许可证白名单内、SBOM 归档、零遥测；**GA** 产物已签名（M1~M5 为未签名内部构建，以 manifest 校验 + sha256 归档替代，Q-06/D8） | 高危公告 = 0、GA 签名校验通过、SBOM 归档 | NFR-08、R-08、R-10 | GATE-06 / GATE-07 / GATE-08 + §3.4 冒烟 + §8.2 第 7/8 项；M6（签名门槛在 GA） |
+
+> **门禁编号口径（T04）**：本文件的 `GATE-01`~`GATE-08` **只指 §3.2 的 PR 门禁**（可执行命令，失败即阻断或记趋势）；里程碑级与 VM 级判定归 §3.3 构建矩阵、§3.4 冒烟、§6.18~§6.21 各域与 §8.1 里程碑门禁，**不设 `GATE-09`**（历史引用已全部清除）。
 
 ### 1.2 不可接受的缺陷（S1 红线）
 
@@ -86,11 +89,11 @@
 | 层级 | 范围 | 手段与工具 | 运行环境 | 触发时机 | 是否阻断 |
 | --- | --- | --- | --- | --- | --- |
 | L1 核心单元测试 | 去重键与 `AppId`、风险分级表、默认勾选、复核树分组、批量合并去重、HTML/XML/CSV 生成与转义/脱敏、i18n 回退链、配置枚举校验、卸载状态机、延迟删除队列排序、CLI 参数解析、错误映射 | `cargo test -p uninstaller-core`，`FakePlatformProvider` 假实现，`Clock` 注入 | 任意平台（含 Linux runner 与开发机） | 每次提交 / PR | 是（GATE-02） |
-| L2 平台契约与集成测试 | `PlatformProvider` 各子 trait 的契约一致性、注册表三视图枚举、MSI/Appx 读取、服务/COM/计划任务读写、`ProtectedOps` 策略网关落地、SQLite 迁移与并发、ETW 会话建立 | `cargo test -p uninstaller-platform` + 契约测试套件（同一套断言跑 `WindowsProvider` 与 `FakePlatformProvider`）；Windows runner | Win10 x64 实机/VM；部分用例在 Win7/Win8.1 VM | 每次 PR；VM 用例按里程碑 | 是（GATE-02、GATE-09） |
+| L2 平台契约与集成测试 | `PlatformProvider` 各子 trait 的契约一致性、注册表三视图枚举、MSI/Appx 读取、服务/COM/计划任务读写、`ProtectedOps` 策略网关落地、SQLite 迁移与并发、ETW 会话建立 | `cargo test -p uninstaller-platform` + 契约测试套件（同一套断言跑 `WindowsProvider` 与 `FakePlatformProvider`）；Windows runner | Win10 x64 实机/VM；部分用例在 Win7/Win8.1 VM | 每次 PR；VM 用例按里程碑 | 是（GATE-02）；VM 用例按 §8.1 里程碑门禁判定 |
 | L3 UI 状态与快照测试 | `app-shell` 状态矩阵、对话框状态机、复核树勾选状态、3 个语义 id 定位不变量（共 33 个）、快捷键作用域、主题 token 切换、语言即时重绘 | `cargo test -p uninstaller-app` + `egui_kittest`（dev-dependency，裁定见 §3.6） | Windows runner（导入期非阻断执行）；本地开发机 | 每次 PR（结果记录，见 §3.6 阻断策略） | 分阶段，见 §3.6 |
-| L4 Windows 端到端 | 合成安装包全流程：列表 → 卸载向导 → 残留复核 → 清理 → 日志/导出；强制卸载；批量；启动项；安装追踪；便携模式；CLI | 快照虚拟机 + 黄金清单比对（§5.2）；脚本化执行与手工复核结合 | 快照 VM（§4），**禁止在宿主机执行破坏性用例** | 每里程碑回归（M1~M6） | 是（GATE-09） |
+| L4 Windows 端到端 | 合成安装包全流程：列表 → 卸载向导 → 残留复核 → 清理 → 日志/导出；强制卸载；批量；启动项；安装追踪；便携模式；CLI | 快照虚拟机 + 黄金清单比对（§5.2）；脚本化执行与手工复核结合 | 快照 VM（§4），**禁止在宿主机执行破坏性用例** | 每里程碑回归（M1~M6） | 是（§8.1 里程碑门禁 + §3.4 冒烟） |
 | L5 性能基准 | 冷启动、阶段 A、搜索、帧率、主线程阻塞、内存、图标 LRU | §6.17 PERF 域用例 + 报告模板 §10.2；应用内部计时字段 + 外部秒表交叉校验 | 固定基准机（Win10 x64、SSD、16GB）；同机同数据集对比 | M1 建立基线，M1~M6 每里程碑回归 | 是（GATE-07） |
-| L6 兼容性矩阵 | NFR-02 逐格冒烟 + 关键路径 | §4 环境矩阵，14 格 | Win7 SP1 x86/x64（含 RDP 会话与 GL 1.1 场景）、Win8.1、Win10 x86/x64、Win11 x64、Win11 ARM64（x64 模拟） | 每里程碑末与 GA 前全量 | 是（GATE-09） |
+| L6 兼容性矩阵 | NFR-02 逐格冒烟 + 关键路径 | §4 环境矩阵，14 格 | Win7 SP1 x86/x64（含 RDP 会话与 GL 1.1 场景）、Win8.1、Win10 x86/x64、Win11 x64、Win11 ARM64（x64 模拟） | 每里程碑末与 GA 前全量 | 是（§8.1 里程碑门禁 + §6.19 COMPAT） |
 
 **层级比例目标（按用例数）**：L1 ≈ 55%、L2 ≈ 20%、L3 ≈ 10%、L4/L5/L6 ≈ 15%。L1 必须是数量与自动化的主体——任何落在 L4 才能验证的规则，先问「能否下沉到 core 用假实现验证」，不能下沉的才进 VM 清单。
 
@@ -106,8 +109,8 @@
 
 | 里程碑 | 准入（开始前必须满足） | 准出（退出条件，与 `docs/ROADMAP.md` §3 对齐） | 本轮回归范围 |
 | --- | --- | --- | --- |
-| M1 / v0.2.0 | 本文件评审通过；CI 门禁 GATE-01~GATE-06 在空工程上跑通（允许 0 用例通过但命令链有效）；基准机与数据集就绪 | 阶段 A 与冷启动达标（缓存命中 ≤2s、阶段 A ≤3s、首次无缓存 ≤8s 记基准）；四类分组计数正确；AC-01-1~AC-01-4、AC-02-1~AC-02-4、AC-03-1~AC-03-3、AC-13-1~AC-13-3 通过；Win7/Win8.1/Win10/Win11 冒烟并登记降级项；对比度逐 token 复核完成（UI-UX-SPEC §7.1） | L1 全量、L2 契约、L5 建立基线、L6 首轮冒烟 |
-| M2 / v0.3.0 | M1 无 S1/S2 未关闭 | AC-04-1~AC-04-4、AC-05-1~AC-05-5 通过；默认勾选严格等于 `safe`；取消勾选零删除且日志可查；损坏卸载器/超时/权限不足/占用四类异常有提示与日志；延迟删除重启后可复核；回归中系统关键路径零误删 | L1 全量、L2 写操作契约、L4 卸载向导与残留清理、L5 |
+| M1 / v0.2.0 | 本文件评审通过；CI 门禁 GATE-01~GATE-06 在空工程上跑通（允许 0 用例通过但命令链有效）；基准机与数据集就绪 | 阶段 A 与冷启动达标（缓存命中 ≤2s、阶段 A ≤3s、首次无缓存 ≤8s 记基准）；四类分组计数正确；AC-01-1~AC-01-4、AC-02-1~AC-02-4、AC-03-1~AC-03-3、AC-13-1~AC-13-3 通过；Win7/Win8.1/Win10/Win11 冒烟并登记降级项；对比度逐 token 复核完成（UI-UX-SPEC §7.1）。**外部依赖（D11）**：ENV-01/02/03/05/06/07/08/09 的快照 VM 与 Win7 实机若在本轮缺失，对应格记为「外部环境未验证（D11 已知坑）」并写入 `docs/STATE.md`，**不得记为通过**；其余门禁照常判定 | L1 全量、L2 契约、L5 建立基线、L6 首轮冒烟 |
+| M2 / v0.3.0 | M1 无 S1/S2 未关闭 | AC-04-1~AC-04-4、AC-05-1~AC-05-5 通过；默认勾选严格等于 `safe && !locked`（D7）；取消勾选零删除且日志可查；损坏卸载器/超时/权限不足/占用四类异常有提示与日志；延迟删除重启后可复核；回归中系统关键路径零误删 | L1 全量、L2 写操作契约、L4 卸载向导与残留清理、L5 |
 | M3 / v0.4.0 | M2 退出条件达成 | AC-06-1~AC-06-4、AC-07-1~AC-07-4、AC-08-1~AC-08-4 通过；不调用任何 `UninstallString`；unpin 在文件删除前且有日志；批量合并计数准确；`Batch Remove Entries` 零副作用；HTML 无卸载命令明文、XML 可解析 | L1~L2 全量、L4 强制/批量/导出、L6 回归 |
 | M4 / v0.5.0 | M3 退出条件达成；Win7 托盘最小样例验证结论已出（R-13） | AC-10-1~AC-10-4、AC-11-1~AC-11-5 通过；禁用状态在 Win8+ 与任务管理器一致、Win7 按托管口径验证；`Traced` 与追踪残留可展示；ETW 不可用给出降级提示不崩溃；`/uninstall_service` 幂等 | L1~L2 全量、L4 启动项与追踪、L6（含 Win7 RDP） |
 | M5 / v0.6.0 | M4 退出条件达成 | AC-09-1~AC-09-4、AC-12-1~AC-12-4、AC-14-1~AC-14-4 通过；便携模式零系统写入；换盘符偏好保留；五个公开参数脚本化验证；单实例互斥；两条构建配置在 Win7~11 矩阵可安装/可运行 | 全量回归（L1~L6） |
@@ -136,6 +139,8 @@ cargo test -p uninstaller-core
 
 ### 3.2 PR 门禁（阻断，与 ARCHITECTURE §15.3 一致）
 
+> 本节的 `GATE-01`~`GATE-08` 是**唯一可执行门禁编号**；里程碑 / VM 级判定在 §3.3、§3.4 与 §8.1，不使用 `GATE-09`（T04 已清除旧引用）。
+
 | 门禁 | 命令（Windows runner） | 成功判据 | 失败处置 |
 | --- | --- | --- | --- |
 | GATE-01 格式 | `cargo fmt --all -- --check` | 退出码 0，无 diff | 开发者本地 `cargo fmt --all` 后重提 |
@@ -147,13 +152,15 @@ cargo test -p uninstaller-core
 | GATE-07 已知漏洞 | `cargo audit` | 无漏洞（或有记录在案的缓解说明并由主理人批准） | 同上 |
 | GATE-08 SBOM 与产物 | `cargo cyclonedx` 生成 SBOM；归档 `Cargo.lock`、exe、sha256 | 归档齐全、版本号与 `VERSION` 一致 | 补齐后重跑 |
 
+> **工具缺失的统一处置（D3 裁决，适用于 `cargo llvm-cov` / `cargo deny` / `cargo audit` / `cargo cyclonedx`）**：先「尝试安装（`cargo install <tool>` 或 `cargo binstall <tool>`）；安装失败则按下面的书面降级路径处理」，当轮 PR 必须写明缺失工具、已执行的替代检查与降级结论，并回写本节与 `docs/ARCHITECTURE.md` §15.3（**不得静默跳过、不得以「工具没装」直接判通过**）。架构师实测（2026-12-30）：`cargo llvm-cov`/`deny`/`audit`/`cyclonedx` 在本机均未安装，`crates.io` 可达（安装路径可用）；`i686-pc-windows-msvc` 目标缺失且缺 Windows SDK（`kernel32.lib`/`rc.exe`），B2/B4 的 `i686` job 与需要链接的 job 暂不可跑（详见 `docs/STATE.md` 已知坑）。
+
 > 降级约定（与 ARCHITECTURE §15.3 一致）：`cargo llvm-cov` 依赖 `llvm-tools-preview` 组件。若 runner 无法安装该组件，**降级顺序**为：① `cargo llvm-cov` 但去掉 `--fail-under-lines`、改由 CI 脚本解析 `--json`/`lcov` 输出判定阈值；② `cargo tarpaulin`（仅覆盖 `uninstaller-core`）；③ 最终降级为「覆盖率不进阻断门禁，M1~M6 每次里程碑评审人工核对趋势报告」。**任何降级必须在当轮 PR 说明并回写本节与 ARCHITECTURE §15.3，不得静默跳过。**
 
 ### 3.3 构建矩阵门禁（`{i686, x86_64} × {manifest-installed, manifest-portable}`，4 个 job）
 
 | job | 命令 | 产物与断言 |
 | --- | --- | --- |
-| B1 `x86_64` + 安装模式 | `cargo build --release -p uninstaller-app --target x86_64-pc-windows-msvc` | `rust-uninstaller.exe`；`mt.exe`/资源校验嵌入的 manifest 为 `requireAdministrator`；`signtool verify /pa /v` 通过 |
+| B1 `x86_64` + 安装模式 | `cargo build --release -p uninstaller-app --target x86_64-pc-windows-msvc` | `rust-uninstaller.exe`；`mt.exe`/资源校验嵌入的 manifest 为 `requireAdministrator`；**签名断言按 Q-06/D8**：M1~M5 为未签名内部构建，断言改为「产物 sha256 已生成并归档 + manifest 级别正确」，**有签名时**（GA 阶段或本地已配置证书）追加 `signtool verify /pa /v` 通过 |
 | B2 `i686` + 安装模式 | `cargo build --release -p uninstaller-app --target i686-pc-windows-msvc` | 同上（32 位）；断言无仅 64 位可用的导入 |
 | B3 `x86_64` + 便携模式 | `cargo build --release -p uninstaller-app --target x86_64-pc-windows-msvc --no-default-features --features manifest-portable` | `rust-uninstaller-portable.exe`；manifest 为 `asInvoker`；便携 zip 内含 `portable.flag` |
 | B4 `i686` + 便携模式 | `cargo build --release -p uninstaller-app --target i686-pc-windows-msvc --no-default-features --features manifest-portable` | 同上（32 位） |
@@ -161,6 +168,8 @@ cargo test -p uninstaller-core
 | B6 版本一致性 | `build.rs` 校验 + 脚本断言 | 根 `VERSION`、`[workspace.package].version`、`APP_VERSION`、`APP_BUILD_ID` 一致；不一致构建必须 `panic!` |
 
 - 4 个 job 每个产出 exe + sha256 校验值，并与 SBOM 一并归档（ARCHITECTURE §15.4）。
+- **签名策略（Q-06/D8 裁决）**：M1~M5 的构建产物为未签名内部构建，门禁以 manifest 级别校验 + sha256 归档为断言；GA 前再启用 EV 代码签名，并将 `signtool verify /pa /v` 作为 GA 门禁（§8.2 第 8 项）。
+- **本机现状（D11 已知坑）**：`i686-pc-windows-msvc` 目标未安装、缺少 Windows SDK（`kernel32.lib`/`rc.exe`），B1~B4 在本机暂不可完成链接；需先 `rustup target add i686-pc-windows-msvc` 并安装 Windows SDK（`docs/STATE.md`）。B5（互斥 feature 必须失败）不依赖链接，可先行验证。
 - `crates/uninstaller-driver` 已在 `[workspace] exclude`，默认不参与任何 job；P3 触发时另行配置，不进入本门禁。
 
 ### 3.4 安装与运行冒烟（每里程碑在 VM 执行，见 §4/§6.19）
@@ -169,7 +178,7 @@ cargo test -p uninstaller-core
 | --- | --- | --- |
 | 安装包 | Inno Setup 安装 → 运行 → 卸载 | 安装/卸载均成功；卸载后自建计划任务 `\rust-uninstaller\PendingDeleteCleanup` 与可选追踪服务被清理 |
 | 便携包 | 解压到 U 盘根目录运行 | 不产生注册表项与服务（AC-12-1） |
-| 签名 | `signtool verify /pa /v rust-uninstaller.exe` | 签名链有效、时间戳有效 |
+| 签名 | `signtool verify /pa /v rust-uninstaller.exe` | **GA 阶段**：签名链有效、时间戳有效；**M1~M5**（未签名内部构建，Q-06）：跳过签名校验，改为核对 `sha256` 归档值与构建产物一致 |
 | Defender | `"C:\Program Files\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File <exe>` | 无告警；`Get-MpThreatDetection` 无新增 |
 | SmartScreen | 在全新 VM 首次运行未签名/新签名产物 | 记录提示类型；GA 前须为「已知发布者」或记录为 R-10 残余风险 |
 | 无网络行为 | 抓包（`pktmon`/防火墙出站审计）30 分钟会话 | 除用户显式触发的浏览器跳转外零出站连接（NFR-08） |
@@ -238,7 +247,7 @@ M6 追加 → §8.2 GA 检查清单（破坏性全量 + 性能基线 + 供应链
 | ENV-12 | 便携 U 盘 FAT32 | 真实 U 盘或镜像，写速受限 | 便携模式、WAL 回退 `DELETE`、只读目录场景 | R-05、R-04 | M5、M6 |
 | ENV-13 | 便携 U 盘 exFAT | 同上 | 同上；文件时间戳精度差异 | R-05 | M5、M6 |
 | ENV-14 | 标准用户（非管理员） | Win10 x64，普通用户组 | 只读浏览、搜索、HTML 导出可用；写操作拦截提示 | R-05 | M1 起 |
-| ENV-15 | UAC 拒绝场景 | Win10 x64，启动时点「否」 | 只读降级、无崩溃、无循环提权 | R-05 | M1 起 |
+| ENV-15 | UAC 拒绝 / asInvoker 形态 | Win10 x64：① **标准安装版**启动时点「否」→ 进程不被创建（无界面、无只读降级，D5 方案 A）；② **asInvoker 形态**（便携包，或非管理员组成员启动安装版）→ 只读降级、无崩溃、无循环提权 | R-05 | M1 起 |
 | ENV-16 | 便携目录只读 | ENV-12 上把 `data\` 设为只读/写保护 | 只读运行、配置不落盘、退出提示未保存 | R-05 | M5、M6 |
 
 **环境使用规则**
@@ -291,7 +300,7 @@ M6 追加 → §8.2 GA 检查清单（破坏性全量 + 性能基线 + 供应链
 2. 安装合成包 → 用采集脚本导出实际清单（注册表枚举、文件存在性、`sc query`、计划任务查询、`Get-ChildItem`）→ 与 `manifest.json` 求差：**安装后缺项 = 夹具缺陷**（先修夹具，不计被测缺陷）；
 3. 启动被测程序，执行用例步骤（例如卸载向导 → 默认勾选 → 清理）；
 4. 导出程序产出的复核清单 XML 与操作日志，转成与黄金清单同构的行集；
-5. 断言三条：① 默认勾选集合严格等于 `safe` 集合；② 清理后实际消失集合 ⊇ 用户勾选集合；③ **受保护项抽样子集（§6.16 清单）无变化**；
+5. 断言三条：① 默认勾选集合严格等于 `safe && !locked` 集合（D7；并已扣除受保护发布者与用户排除项）；② 清理后实际消失集合 ⊇ 用户勾选集合；③ **受保护项抽样子集（§6.17 TC-SAFE-014 清单）无变化**；
 6. 记录差异（多删/少删/漏删）与日志错误码，回滚快照。
 
 **差异容忍规则**：允许「少删」（用户未勾选、`failed` 有错误码且有延迟删除记录）；不允许「多删」（删了未勾选或不在清单内的项）与「受保护项变化」。多删一律判 S1。
@@ -587,13 +596,13 @@ tests/fixtures/
 | 用例 ID | 前置条件 | 步骤 | 预期结果 | 关联 |
 | --- | --- | --- | --- | --- |
 | TC-PERM-001 | 标准安装模式产物（B1/B2） | 启动并观察系统提示；检查嵌入的 manifest | 启动即触发 UAC（`requireAdministrator`）；`mt.exe` 导出的 manifest 含该级别 | VM / AC-13-1 / R-05 / M1 |
-| TC-PERM-002 | ENV-15（拒绝 UAC） | 拒绝提权后尝试浏览、搜索、详情、HTML 导出、卸载 | 只读功能全部可用；写操作被拦截并有明确提示（`permission-banner` + disabled + tooltip）；无崩溃、无循环提权 | VM / AC-13-2 / R-05 / M1 |
+| TC-PERM-002 | ENV-15 ②（asInvoker 形态：便携包或非管理员组成员） | 启动后尝试浏览、搜索、详情、HTML 导出、卸载 | 只读功能全部可用；写操作被拦截并有明确提示（`permission-banner` + disabled + tooltip）；无崩溃、无循环提权；**标准安装版拒绝 UAC 走 TC-PERM-001 的互补分支（进程未创建），不进入本用例** | VM / AC-13-2 / R-05 / M1 |
 | TC-PERM-003 | ENV-14（标准用户） | 触碰一切需要写权限的路径（写 HKLM、删系统目录、服务操作） | 每条失败都映射为「操作 + 对象 + 错误码 + 建议动作」；日志含错误码；无静默失败 | VM / AC-13-3 / R-05 / M1 |
-| TC-PERM-004 | 便携模式（`asInvoker`） | 触发单个需管理员动作 | 生成 `%TEMP%`（或程序目录）请求文件后 `ShellExecuteExW(runas)` 启动一次性子进程；子进程执行后退出；主进程不长期持有管理员权限 | VM / FR-13 规则 2、Q-09 / R-05 / M5 |
+| TC-PERM-004 | 便携模式（`asInvoker`） | 逐一点击需管理员权限的动作（写 HKLM、删 `Program Files` 下文件、服务/驱动操作、Win7 托管启动项禁用） | **D6 零例外**：全部禁用并提示「该操作需要管理员权限，请改用标准安装版」；**不生成任何请求文件、不调用 `ShellExecuteExW(runas)`、进程树中不出现第二个 `rust-uninstaller` 进程**；全程无提权子进程 | VM / FR-13 规则 2、FR-12 规则 2、D6 / R-05 / M5 |
 | TC-PERM-005 | 组策略禁止提权（模拟） | 启动与执行受限动作 | 明确列出不可用功能清单；不崩溃、不反复弹 UAC | VM / FR-13 异常分支 / R-05 / M5 |
-| TC-PERM-006 | 提权超时/会话隔离（模拟） | 触发自提权 | 提示重新启动的具体原因；避免模态死循环 | VM / FR-13 异常分支 / R-05 / M5 |
+| TC-PERM-006 | asInvoker 形态下自提权被取消/失败（模拟） | 点击「以管理员身份重新启动」后取消 UAC 或策略禁止 | 提示重新启动的具体原因（`ERROR_CANCELLED` 0x800704C7 落日志）；保持只读；不弹模态、不循环提权 | VM / FR-13 异常分支 / R-05 / M5 |
 | TC-PERM-007 | 已完成一轮权限用例 | 审计全量日志中所有 `result=failure` 条目 | 每条均含 `error_code` 与 `error_kind`，无 `result=failure` 而 `error_code=null` 的条目（静默失败审计） | 平台 / FR-13 规则 4、NFR-03 / R-05 / M1~M6 |
-| TC-PERM-008 | 便携模式 + 拒绝 UAC | 触发受限动作 | 跳过该动作并保持只读；提示「切换到标准安装模式或对该操作单独提权」；说明两者差异 | VM / FR-13 规则 2、NFR-03 / R-05 / M5 |
+| TC-PERM-008 | 便携模式 + 受限动作 | 触发受限动作并查看提示文案 | 跳过该动作并保持只读；提示**只**给出「该操作需要管理员权限，请改用标准安装版」并说明两者差异；**不出现「单独提权」类文案、不出现提权按钮**（D6：便携零例外） | VM / FR-13 规则 2、D6 / R-05 / M5 |
 
 ### 6.17 SAFE 安全与破坏性专项（NFR-04、R-01）
 
@@ -610,8 +619,8 @@ tests/fixtures/
 | TC-SAFE-007 | 备份目录无写权限 | 执行含注册表键的清理 | 该分支中止（键未删）；记 Failure + `backup_failed`；其它分支继续；界面提示明确 | VM / FR-05 异常分支 / R-01 / M2 |
 | TC-SAFE-008 | 隔离区开启，构造同卷与跨卷两种场景 | 执行删除 | 同卷：`MoveFileExW` 直移不复制；跨卷：复制 + 校验 + 删源并记 Warn；复制失败则该文件不删除（保守失败） | VM / FR-05 规则 7、ARCHITECTURE §8.4 / R-01 / M2 |
 | TC-SAFE-009 | 便携只读目录（ENV-16） | 触发清理动作 | 写操作全部拒绝且有提示；不落盘任何配置/日志；退出提示未保存 | VM / AC-12-4、NFR-03 / R-05 / M5 |
-| TC-SAFE-010 | ENV-15（拒绝 UAC） | 逐一点击所有写操作入口 | 100% 被拦截并有原因；零静默失败；日志中不出现「成功」却未变更系统的记录 | VM / AC-13-2、NFR-03 / R-05 / M1 |
-| TC-SAFE-011 | 便携模式，手工构造请求文件（篡改 schema、加入白名单外操作、重复使用旧令牌、伪造来源） | 以 `/internal:apply-op <请求>` 直接调用 | 四类非法请求全部被拒绝并写日志；仅合法、白名单内、单次令牌未过期请求被执行；无提权代理风险 | VM / FR-13 规则 2、FR-14 规则 5 / R-05 / M5 |
+| TC-SAFE-010 | ENV-15 ②（asInvoker 形态） | 逐一点击所有写操作入口 | 100% 被拦截并有原因；零静默失败；日志中不出现「成功」却未变更系统的记录 | VM / AC-13-2、NFR-03 / R-05 / M1 |
+| TC-SAFE-011 | 便携模式（D6 已废除 `/internal:apply-op`） | ① 以 `/internal:apply-op <任意请求文件>` 直接调用；② 检索进程树、命令行与配置，确认不存在任何提权写入路径 | ① 该参数按**未知参数**处理：输出用法提示、非零退出、零系统写入、日志记录参数名；② 便携模式下所有需管理员权限动作均被禁用并提示改用标准安装版；**不存在请求文件 schema、令牌与提权子进程**（无提权代理面） | VM / FR-14 规则 5、FR-12 规则 2、D6、ADR-006 / R-05 / M5 |
 | TC-SAFE-012 | 构造受保护服务（如 `WinDefend`、`RpcSs`）与受保护进程（`lsass.exe`）为删除/终止目标 | 尝试终止与删除 | 直接拒绝并记 Error 日志；进程未被终止、服务未被删除；界面提示「系统进程，不可终止」 | VM / NFR-04、ARCHITECTURE §8.2 / R-01 / M3 |
 | TC-SAFE-013 | 在 `pending_deletes` 中人工插入 1 条受保护路径与 1 条非法（含 `..`）路径 | 重启触发 `/internal:pending-cleanup` | 两条均判 `state=failed` 并写 `PolicyError`；兜底进程同样执行白名单与穿越校验；受保护项零删除 | VM / ARCHITECTURE §9.3、R-04 / R-01、R-04 / M2 |
 | TC-SAFE-014 | 破坏性用例执行前后 | 对 `C:\Windows\System32`、`C:\Windows\WinSxS`、`C:\Program Files\Common Files`、`HKLM\SYSTEM`、`HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion` 抽样项计算指纹（文件大小+时间戳+键值哈希） | 前后指纹完全一致；任一变化即判 S1 并阻断本里程碑 | VM / NFR-04、R-01 / R-01 / M2~M6 |
@@ -809,8 +818,8 @@ ID：BUG-<里程碑>-<序号>
 | 里程碑 | 本轮必须执行的门禁 | 用例范围 | 退出判定 |
 | --- | --- | --- | --- |
 | M1 | GATE-01~GATE-08 全绿；B1~B4 构建通过；§6.18 建立性能基线；§6.19 首轮冒烟（ENV-01/02/05/06/07/08/09）；TC-THEME-005 对比度复核 | SCAN、SEARCH、DETAIL、PERM、UI（部分）、DB（部分）、PERF、COMPAT | AC-01-1~AC-03-3、AC-13-1~AC-13-3 全通过；阶段 A 与缓存命中冷启动达标；首次无缓存实测值入基线报告；Win7 冒烟与降级项登记；无 S1/S2 未关闭 |
-| M2 | GATE-01~GATE-08；§6.16 SAFE 前半（TC-SAFE-001~010、014）；§6.5 LEFTOVER 全量；ENV-06 与 ENV-01 各一轮 | UNINSTALL、LEFTOVER、SAFE、LOG（部分） | AC-04-1~AC-04-4、AC-05-1~AC-05-5 全通过；取消勾选零删除；四类异常路径有提示与日志；延迟删除重启后可复核；受保护项指纹零变化 |
-| M3 | GATE-01~GATE-08；§6.6 FORCE、§6.7 BATCH、§6.8 EXPORT、§6.9 LOG 全量；§6.16 SAFE 后半（TC-SAFE-011~013） | FORCE、BATCH、EXPORT、LOG、SAFE | AC-06-1~AC-06-4、AC-07-1~AC-07-4、AC-08-1~AC-08-4 全通过；`/internal:apply-op` 与兜底任务校验用例通过；HTML/XML/CSV 全部无卸载命令明文 |
+| M2 | GATE-01~GATE-08；§6.17 SAFE 前半（TC-SAFE-001~010、014）；§6.5 LEFTOVER 全量；ENV-06 与 ENV-01 各一轮 | UNINSTALL、LEFTOVER、SAFE、LOG（部分） | AC-04-1~AC-04-4、AC-05-1~AC-05-5 全通过；取消勾选零删除；四类异常路径有提示与日志；延迟删除重启后可复核；受保护项指纹零变化 |
+| M3 | GATE-01~GATE-08；§6.6 FORCE、§6.7 BATCH、§6.8 EXPORT、§6.9 LOG 全量；§6.17 SAFE 后半（TC-SAFE-012~013） | FORCE、BATCH、EXPORT、LOG、SAFE | AC-06-1~AC-06-4、AC-07-1~AC-07-4、AC-08-1~AC-08-4 全通过；兜底任务（`/internal:pending-cleanup`）校验用例通过；HTML/XML/CSV 全部无卸载命令明文 |
 | M4 | GATE-01~GATE-08；§6.12 TRACE、§6.13 STARTUP 全量；Win7 RDP 与 Win8.1 各一轮；Win7 托盘最小样例结论已出 | TRACE、STARTUP、COMPAT（ENV-01/03/05/09） | AC-10-1~AC-10-4、AC-11-1~AC-11-5 全通过（AC-11-1 按 Win8+ 与 Win7 两档验收）；ETW 降级用例通过；嵌套与追加不产生重复条目 |
 | M5 | GATE-01~GATE-08；B1~B6 全量；§6.10 I18N、§6.11 THEME、§6.14 PORTABLE、§6.15 CLI 全量；ENV-10/11/12/13/16 各一轮 | I18N、THEME、PORTABLE、CLI、UI（DPI）、DB（介质） | AC-09-1~AC-09-4、AC-12-1~AC-12-4、AC-14-1~AC-14-4 全通过；便携模式零系统写入；换盘符偏好保留；四个构建矩阵产物可安装/可运行 |
 | M6 | 全量回归（183 条）+ §6.17 SAFE 全量重跑 + §6.19 COMPAT 全量 + §6.18 性能全量重测 + §8.2 GA 清单 | 全部 | 所有 P0 与 GA 范围 P1/P2 验收标准 100% 通过；无 S1/S2；覆盖率不低于 M5；性能无劣化 >15%；GA 门槛风险均已缓解或有经批准应急预案 |
@@ -826,7 +835,7 @@ ID：BUG-<里程碑>-<序号>
 | 5 | Windows 7 渲染与托盘 | ENV-03/ENV-04 给出可读降级界面；托盘在 Win7 可用或已按 R-13 降级为「无托盘」并标注 | R-13 | QA + 工程师 |
 | 6 | Clean-room 复核 | 仓库与产物中无参考产品的名称、图标、文案、格式、驱动二进制；发布说明含非关联声明；第三方资源许可证清单齐备 | R-08 | 产品经理 + 主理人 |
 | 7 | 供应链 | GATE-06/GATE-07 全绿；SBOM 归档；无高危公告；无运行时下载执行代码路径 | R-10 | 主理人 |
-| 8 | 代码签名与分发 | 产物已签名且 `signtool verify /pa /v` 通过；Defender 无告警；SmartScreen 提示情况记录在案 | R-10 | 主理人 |
+| 8 | 代码签名与分发 | **GA 门槛**：产物已签名且 `signtool verify /pa /v` 通过；Defender 无告警；SmartScreen 提示情况记录在案。M1~M5 为未签名内部构建（Q-06），以 manifest 校验 + `sha256` 归档替代签名校验，并在发布说明中标注「内部构建」 | R-10 | 主理人 |
 | 9 | 性能基线 | TC-PERF-001~009 全通过；与 M1 基线对比劣化 ≤15%；首次无缓存 ≤8s 记录在报告 | R-09 | QA |
 | 10 | 日志与报告脱敏 | TC-LOG-004/005 通过；随机抽 3 份真实日志与 3 份导出文件人工复核无敏感信息；无出站网络连接 | R-12 | QA |
 | 11 | `/uninstall_service` 与清理任务 | 执行后服务不存在、计划任务 `\rust-uninstaller\PendingDeleteCleanup` 已删除、重复执行幂等 | R-02、R-04 | QA |
@@ -959,7 +968,7 @@ ID：BUG-<里程碑>-<序号>
 ## 11. 与其他文档的一致性
 
 1. **口径来源**：本文所有阈值引自 `docs/PRD.md` NFR-01~NFR-08 与 AC-01-1~AC-14-4；任何阈值调整必须先改 PRD，再改本文，顺序不可颠倒。
-2. **门禁对齐**：§3.2 GATE-01~GATE-08 与 `docs/ARCHITECTURE.md` §15.3 逐条一致（其中 GATE-05 为趋势记录、不参与本次构建成败判定）；本文 §3.6（`egui_kittest` 纳入范围与非阻断边界）与 §3.7（覆盖率适用范围与三条口径）已由 `docs/ARCHITECTURE.md` §6、§15.1 的 `egui_kittest` 行与 §15.3 同步采纳（commit 630b852），两侧口径一致、无待决项。
+2. **门禁对齐**：§3.2 GATE-01~GATE-08 与 `docs/ARCHITECTURE.md` §15.3 逐条一致（其中 GATE-05 为趋势记录、不参与本次构建成败判定）；**GATE 编号仅指 §3.2 的 PR 门禁，全仓库不再使用 `GATE-09`**（T04 已清除 4 处悬空引用，并由 §1.1「门禁编号口径」与本条共同约束；里程碑 / VM 级判定归 §3.3、§3.4、§6.18~§6.21 与 §8.1）；§1.1 的 QG-01~QG-08「门禁位置」列已按语义逐一重写（不再误指 `GATE-06`/`GATE-07`）；本文 §3.6（`egui_kittest` 纳入范围与非阻断边界）与 §3.7（覆盖率适用范围与三条口径）已由 `docs/ARCHITECTURE.md` §6、§15.1 的 `egui_kittest` 行与 §15.3 同步采纳（commit 630b852），两侧口径一致、无待决项。
 3. **规则对齐**：§6 用例的判定依据以 `docs/DATA-MODEL.md` §3（去重、分组、风险、默认勾选、规则 ID）、§5（删除阶段顺序）、§6（DDL 与迁移）、§7（数据生命周期）与 `docs/ARCHITECTURE.md` §8（策略网关）、§9（子系统）为准；本文不新增规则，只把规则变成可执行断言。
 4. **风险回溯**：§9.3 与 `docs/RISKS.md` R-01~R-13 一一对应，满足 RISKS §4 第 4 条「用例编号须可回溯到风险 ID」的要求。
 5. **命名与版本**：本文使用 `docs/QA-PLAN.md` 这一唯一名称（与 `docs/PRD.md` Q-03、`docs/ARCHITECTURE.md` §4.2/§15.7、README 文档索引一致），不使用带下划线的旧文档名写法；版本展示沿用 `V0.1.0· build 2612301639`。

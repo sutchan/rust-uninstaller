@@ -457,7 +457,7 @@ cargo build -p uninstaller-app --features manifest-installed,manifest-portable
 ```
 
 - 默认 feature 为 `manifest-installed`；`manifest-portable` 产出 `rust-uninstaller-portable.exe`（`docs/ARCHITECTURE.md` §15.4）。
-- 工具链由 `rust-toolchain.toml` 固定（`channel = "1.95"`），**不要在本地或 CI 里 `rustup update`**（`docs/ARCHITECTURE.md` §15.2）。
+- 工具链由 `rust-toolchain.toml` 固定（`channel = "1.99"`，用户裁决 D2；`eframe 0.38.1` 的 MSRV 为 1.95、`windows 0.101` 为 1.85，本仓库按裁决上修至 1.99），**不要在本地或 CI 里 `rustup update`**（`docs/ARCHITECTURE.md` §15.2）。
 - 全局禁用 wgpu：`eframe` 必须 `default-features = false` 且启用 `glow`（`docs/ARCHITECTURE.md` §15.1；`docs/RISKS.md` R-13）。
 
 ### 6.4 单测夹具与文档示例的关系

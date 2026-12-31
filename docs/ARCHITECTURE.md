@@ -21,6 +21,7 @@
 | 2026-12-30 | v0.1.0 | 高见远 | 依 `docs/QA-PLAN.md` 审计修正：结案两项待确认项（`egui_kittest` 非阻断纳入、覆盖率分 crate 判定，见 §6、§15.1、§15.3）；修正 A 组引用与示例（§8.1 二次确认分级改引 UI 规范 §5.2、§9.5 Win7 启动项改引 PRD FR-11/AC-11-1、§12 CI 行改引 §15.3、§13 `export` 行备注、§15.6 i18n 回退日志级别），§14 处理状态同步为无未关闭项 |
 | 2026-12-30 | v0.1.0 | 高见远 | 新增「目录」（按 §1~§15 与二级章节生成锚点链接）；§4.2 的 `docs/` 清单补入 `CLI-REFERENCE.md`、`API-REFERENCE.md`、`USER-GUIDE.md`、`FAQ.md`、`EXAMPLES.md`；未改动任何章节编号与设计结论 |
 | 2026-12-30 | v0.1.0 | 高见远 | 补齐服务载体文件与拆分口径（AU-04、文件树缺口）：§3 新增 `services`、`db` 两行；§4.2 增补 `core/src/services/{mod,scan,residue,orchestrator,trace,startup}.rs`、`core/src/db/mod.rs`、`app/src/state/db_actor.rs`；§4.3 改为「超过 200 行必须拆分、无例外」；§15.7 增补对应条目与规模约定（核对行改为「§3 模块清单的 28 个模块，`driver` 另计」） |
+| 2026-12-30 | v0.1.0 | 高见远 | **裁决回写与解阻（D2/D4/D5/D6/D7/D8 + N-01/N-02/N-05/N-07、E-11/E-12、B-05/B-10）**：§1.2 最小权限行按 D5/D6 改写；§2 依赖方向更正为 `platform → core`、`app → core`、`app → platform`（core 不依赖 platform/app）；§6.6 提权边界改「安装版 `requireAdministrator` + 便携版零例外（废除 `/internal:apply-op`）」；§6.7 会话冲突按 Win8+ 重试 / Win7 不重试分流；§7.1/§7.2 统一 `Result<T, CoreError>` 与 `StoreScanOutcome`，新增 `DbSink` 抽象并落实 core 不依赖 `rusqlite`；§8 增补 `SafePath`/`SafeRegKey` 分层与 `WinSafePath::verify`；§8.1 风险表补 `locked` 列、默认勾选改为 `(risk == safe) && !locked && …`、删除 `critical && locked` 的等级 3 矛盾；§5.4/§9.2 超时默认「暂停等待用户选择」；§9.3/§9.4 便携零例外与 `partial_path` 进清单但默认不勾选（D7）；§10 时序图 `DbActor`→`DbSink`；ADR-001/006、§12、§13、§14 A-05、§15.1~§15.4、§15.7 全量对齐（MSRV 1.99、`license = "Apache-2.0"`、build 号只注入不回写、M1~M5 未签名 + sha256、D3 工具降级与 GATE/QG 口径对齐） |
 
 ## 目录
 
@@ -76,7 +77,7 @@
   - [ADR-003 本地存储使用 SQLite（bundled）+ JSON/JSONL](#adr-003-本地存储使用-sqlitebundled-jsonjsonl)
   - [ADR-004 配置与数据路径全部相对化，M1 即按便携模式设计](#adr-004-配置与数据路径全部相对化m1-即按便携模式设计)
   - [ADR-005 单 UI 线程 + 工作线程池 + channel 事件流](#adr-005-单-ui-线程--工作线程池--channel-事件流)
-  - [ADR-006 提权边界：安装模式长期提权，便携模式按需单动作提权](#adr-006-提权边界安装模式长期提权便携模式按需单动作提权)
+  - [ADR-006 提权边界：安装版长期提权与便携版零例外只读降级](#adr-006-提权边界安装版长期提权与便携版零例外只读降级)
   - [ADR-007 Clean-room 与依赖合规策略](#adr-007-clean-room-与依赖合规策略)
   - [ADR-008 注册表备份采用 .reg 导出，不做键级二进制快照](#adr-008-注册表备份采用-reg-导出不做键级二进制快照)
   - [ADR-009 清理执行严格串行且顺序固定](#adr-009-清理执行严格串行且顺序固定)
@@ -110,7 +111,7 @@
 | --- | --- | --- |
 | clean-room | 全部数据模型、接口、文案、导出格式、视觉资产独立设计；不采用参考产品的私有格式、激活密钥体系、驱动二进制与美术资源 | NFR-08、R-08 |
 | 离线优先、零遥测 | 除用户显式触发的浏览器跳转（Ctrl+W / Ctrl+G）外，不发生任何网络行为；无账号、无上报、无云端配置 | NFR-08、R-12 |
-| 最小权限 | 仅标准安装模式声明 `requireAdministrator`；便携模式 `asInvoker`，需要高权限的单个动作以独立提权子进程执行后退出；只读能力在无提权下完整可用 | FR-13、NFR-03 |
+| 最小权限 | 安装版声明 `requireAdministrator`（拒绝 UAC 则 Windows 不创建进程）；便携版 `asInvoker` 且**零例外**——需管理员权限的动作禁用并提示改用安装版，不做单动作提权写入（**D6**，原 `/internal:apply-op` 已废除）；asInvoker 形态下只读能力完整可用（**D5 方案 A**） | FR-13、NFR-03 |
 | 失败安全、默认不删除 | 任何写操作必须先通过安全策略网关；未通过分类或存在歧义的项默认不勾选、不删除；删除前复核存在性与属性 | FR-05、NFR-04、R-01 |
 | 可审计 | 每次「尝试」都产生结构化日志条目（含错误码）；注册表修改前导出 `.reg` 备份；复核清单可导出 XML | FR-08、NFR-04 |
 | 默认降级而非失败 | 能力探测优先于版本硬编码；能力缺失时隐藏入口或显式标注降级，不静默失败、不崩溃 | NFR-02、R-06 |
@@ -172,7 +173,7 @@ flowchart TD
     G4 --> DB
 ```
 
-**依赖方向（单向、无环）**：`uninstaller-app` → `uninstaller-core` → `uninstaller-platform`（仅通过 `PlatformProvider` trait 交互）；`uninstaller-platform` 是唯一允许调用 Win32 的 crate。`uninstaller-core` 不得 `use windows::*`。`uninstaller-driver` 为条件性独立 crate，仅在 P3 阶段被 `uninstaller-platform` 通过 trait 可选接入。
+**依赖方向（单向、无环）**：Cargo 依赖为 `uninstaller-platform` → `uninstaller-core`（platform 实现 core 定义的 `PlatformProvider` 等 trait 并复用 `CoreError`）、`uninstaller-app` → `uninstaller-core`、`uninstaller-app` → `uninstaller-platform`（仅在装配期直接构造 `WindowsProvider` 并注入 core 服务）；**`uninstaller-core` 不依赖 `uninstaller-platform` / `uninstaller-app`**（运行时只经 trait 单向调用，下文 §2 分层图中的 L1→L2→L3 为调用序而非 Cargo 依赖）。`uninstaller-platform` 是唯一允许调用 Win32 的 crate，`uninstaller-core` 不得 `use windows::*`。`uninstaller-driver` 为条件性独立 crate，仅在 P3 阶段被 `uninstaller-platform` 通过 trait 可选接入。
 
 **关键约束**：UI 层不得直接调用 Win32；应用服务层不得直接写文件系统（写操作必须回传给 `ProtectedOps`）；任何删除/写注册表动作必须经过 `PolicyGateway`（编译期以私有字段 + 构造函数保证，测试用 `#[cfg(test)]` 假实现）。
 
@@ -450,7 +451,7 @@ pub enum TaskEvent {          // 长任务 → UI
 1. `CreateJobObjectW` + `SetInformationJobObject(JobObjectExtendedLimitInformation)`，设置 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`（关闭句柄即整树终止）与 `JOB_OBJECT_LIMIT_BREAKAWAY_OK` 关闭（禁止子进程逃逸）。
 2. `CreateProcessW` 以 **`CREATE_SUSPENDED`** 创建（`CREATE_NO_WINDOW` 不适用于需要 UI 的卸载器，仅静默路径使用）→ `AssignProcessToJobObject(job, child)` → 成功后才 `ResumeThread(thread)`。**先挂起、再入 Job、最后恢复**，避免子进程在分配前抢先生成逃逸子孙。
 3. Assign 失败的处理：若 `AssignProcessToJobObject` 返回失败且 `GetLastError() == ERROR_ACCESS_DENIED`，判定为「目标已处于其他 Job」——**Win7 不支持嵌套 Job**，此时（以及 `ResumeThread` 仍需执行的前提下）降级为 `TerminateProcess` + `Toolhelp32` 枚举子孙 PID 逐个终止，并在日志记降级标记；**Win8+ 支持嵌套 Job**，通常可直接 Assign 成功，仅在失败时才降级。不要用 `IsProcessInJob` 的结果反推该分支（启动前查自身无意义）。
-4. **超时**：默认 600s（`AppConfig.timeouts.uninstaller_secs`，PRD FR-04 规则 2 允许偏好配置）。等待使用 `WaitForSingleObject(process, 剩余毫秒)`，不忙等；剩余 30s 起 UI 显示倒计时并给出「继续等待 / 终止卸载器 / 转为强制删除」三选项。
+4. **超时（D7 裁决：暂停等待用户选择）**：默认 600s（`AppConfig.timeouts.uninstaller_secs`，PRD FR-04 规则 2 允许偏好配置）。等待使用 `WaitForSingleObject(process, 剩余毫秒)`，不忙等；剩余 30s 起 UI 显示倒计时并给出「继续等待 / 终止卸载器 / 转为强制删除」三选项（`NeedsDecision(Timeout)`）。**超时本身不触发任何破坏动作**：不自动 `TerminateJobObject`、不自动转入强制删除，界面停留在该决策点等待用户选择；破坏性选项（终止卸载器 / 转为强制删除）**不默认聚焦**，默认焦点为「继续等待」，关闭对话框等同继续等待。
 5. **超时动作**：`TerminateJobObject(job, 1)` 终止整棵进程树（含卸载器派生的 msiexec/msiexec 子进程、临时安装器），等待 5s 确认退出，再收集退出码与残留扫描结果。
 6. **正常退出**：读取 `GetExitCodeProcess`，但**不以退出码单独判定成功**（PRD/R-03：退出码非 0 但残留已减少时提示部分完成并继续扫描）。
 7. **孤儿回收**：若进程已退出而 Job 句柄仍存活，drop 时由 `KILL_ON_JOB_CLOSE` 释放；程序异常终止时 OS 关闭句柄，子进程随之终止（避免孤儿进程残留）。
@@ -566,10 +567,10 @@ crate 基线（2026-12-30 经工程师实机复核 `cargo` 解析结果；M1 首
 | --- | --- | --- |
 | 清单声明 | `resources/app.manifest`：`<requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>`（安装模式）；便携版为 `asInvoker` | 清单是静态资源，故用**两个 cargo feature**（`manifest-installed` / `manifest-portable`，默认前者）由 `build.rs` 经 `embed-resource` 二选一嵌入；产出两条独立构建流水线（见 §15.4）。注意 cargo 的 `profile` 是 dev/release 维度，与此无关 |
 | 提权检测 | `GetTokenInformation(TokenElevation)`（`TOKEN_ELEVATION.TokenIsElevated`）、`CheckTokenMembership(NULL, AdministratorsSid)` | 判定「已提权 / 可提权 / 不可提权」三态，驱动 `permission-banner` |
-| 自提权 | `ShellExecuteExW(lpVerb="runas", lpFile=自身路径, lpParameters=原始参数, SEE_MASK_NOCLOSEPROCESS)` | 用户拒绝（`ERROR_CANCELLED(1223)`）→ 进入只读模式并提示，不崩溃（FR-13 异常分支） |
-| 按需高权限子进程 | 便携模式下的单个管理员动作：写请求文件（`%TEMP%` 或程序目录）→ `ShellExecuteExW(runas)` 启动 `rust-uninstaller.exe /internal:apply-op <request.json>` → 子进程执行后写结果文件并退出 | 避免便携模式长期以管理员身份运行；请求文件校验 schema 与操作白名单后才执行 |
-| 降权 | **不可行结论**：提权后无法可靠降权（`CreateRestrictedToken` + `CreateProcessAsUserW` 需 `SeAssignPrimaryTokenPrivilege`，且受限令牌下的 shell 集成/SHELL 命名空间不完整，`SaferComputeTokenFromLevel` 亦不稳定） | 因此设计不依赖运行期降权：要么进程本就是 `asInvoker`（便携），要么以只读方式提供非特权能力（拒绝 UAC 场景） |
-| 只读降级 | 以 `Capabilities.elevated == false` 时禁用写操作入口（按钮 disabled + tooltip 说明原因 + `permission-banner` 提示） | PRD FR-13 规则 3、NFR-03 |
+| 自提权 | `ShellExecuteExW(lpVerb="runas", lpFile=自身路径, lpParameters=原始参数, SEE_MASK_NOCLOSEPROCESS)`，**仅用于 `asInvoker` 形态**的「以管理员身份重新启动」按钮 | 用户拒绝（`ERROR_CANCELLED(1223)`）→ 保持只读模式，横幅追加原因、不弹模态、不循环提权（FR-13 规则 3）。**标准安装版清单为 `requireAdministrator`，拒绝 UAC 时 Windows 不创建进程，该分支不可达**（用户裁决 D5 = Q-11 方案 A） |
+| 便携零例外（不设提权子进程写路径） | 便携版不提供任何「提权子进程写系统」的通路：原 `/internal:apply-op` 单动作提权写入路径按 D6 **废除** | 用户裁决 D6 = 便携零例外硬约束：便携版主进程与任何子进程均不写 `HKCU`/`HKLM`、系统服务与计划任务；写 HKLM、删除系统目录/受保护目录、服务/驱动操作、Win7 托管启动项禁用等需管理员权限的动作在便携模式下**禁用并提示改用标准安装版**（PRD FR-12 规则 2、FR-13 规则 2、Q-12） |
+| 降权 | **不可行结论**：提权后无法可靠降权（`CreateRestrictedToken` + `CreateProcessAsUserW` 需 `SeAssignPrimaryTokenPrivilege`，且受限令牌下的 shell 集成/SHELL 命名空间不完整，`SaferComputeTokenFromLevel` 亦不稳定） | 因此设计不依赖运行期降权：安装版以 `requireAdministrator` 启动、便携版本就是 `asInvoker`；**只读降级只发生在 asInvoker 形态**（便携版、非管理员组登录、策略禁止提权），不做运行期降权（PRD FR-13 规则 3、Q-11/Q-09） |
+| 只读降级 | 以 `Capabilities.elevated == false` 时禁用写操作入口（按钮 disabled + tooltip 说明原因 + `permission-banner` 提示） | PRD FR-13 规则 3、NFR-03；只读清单与写操作拦截清单见 `docs/PRD.md` AC-13-2 |
 
 ### 6.7 ETW 与可选内核能力
 
@@ -580,7 +581,7 @@ crate 基线（2026-12-30 经工程师实机复核 `cargo` 解析结果；M1 首
 | 文件事件 | 提供者 `Microsoft-Windows-Kernel-File`：`Create`/`Close`/`Rename`/`SetInformation` 事件；启用文件名关键字后事件携带文件名字段 | 提供者 GUID 与关键字位在 M4 通过 `wevtutil gp Microsoft-Windows-Kernel-File /ge:true` 与 `logman query providers` 现场核对后固化到 `src/win/consts.rs`（**本文不预设 GUID，避免错误常量**） |
 | 注册表事件 | 提供者 `Microsoft-Windows-Kernel-Registry`：键创建/写入/删除/重命名事件，事件含对象指针与相对键名 | 完整路径需「会话开始前建立根键指针→路径映射」+ 运行时映射表；映射缺失时记 `partial_path` 并标注（见 §9.4） |
 | 进程归属 | `EVENT_RECORD::EventHeader.{ProcessId, ThreadId}` + `GetProcessTimes` 起始时间校验 + `Toolhelp32` 父链 | 进程树过滤：仅记录起点 PID 及其后代（含 PID 复用校验：PID + 创建时间二元组） |
-| 会话冲突处理 | `StartTraceW` 返回 `ERROR_ALREADY_EXISTS` 或 `ERROR_ACCESS_DENIED` | 换用随机会话名重试 2 次；仍失败 → 降级为「无追踪」并在 `trace-install-dialog` 明示原因（AC-10-3） |
+| 会话冲突处理 | `StartTraceW` 返回 `ERROR_ALREADY_EXISTS` 或 `ERROR_ACCESS_DENIED` | **按会话类型分流（N-05 裁定）**：Win8+ 现代提供者会话 → 换用随机会话名重试 2 次，仍失败则降级为「无追踪」并在 `trace-install-dialog` 明示原因（AC-10-3）；Win7 `NT Kernel Logger` 独占会话 → **不重试**，直接明示「当前系统上追踪不可用（会话被占用）」并记 `E_ALREADY_EXISTS` |
 | 权限 | 启动内核事件会话需管理员；标准安装模式满足；便携模式不提供追踪（PRD FR-12 规则 2） | 与 §6.6 权限模型一致 |
 | 可选 minifilter | `FilterManager`/minifilter（`FltRegisterFilter`、`FltStartFiltering`）、`CmRegisterCallbackEx` | P3 条件能力；仅在 `crates/uninstaller-driver` 内实现，通过 `TraceEnhancer` trait 接入（见 §9.4、ADR-002） |
 
@@ -601,20 +602,34 @@ crate 基线（2026-12-30 经工程师实机复核 `cargo` 解析结果；M1 首
 
 ### 7.1 `PlatformProvider` trait 设计（供未来平台扩展，本版本仅 Windows 实现）
 
-trait 定义在 `uninstaller-core::provider`，由 `uninstaller-platform` 实现（`WindowsProvider`）。所有方法返回 `Result<T, PlatformError>`，错误码统一映射（见 §9.7）。
+trait 定义在 `uninstaller-core::provider`，由 `uninstaller-platform` 实现（`WindowsProvider`）。**错误约定（N-01 裁定）**：不再单独定义 `PlatformError`，所有 trait 方法统一返回 `Result<T, CoreError>`；可降级的数据源/查询方法改返回结果结构体（如 `StoreScanOutcome`）或 `Vec<…>`，并把降级信息放在结果字段与 `ScanEvent::SourceDegraded` 上。错误码统一映射见 §9.7 与 §15.6。
+
+签名约定：本表与 `docs/API-REFERENCE.md` §3.1 **逐字一致**（同一份签名在两处同步维护）；`&self` 为 trait 方法接收者；类型名后不加生命周期标注的均为 core 自有类型或标准库类型（`PathBuf`、`Duration`、`String`）。
 
 | trait | 关键方法 | 承载 FR |
 | --- | --- | --- |
-| `PlatformProvider` | `capabilities() -> PlatformCapabilities`、`clock() `、`paths() -> SystemPaths` | FR-13、NFR-02 |
-| `AppSourceProvider` | `scan_registry_views() -> Vec<RawAppRecord>`、`scan_msi_products() -> Vec<RawAppRecord>`、`scan_store_packages() -> Result<Vec<RawAppRecord>, Degrade>` | FR-01 |
-| `IconProvider` | `extract_icon(spec: IconSpec) -> Option<IconData>`、`cache_dir() -> PathBuf` | FR-01、R-07 |
-| `ProcessProvider` | `list_processes() -> Vec<ProcessInfo>`、`who_locks(paths: &[PathBuf]) -> Vec<LockInfo>`、`image_path(pid) -> Option<PathBuf>`、`terminate(pid) -> Result<()>` | FR-04、FR-05 |
-| `CommandRunner` | `run_supervised(cmd: ParsedCommand, timeout: Duration, cancel: &CancelToken) -> RunOutcome`、`shell_exec(url_or_path, verb) -> Result<()>` | FR-04、FR-03 |
-| `ProtectedOps` | `delete_files(&[PathBuf], opts) -> Vec<OpOutcome>`、`delete_registry_tree/ value`、`export_reg_backup`、`service_stop/delete`、`unpin`、`assoc_delete`、`task_enable/delete/create`、`schedule_pending_delete` | FR-05、FR-06、FR-11 |
-| `ServiceProvider` / `ComProvider` / `ShellProvider` / `SchedulerProvider` | 各域枚举与查询（写操作一律走 `ProtectedOps`） | FR-05、FR-06、FR-11 |
-| `TraceProvider` | `start_session(scope: TraceScope) -> TraceSession`、`poll() -> Vec<TraceRecord>`、`stop()`、`degradations() -> Vec<DegradeReason>` | FR-10 |
-| `ElevationProvider` | `elevation_state() -> ElevationState`、`relaunch_elevated(args) -> Result<()>`、`run_elevated_op(req) -> OpOutcome` | FR-13、FR-12 |
-| `Clock`（可注入，便于单测） | `now_utc() -> Timestamp` | 全部 |
+| `PlatformProvider` | `capabilities(&self) -> PlatformCapabilities`、`clock(&self) -> &dyn Clock`、`paths(&self) -> SystemPaths` | FR-13、NFR-02 |
+| `AppSourceProvider` | `scan_registry_views(&self) -> Vec<RawAppRecord>`、`scan_msi_products(&self) -> Vec<RawAppRecord>`、`scan_store_packages(&self) -> StoreScanOutcome` | FR-01 |
+| `IconProvider` | `extract_icon(&self, spec: &IconSpec) -> Option<IconData>`、`cache_dir(&self) -> PathBuf` | FR-01、R-07 |
+| `ProcessProvider` | `list_processes(&self) -> Vec<ProcessInfo>`、`who_locks(&self, paths: &[PathBuf]) -> Vec<LockInfo>`、`image_path(&self, pid: u32) -> Option<PathBuf>`、`terminate(&self, pid: u32) -> Result<(), CoreError>` | FR-04、FR-05 |
+| `CommandRunner` | `run_supervised(&self, cmd: &ParsedCommand, timeout: Duration, cancel: &CancelToken) -> RunOutcome`、`shell_exec(&self, target: &str, verb: ShellVerb) -> Result<(), CoreError>` | FR-04、FR-03 |
+| `ProtectedOps` | `delete_files(&self, paths: &[SafePath], opts: &DeleteOptions) -> Vec<OpOutcome>`、`delete_registry_key(&self, key: &SafeRegKey) -> OpOutcome`、`delete_registry_value(&self, key: &SafeRegKey, name: &str) -> OpOutcome`、`export_reg_backup(&self, key: &SafeRegKey, dir: &Path) -> Result<PathBuf, CoreError>`、`service_stop(&self, name: &str) -> OpOutcome`、`service_delete(&self, name: &str) -> OpOutcome`、`unpin(&self, lnk: &SafePath) -> OpOutcome`、`assoc_delete(&self, prog_id: &str) -> OpOutcome`、`task_enable(&self, path: &str, enabled: bool) -> OpOutcome`、`task_delete(&self, path: &str) -> OpOutcome`、`task_create(&self, spec: &TaskSpec) -> OpOutcome`、`schedule_pending_delete(&self, entries: &[PendingDeleteEntry]) -> Vec<PendingDeleteEntry>` | FR-05、FR-06、FR-11 |
+| `ServiceProvider` | `enum_services(&self) -> Vec<ServiceRecord>`、`query_service(&self, name: &str) -> Option<ServiceRecord>` | FR-05、FR-06 |
+| `ComProvider` | `enum_com(&self, filter: &ComFilter) -> Vec<ComRecord>` | FR-05、FR-06 |
+| `ShellProvider` | `resolve_shortcut(&self, lnk: &SafePath) -> Option<ShortcutRecord>`、`enum_associations(&self, prog_id: &str) -> Vec<AssocRecord>` | FR-05、FR-06 |
+| `SchedulerProvider` | `enum_tasks(&self) -> Vec<TaskRecord>`、`query_task(&self, path: &str) -> Option<TaskRecord>` | FR-11、FR-05 |
+| `TraceProvider` | `start_session(&self, scope: &TraceScope) -> Result<TraceSession, CoreError>`、`poll(&self) -> Vec<TraceRecord>`、`stop(&self)`、`degradations(&self) -> Vec<DegradeReason>` | FR-10 |
+| `ElevationProvider` | `elevation_state(&self) -> ElevationState`、`relaunch_elevated(&self, args: &[String]) -> Result<(), CoreError>` | FR-13 |
+| `Clock`（可注入，便于单测） | `now_utc(&self) -> Timestamp` | 全部 |
+
+约束：
+
+1. **写操作只在 `ProtectedOps`**：`ServiceProvider`/`ComProvider`/`ShellProvider`/`SchedulerProvider` 只做枚举与查询，不产生系统写入；所有写一律经 `ProtectedOps`（§8 唯一写路径）。
+2. **`ElevationProvider` 不再有 `run_elevated_op`**：原「便携模式单动作提权子进程」路径按 D6 废除（§6.6），`relaunch_elevated` 仅服务「以管理员身份重新启动」按钮。
+3. **`SafePath` / `SafeRegKey` 为纯词法新类型**：构造即完成规范化与词法白名单判定、**不做 I/O**（E-11 裁定）；I/O 复核（`GetFinalPathNameByHandleW`、重解析点逐级校验）由 platform 执行端在每次写前完成（§8.3）。因此 `PolicyGateway` 保持纯判定，`ProtectedOps` 入参仍是这两个新类型，不暴露拼接路径的入口。
+4. **core 侧存储抽象是 `DbSink`**（定义在 `uninstaller-core::db`，实现是 app 的 `DbActor`）：`enqueue(&self, req: DbRequest) -> Result<(), CoreError>`、`flush(&self) -> Result<(), CoreError>`。core 不依赖 `rusqlite`（B-10/E-12 裁定）：请求类型 `DbRequest` / `DbReply` 只用 core 自有类型与一次性回传通道，不携带 `rusqlite` 类型。
+
+**provider 侧记录类型（M1 定型，字段级定义见 `docs/DATA-MODEL.md` §2 与 §6.1 列定义、`docs/IMPLEMENTATION-SPEC.md` §8.2）**：`RawAppRecord`、`StoreScanOutcome`、`IconSpec`、`IconData`、`ProcessInfo`、`LockInfo`、`ParsedCommand`、`RunOutcome`、`OpOutcome`、`SafePath`、`SafeRegKey`、`DeleteOptions`、`TaskSpec`、`ServiceRecord`、`ComRecord`、`ComFilter`、`ShortcutRecord`、`AssocRecord`、`TaskRecord`、`TraceScope`、`DegradeReason`、`SystemPaths`、`PlatformCapabilities`、`ElevationState`、`ShellVerb`、`CancelToken`、`Timestamp`、`CoreError`。
 
 **为什么放 trait 而不是 `#[cfg(windows)]`**：NFR-02 要求「核心扫描、清理与追踪能力通过平台抽象接口隔离，便于未来扩展其他平台」；同时使 `uninstaller-core` 的规则单测可在任意平台 CI 运行（`FakePlatformProvider` 实现同一 trait）。
 
@@ -631,12 +646,12 @@ classDiagram
         <<interface>>
         +scan_registry_views() Vec~RawAppRecord~
         +scan_msi_products() Vec~RawAppRecord~
-        +scan_store_packages() StoreScanResult
+        +scan_store_packages() StoreScanOutcome
     }
     class ProtectedOps {
         <<interface>>
         +delete_files(paths, opts) Vec~OpOutcome~
-        +delete_registry_key(path) OpOutcome
+        +delete_registry_key(key) OpOutcome
         +export_reg_backup(key, dir) Result~PathBuf~
         +service_stop(name) OpOutcome
         +service_delete(name) OpOutcome
@@ -653,6 +668,7 @@ classDiagram
     class ScanService {
         -provider: PlatformProvider
         -dedup: DedupKey
+        -db: DbSink
         +full_scan(cancel, tx: Sender~ScanEvent~)
         +incremental_refresh(app_ids, cancel, tx)
     }
@@ -704,9 +720,15 @@ classDiagram
     }
     class ConfigService {
         -path: ConfigPath
+        -db: DbSink
         +load() AppConfig
         +save(cfg) Result~()~
         +validate_language(raw) Locale
+    }
+    class DbSink {
+        <<interface>>
+        +enqueue(req: DbRequest) Result~(), CoreError~
+        +flush() Result~(), CoreError~
     }
     class DbActor {
         -conn: Connection
@@ -724,6 +746,7 @@ classDiagram
     AppSourceProvider <|.. WindowsProvider
     ProtectedOps <|.. WindowsOps
     TraceProvider <|.. WindowsTraceProvider
+    DbSink <|.. DbActor
     ScanService --> AppSourceProvider
     ScanService --> PolicyGateway
     ResidueEngine --> PolicyGateway
@@ -735,9 +758,11 @@ classDiagram
     UninstallOrchestrator --> JobSupervisor
     ExportService --> ConfigService
     StartupService --> ProtectedOps
-    ConfigService --> DbActor
-    ScanService --> DbActor
+    ConfigService --> DbSink
+    ScanService --> DbSink
 ```
+
+> **依赖方向约束（N-02 裁定）**：`core` 的两个服务只依赖 core 侧抽象 `DbSink`（定义在 `uninstaller-core::db`），**不指向 app 的 `DbActor`**；`DbActor ..|> DbSink` 是唯一实现关系。类图中的 `ScanService`/`ConfigService` 因此不构成 `core → app` 的 Cargo 依赖。
 
 数据模型类型（`InstalledApp`、`CleanupItem`、`UninstallSession`、`AppConfig`、`StartupEntry`、`TraceRecord` 等）的字段级定义见 `docs/DATA-MODEL.md`，本图仅表达服务协作关系。
 
@@ -745,22 +770,40 @@ classDiagram
 
 ## 8. 安全策略网关
 
-**唯一写路径**：`UI/编排 → CleanupPlanner（决策）→ PolicyGateway.precheck（校验）→ ProtectedOps（执行）→ Audit（记录）`。`ProtectedOps` 的实现不在 core 中暴露拼接路径的入口：入参必须为 `SafePath` / `SafeRegKey` 新建类型（构造时即完成规范化与策略校验），防止绕过。
+**唯一写路径**：`UI/编排 → CleanupPlanner（决策）→ PolicyGateway.precheck（校验）→ ProtectedOps（执行）→ Audit（记录）`。
+
+**`SafePath` / `SafeRegKey` 边界（E-11 / B-05 / N-07 裁定，职责分层）**
+
+| 层 | 类型 | 职责 | 是否 I/O |
+| --- | --- | --- | --- |
+| core（`uninstaller-core::policy::safe`） | `SafePath` / `SafeRegKey` | 纯**词法**规范化（`GetFullPathNameW` 等价规则：折叠 `.`/`..`、去掉尾部分隔符、保留盘符与 UNC 前缀、大小写折叠用于比较）+ 词法层拒绝（空串、保留设备名、ADS 流名、非法字符）+ 规范化结果的保护前缀判定 | **否**（可在任意平台单测） |
+| core（`PolicyGateway`） | `classify` / `is_protected` / `precheck` | 纯判定，无 I/O 副作用；每次写前重新执行 | 否 |
+| platform（`uninstaller-platform::ops`） | `WinSafePath::verify(&SafePath) -> Result<VerifiedPath, CoreError>` | `GetFinalPathNameByHandleW` 解析最终路径 + 重解析点逐级校验 + 同卷校验（§8.3 第 1、4 步） | 是 |
+
+因此：`ProtectedOps` 的入参必须是 `SafePath` / `SafeRegKey`（**不暴露拼接路径的入口**），而「构造即校验」只承诺词法层；真正的 I/O 复核在执行端每次写前完成（`VerifiedPath` 不可由 core 伪造）。`CleanupItem.path_or_key` 仍是 `String`（可序列化与导出），由 `CleanupPlanner::build_plan` 在执行计划条目里转成 `SafePath`/`SafeRegKey`，转换失败即拒绝该条并记 `policy.protected_hit` 或 `policy.path_traversal`。
 
 ### 8.1 风险分级判定（`policy/risk.rs`）
 
-判定输入：`source`（traced / heuristic）、`target_kind`、`path` 规范化结果、`publisher`、`in_target_install_path`、`shared_location`、`protected_hit`。判定顺序（首个命中即终止）：
+**唯一权威表在 `docs/DATA-MODEL.md` §3.3**（含 `risk`/`locked` 两列与分组兜底映射）；本节只保留同序摘要与实现落点，两处必须逐行一致，冲突时以 `docs/DATA-MODEL.md` §3.3 为准。
+
+判定输入：`source`（traced / heuristic）、`target_kind`、`path` 规范化结果、`publisher`、`in_target_install_path`、`shared_location`、`protected_hit`、`resolved`。判定顺序（首个命中即终止）：
 
 | 顺序 | 条件 | 结果 | 规则 ID |
 | --- | --- | --- | --- |
-| 1 | 命中受保护路径/注册表分支/受保护进程（§8.2） | `critical` + `locked=true`（禁止默认勾选，需显式二次确认） | `risk.protected-hit` |
-| 2 | 目标为服务/驱动、系统级 COM（InprocServer32 指向 System32）、`UserChoice` 键 | `critical` | `risk.system-tier` |
-| 3 | 目标位于共享目录（`Program Files\Common Files`、`ProgramData` 根、`Windows\Temp` 共享子树）或名称模糊匹配（非精确、子序列命中） | `caution` | `risk.shared-or-fuzzy` |
-| 4 | 存在追踪记录且操作类型命中该应用（`source=traced`） | `safe` | `risk.traced-exact` |
-| 5 | 路径位于目标 `install_location` 子树内且名称/发布者精确匹配 | `safe` | `risk.install-path-exact` |
-| 6 | 其余启发式命中 | `caution` | `risk.heuristic-other` |
+| 1 | 命中受保护路径/注册表分支/受保护进程（§8.2）或用户排除列表 | `critical` + `locked=true` | `risk.protected-hit` |
+| 2 | 目标为服务/驱动/系统路径计划任务、系统级 COM（InprocServer32 指向 System32/SysWOW64）、`UserChoice` 键 | `critical` + `locked=false` | `risk.system-tier` |
+| 3 | 目标位于共享目录（`Program Files\Common Files`、`ProgramData` 根、`Windows\Temp` 共享子树）或名称模糊匹配（非精确、子序列命中） | `caution` + `locked=false` | `risk.shared-or-fuzzy` |
+| 4 | 存在追踪记录且操作类型命中该应用（`source=traced` 且 `resolved=true`） | `safe` + `locked=false` | `risk.traced-exact` |
+| 5 | 路径位于目标 `install_location` 子树内且名称/发布者精确匹配 | `safe` + `locked=false` | `risk.install-path-exact` |
+| 6 | 其余启发式命中 | `caution` + `locked=false` | `risk.heuristic-other` |
 
-**默认勾选规则**：`selection = selected` 当且仅当 `risk == safe && !locked && !protected_hit && publisher != protected`（AC-05-2、AC-05-3）。`caution`/`critical` 选中即触发二次确认；`critical` 且 `locked` 需在确认框输入程序名精确匹配确认（等级 3 确认形式，见 `docs/UI-UX-SPEC.md` §5.2「危险操作二次确认阶梯」）。
+**默认勾选规则**：`selected = (risk == safe) && !locked && !matched_protected_publisher && !matched_user_exclusion`（AC-05-2、AC-05-3；与 `docs/DATA-MODEL.md` §3.4 同式，`protected_hit` 与 `matched_protected_publisher` 都通过 `locked` 置位，故简化式即 `safe && !locked`）。
+
+**确认阶梯（B-05 已闭环，删除 `critical && locked` 的旧表述）**：
+
+- `locked == true` 的项属「禁止级」：不可勾选、不可执行，只能查看原因（`docs/UI-UX-SPEC.md` §5.2），因此**不存在**「`critical && locked` 走等级 3 确认」这条路。
+- 等级 3（输入名称精确匹配）适用于 `critical && !locked`、删除服务/驱动/系统级 COM、驱动需重启；等级 2 适用于 `caution` 勾选与批量强制删除；等级 1 适用于一般卸载与单个启动项删除（PRD NFR-04、`docs/UI-UX-SPEC.md` §5.2）。
+- `partial_path` 条目（`resolved=false`）不进入默认勾选集合，按 D7 生成 `CleanupItem{selected:false}` 且 `risk >= caution`，人工勾选后走等级 2/3 确认（§9.4、`docs/DATA-MODEL.md` §4.2）。
 
 ### 8.2 保护白名单 / 黑名单（`policy/protected.rs`）
 
@@ -783,10 +826,12 @@ classDiagram
 4. `GetFinalPathNameByHandleW` 解析最终路径用于白名单复核（防止长路径/映射盘绕过）；`GetVolumePathNameW` 确认同卷。
 5. 删除前 `GetFileAttributesW` 复核存在性与属性：`FILE_ATTRIBUTE_SYSTEM`/`HIDDEN`/`READONLY` 需先显式清属性并在日志记录；不存在 → 记 `not-found` 视为成功（幂等，NFR-07）。
 
+**分层归属（E-11 裁定）**：第 2 步与第 1 步的纯词法部分落在 core 的 `SafePath::new`（无 I/O，可单测）；第 1 步的 `GetLongPathNameW`/长路径前缀、第 3 步的重解析点逐级检查、第 4 步的 `GetFinalPathNameByHandleW` 与同卷校验、第 5 步的属性复核落在 platform 的 `WinSafePath::verify`（每次写前执行，不缓存结论）。
+
 ### 8.4 执行前复核与备份
 
 - **存在性复核**：执行队列前重新检查每个条目的存在性、类型与是否被替换为不同实体（比对大小与时间戳，若不符则跳过并记 Warn `policy.changed-since-review`）。
-- **注册表备份**：删除键前用系统 `reg.exe export <key> <file> /y`（`CreateProcessW` 调起，参数固定模板、路径引号包裹）或自写 `.reg` 文本导出（UTF-16LE，遵循 `Windows Registry Editor Version 5.00` 头）。**不使用 `RegSaveKeyExW`**：它需 `SeBackupPrivilege` / `SeRestorePrivilege` 且产出 hive 片段（不可读、普通用户无法自助恢复），与 ADR-008 的「人工可读、可双击恢复」目标冲突。备份写入 `%LOCALAPPDATA%\rust-uninstaller\backups\<session>\<seq>-<sha256 前 8 位>.reg`（命名算法见 §15.4）；**备份失败即中止该分支删除**（PRD FR-05 异常分支）。
+- **注册表备份**：删除键前用系统 `reg.exe export <key> <file> /y`（`CreateProcessW` 调起，参数固定模板、路径引号包裹）或自写 `.reg` 文本导出（UTF-16LE，遵循 `Windows Registry Editor Version 5.00` 头）。**不使用 `RegSaveKeyExW`**：它需 `SeBackupPrivilege` / `SeRestorePrivilege` 且产出 hive 片段（不可读、普通用户无法自助恢复），与 ADR-008 的「人工可读、可双击恢复」目标冲突。备份写入**数据根下的** `backups\<session>\<seq>-<sha256 前 8 位>.reg`（安装模式 = `%LOCALAPPDATA%\rust-uninstaller\backups\`，便携模式 = `<exe_dir>\data\backups\`，命名算法见 §15.4；**不得硬编码 `%LOCALAPPDATA%`**，否则便携模式会写到系统盘用户目录，违背零例外与「数据随程序目录」约束）；**备份失败即中止该分支删除**（PRD FR-05 异常分支）。
 - **隔离区（可选）**：`AppConfig.cleanup.quarantine_files=true` 时，删除前将文本/小文件（≤8MB）移动到 `quarantine\<session>\`（同卷 `MoveFileExW` 无需复制）；**跨卷情形**（便携模式数据根在 U 盘而目标在系统盘）`MoveFileExW` 会失败，此时回退为「复制 + 校验大小/哈希一致 + 删除源」三步并在日志记 Warn `quarantine.cross_volume_copy`；复制失败则不删除该文件（保守失败）。默认关闭，保留 7 天或最近 10 份会话（见 `docs/DATA-MODEL.md` §7）。
 - **审计**：每次操作产生 `UninstallLogEntry`（`seq`、时间、操作、目标、结果、错误码、解释），同时写入内存日志与 SQLite `uninstall_log_entries`。
 
@@ -836,7 +881,7 @@ Idle → ProcessCheck → RunningUninstaller → Scanning → Review → Deletin
 | 阶段 | 行为 | 失败/异常处理 |
 | --- | --- | --- |
 | `ProcessCheck` | 用 `RestartManager` 找出与目标 `install_location` / 卸载命令相关的占用进程（PRD FR-04 规则 3） | 展示进程名+PID，提供「终止并继续 / 跳过相关项 / 取消」 |
-| `RunningUninstaller` | 按 §6.2 顺序选择命令；`JobSupervisor::spawn`；UI 显示 `wizard-progress` + 倒计时 | 超时 → `NeedsDecision(Timeout)` 三选项；命令缺失 → 直接转 `Scanning` 并提示；非 0 退出 → 仍转 `Scanning` |
+| `RunningUninstaller` | 按 §6.2 顺序选择命令；`JobSupervisor::spawn`；UI 显示 `wizard-progress` + 倒计时 | 超时 → `NeedsDecision(Timeout)` 三选项（**D7：默认「暂停等待用户选择」**，不自动终止卸载器、破坏性按钮不默认聚焦，见 §5.4 序号 4）；命令缺失 → 直接转 `Scanning` 并提示；非 0 退出 → 仍转 `Scanning` |
 | `Scanning` | `ResidueEngine::collect`：追踪数据 + 启发式，合并去重 | 无残留也进入 `Review`（显示空结果与提示） |
 | `Review` | `CleanupPlanner::build_review_tree` + `default_selection`；支持 XML 导出 | 用户取消 → `Cancelled` |
 | `Deleting` | 按固定阶段序执行（见下），每项产生日志 | 权限拒绝 → 尝试延迟删除（`failed-access-denied`）；备份失败 → 中止注册表分支 |
@@ -853,7 +898,7 @@ Idle → ProcessCheck → RunningUninstaller → Scanning → Review → Deletin
 
 **设计结论（三层）**：
 
-1. **文件级登记**：对每个无法立即删除的**文件**调用 `MoveFileExW(path, NULL, MOVEFILE_DELAY_UNTIL_REBOOT)`（路径加 `\\?\` 前缀，按「深路径优先」顺序调用，保证子文件先于父目录处理）。
+1. **文件级登记（仅安装模式）**：对每个无法立即删除的**文件**调用 `MoveFileExW(path, NULL, MOVEFILE_DELAY_UNTIL_REBOOT)`（路径加 `\\?\` 前缀，按「深路径优先」顺序调用，保证子文件先于父目录处理）。该 API 会写 `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\PendingFileRenameOperations`，**便携模式禁用**（D6 零例外）：便携模式下所有文件与目录一律写入自有 `pending_deletes` 队列（`native_registered = 0`），不发生任何注册表写入。
 2. **目录不自依赖原生机制**：目录不单独登记为延迟删除，而是写入自有队列 `pending_deletes`（`kind=directory`, `state=queued`），由兜底执行器在重启后**自底向上删除空目录**（`RemoveDirectoryW`，失败即保留）。
 3. **兜底执行器 + 回执**：`\rust-uninstaller\PendingDeleteCleanup` 计划任务（`TASK_TRIGGER_BOOT`，`SYSTEM`）运行 `rust-uninstaller.exe /internal:pending-cleanup`：
    - 读取 SQLite 队列中 `state IN ('queued','retried')` 的条目（严格校验路径仍在保护白名单外、且带 `session_id` 归属）；
@@ -861,6 +906,7 @@ Idle → ProcessCheck → RunningUninstaller → Scanning → Review → Deletin
    - 每条写回 `state=done|failed`、`last_error`、`attempts+1`、`completed_at`（**回执**）；
    - 全部处理完毕后 GUI 下次启动读取队列：仍失败项在 `pending-delete-panel` 展示并提供「重试 / 打开所在目录 / 打开日志」；
    - 若计划任务创建失败（策略禁用/权限不足），降级为「仅在下次启动时尝试」（仍可用，但需等待用户登录后由取证的 GUI 提权进程执行）。
+   - **便携模式不注册该计划任务**（D6 零例外）：重启兜底降级为「下次登录后由本程序执行」，`pending-delete-panel` 明示「不承诺重启即完成」（PRD FR-12 规则 2、`docs/QA-PLAN.md` §6.14 TC-PORTABLE-006）；安装模式下受限失败时同样走该降级路径。
 
 **幂等性**：原生登记的文件在兜底执行器再次遇到时已不存在 → 记 `not-found` 视为成功（NFR-07）。
 
@@ -872,7 +918,7 @@ Idle → ProcessCheck → RunningUninstaller → Scanning → Review → Deletin
 2. Windows 版本差异（Q-02 结论）：
    - **Win8 / 8.1 / 10 / 11**：两个现代提供者可用，文件创建/写入/重命名/删除与注册表键创建/写入/删除/重命名事件可解析。
    - **Win7**：现代提供者字段覆盖不足，需退化为 `NT Kernel Logger`（`KERNEL_LOGGER_NAME`）独占会话 + `EVENT_TRACE_FLAG_FILE_IO`/`EVENT_TRACE_FLAG_REGISTRY`。该会话**全系统唯一**：若已被其他工具（如进程监视器）占用，`StartTraceW` 返回 `ERROR_ALREADY_EXISTS` → 无法追踪，明确提示「当前系统上追踪不可用（会话被占用）」，不静默降级为「看似成功」。覆盖率不足时 `TraceSession.degraded = true` 且 `degradations` 记录 `IncompleteFields(OsVersion)`，界面显示「追踪可能不完整」（AC-10-3、R-06）。
-3. 路径重构：文件事件含文件对象与（启用文件名关键字时）路径字段；无路径字段时记 `partial_path` 并使用「父进程工作目录 + 相对名」推测，无法确定者标记 `Resolved::Unresolved` 且**不进入清理默认勾选**（只展示）。
+3. 路径重构：文件事件含文件对象与（启用文件名关键字时）路径字段；无路径字段时记 `partial_path` 并使用「父进程工作目录 + 相对名」推测，无法确定者标记 `Resolved::Unresolved`（`resolved=false`）。此类条目**不进入默认勾选集合**，但按 D7 仍以 `CleanupItem{selected:false}`、`risk >= caution` 进入清理清单（`docs/DATA-MODEL.md` §4.2），人工勾选后按 §8.1 确认阶梯（等级 2/3）执行，未勾选则不删除。
 4. 进程树过滤：以 `StartTraceW` 前记录的安装器 PID+创建时间为根，事件按 `EventHeader.ProcessId` 归属并用 `Toolhelp32` 父链扩展（嵌套安装器、`msiexec` 子进程）；PID 复用通过创建时间校验排除。
 5. 会话与嵌套合并：所有子进程事件写入同一 `session_id`，`parent_id` 指向派生出该进程的 `Create` 事件记录（`role=child_installer`）；同一 `session_id` 支持追加（`appended_to` 链，见 `docs/DATA-MODEL.md` §2.6），不产生重复条目（AC-10-2）。
 6. 持久化：JSONL 追加写（`trace/<session_id>.jsonl`）+ 会话元数据入 SQLite `trace_sessions`/`trace_records`（批量事务，每 500 条或每 2s flush）。
@@ -966,7 +1012,7 @@ sequenceDiagram
     participant Scan as ScanService (worker)
     participant Src as "AppSourceProvider（platform）"
     participant Pol as PolicyGateway
-    participant DB as DbActor
+    participant DB as DbSink
     participant Icon as IconWorker
 
     Main->>CLI: parse(args)
@@ -1013,7 +1059,7 @@ sequenceDiagram
     participant Plan as CleanupPlanner
     participant Gate as PolicyGateway
     participant Ops as ProtectedOps
-    participant DB as DbActor
+    participant DB as DbSink
 
     UI->>Orch: start(app_ids)
     Orch->>Proc: who_locks(install_location + targets)
@@ -1130,7 +1176,7 @@ sequenceDiagram
   `eframe = { version = "0.38", default-features = false, features = ["glow", "accesskit", "default_fonts", "links", "system_fonts"] }`。
   理由：`wgpu` 在 Windows 走 DX12/Vulkan，**Win7 无可用后端**，会直接违反「Win7 支持」与 ADR-001 自身前提。
 - **Win7 / 旧驱动约束**：`glow` 走 OpenGL，需 **OpenGL ≥ 2.0**；在 GL 1.1（部分远程桌面会话、无厂商显卡驱动的虚拟机）环境下启动会失败。此时必须给出**明确错误界面**（说明「图形驱动不支持 OpenGL 2.0」+ 建议：安装/更新显卡驱动、改用本机会话、或在不含 GUI 的环境使用 CLI 参数）而不是静默崩溃或白屏；该限制与降级提示写入 `docs/RISKS.md` 新增条目（R-13，由 PM/工程师登记）。
-- **工具链**：`eframe 0.38.1` MSRV = 1.95，故 `rust-toolchain.toml` 固定 `channel = "1.95"`（`docs/ARCHITECTURE.md` §15.2）；`windows 0.101` 的 MSRV 为 1.85，二者取高者（1.95）。
+- **工具链（D2 已裁决）**：`eframe 0.38.1` 的 MSRV 为 1.95、`windows 0.101` 为 1.85（二者取高者 1.95）；用户裁决 **D2** 将本仓库 MSRV 修订为 **1.99**（本机实测 `rustc 1.99.0`），故 `rust-toolchain.toml` 固定 `channel = "1.99"`、`Cargo.toml` 写 `rust-version = "1.99"`（`docs/ARCHITECTURE.md` §15.2）。
 - **备选**：（a）Tauri（WebView2：Win7 与精简系统缺失 WebView2 运行库，且违背「无 WebView」边界）；（b）原生 Win32/WinUI via `windows` crate（开发效率与多语言/AccessKit 成本高）；（c）`iced`（保留模式，虚拟列表与即时搜索需更多样板）；（d）保留 `wgpu`（DX12/Vulkan 后端，Win7 不可用，否决）。
 - **后果**：UI 需自行实现虚拟滚动、表格、主题 token（`egui_extras` 辅助）；无障碍依赖 egui 的 AccessKit 集成，能力弱于原生 UIA 完备实现（记为已知限制，见 `docs/RISKS.md` R-07 相邻议题）；GL 1.1 环境需在启动早期做能力探测（`glGetString(GL_VERSION)` 解析）并给出可读错误。
 
@@ -1162,12 +1208,12 @@ sequenceDiagram
 - **备选**：`async`/`tokio`（Win32 阻塞调用仍需 `spawn_blocking`，且引入运行时复杂度与体积）；UI 线程内分帧执行（无法满足 UI 帧率与扫描截止时间）。
 - **后果**：需自建任务注册表与取消令牌；线程间只传拥有所有权的数据（`Send`），不共享可变状态。
 
-### ADR-006 提权边界：安装模式长期提权，便携模式按需单动作提权
+### ADR-006 提权边界：安装版长期提权与便携版零例外只读降级
 
-- **背景**：FR-13 要求安装模式 `requireAdministrator`、便携模式最小权限；同时用户拒绝 UAC 时功能不崩溃。
-- **决策**：安装模式清单静态 `requireAdministrator`；便携模式 `asInvoker`，管理员动作经 `ShellExecuteExW(runas)` 启动 `/internal:apply-op` 子进程后退出；不实现运行期降权。
-- **备选**：运行期降权（`CreateRestrictedToken` + `CreateProcessAsUserW` 稳定性差，见 §6.6）；全部操作要求管理员（违背 NFR-03 与便携模式定位）。
-- **后果**：需两条构建配置（不同 manifest）；`/internal:apply-op` 必须严格校验请求文件（路径白名单 + schema + 单次令牌），防止被滥用为提权代理（安全审查点）。
+- **背景**：FR-13 要求安装版 `requireAdministrator`、便携版最小权限；同时用户拒绝 UAC 时功能不崩溃。
+- **决策（D5 方案 A + D6 便携零例外）**：安装版清单静态 `requireAdministrator`（用户拒绝 UAC 时 Windows 不创建进程，不存在「提权失败后降级运行」的中间态）；便携版 `asInvoker`，需管理员权限的动作在便携模式下**禁用并提示改用标准安装版**，**不做单动作提权写入**；不实现运行期降权。原 `/internal:apply-op` 提权子进程写路径按 **D6 废除**（相关 CLI 参数不提供，见 `docs/CLI-REFERENCE.md` §3.1）。
+- **备选**：运行期降权（`CreateRestrictedToken` + `CreateProcessAsUserW` 稳定性差，见 §6.6）；全部操作要求管理员（违背 NFR-03 与便携模式定位）；便携版单动作提权子进程（**D6 明确排除**：便携零例外硬约束）。
+- **后果**：需两条构建配置（不同 manifest，cargo feature `manifest-installed` / `manifest-portable`）；不存在提权代理面（无请求文件、无 schema/令牌校验，安全审查口径改为「不得存在任何提权写路径」）；只读降级只发生在 asInvoker 形态（便携版、非管理员组成员、策略禁止提权），见 §6.6 与 PRD AC-13-2。
 
 ### ADR-007 Clean-room 与依赖合规策略
 
@@ -1205,14 +1251,14 @@ sequenceDiagram
 
 | 环节 | 方案 | 约束 |
 | --- | --- | --- |
-| 工具链 | `rust-toolchain.toml` 固定 `channel = "1.95"`（`eframe 0.38.1` 的 MSRV；`windows 0.101` 为 1.85，取高者），`components = ["rustfmt", "clippy", "rust-src"]`（见 §15.2）；target `i686-pc-windows-msvc`、`x86_64-pc-windows-msvc`；`aarch64` 列为 P3 | README §构建与运行前置条件 |
+| 工具链 | `rust-toolchain.toml` 固定 `channel = "1.99"`（**D2 裁决**：`eframe 0.38.1` 的 MSRV 1.95、`windows 0.101` 的 MSRV 1.85，取高者后按裁决上修至 1.99；本机实测 `rustc 1.99.0`，见 §15.2），`components = ["rustfmt", "clippy", "rust-src"]`；target `i686-pc-windows-msvc`、`x86_64-pc-windows-msvc`（本机当前仅装 `x86_64-*`，需补装 `i686-pc-windows-msvc`）；`aarch64` 列为 P3 | README §构建与运行前置条件 |
 | 链接 | MSVC 工具链 + Windows SDK；CRT 静态链接（`+crt-static`）以免目标机缺运行库（Win7 兼容） | Win7 需 `-C target-feature=+crt-static` 与 API 集兼容（避免仅 Win8+ 存在的导入） |
-| 资源 | `build.rs`：由 `VERSION` + 构建时间生成 `V0.1.0· build <yymmddhhmm>`（build 号由脚本生成并写入 `VERSION`/`CHANGELOG.md`，全局单一来源，PRD NFR-06/Q-08）；`embed-resource` 嵌入 `.rc`（图标、版本信息、`app.manifest`） | 本轮仅文档，不生成产物 |
+| 资源 | `build.rs`：读取 `VERSION` + 构建时间生成 `V0.1.0· build <yymmddhhmm>`（**D8/Q-08**：`VERSION` 为唯一来源，build 号通过 `BUILD_ID` 环境变量或构建时 UTC 时间**只注入** `APP_BUILD_ID`/`APP_VERSION`，**不回写** `VERSION`/`CHANGELOG.md`，全局单一来源，PRD NFR-06/Q-08）；`embed-resource` 嵌入 `.rc`（图标、版本信息、`app.manifest`） | 本轮仅文档，不生成产物 |
 | 两条构建配置 | cargo feature：`manifest-installed`（默认，`requireAdministrator`）与 `manifest-portable`（`asInvoker`）；见 §6.6 与 §15.4 | 便携包内需 `portable.flag` |
 | 产物 | `rust-uninstaller.exe`（单二进制，含 rusqlite bundled） | 无 DLL 依赖（除系统 DLL） |
 | 安装包 | Inno Setup（`installer/installer.iss`）：安装到 `Program Files`、开始菜单/桌面快捷方式、可选资源管理器右键「Install & Trace」Shell 扩展注册、可选追踪服务安装、生成 `RemoveService.cmd`、写入卸载信息键 | 卸载时清理自建计划任务与 `PendingDeleteCleanup` 任务 |
 | 便携包 | zip：`rust-uninstaller.exe` + `portable.flag` + `README.txt`；不注册任何系统项 | AC-12-1 验证前后注册表/服务差异为空 |
-| 代码签名 | GA 前 EV 代码签名（`signtool`），驱动为独立签名流水线与独立发布通道（P3） | R-10、Q-06 |
+| 代码签名 | **Q-06/D8 裁决**：M1~M5 使用未签名内部构建，构建产物以 `resources/app.manifest` 校验 + `sha256` 校验值归档（每个 CI job 产出 exe 与 sha256）替代签名校验；GA 前再启用 EV 代码签名（`signtool verify /pa /v` 作为该阶段阻断项），驱动为独立签名流水线与独立发布通道（P3） | R-10、Q-06 |
 | CI 检查 | 门禁命令、覆盖率口径与降级约定**以 §15.3 为唯一来源**（`cargo fmt --check`、`cargo clippy -D warnings`、`cargo test`、`cargo deny check`、`cargo audit`、按 crate 分别执行的 `cargo llvm-cov` 覆盖率、SBOM 生成 `cargo cyclonedx`）；本表不再重复命令原文，避免两处漂移 | NFR-08、`docs/QA-PLAN.md` §3.2 |
 | 版本发布 | 版本号点：`VERSION`、README 徽章与页脚、`CHANGELOG.md`、应用内页脚、日志头部 | NFR-06、ROADMAP M6 退出条件 |
 
@@ -1245,7 +1291,7 @@ sequenceDiagram
 | --- | --- | --- |
 | NFR-01 性能 | 两阶段扫描、虚拟滚动、后台池、节流 ≤10Hz、图标懒加载、目录遍历上限、LRU 图标缓存 | §9.1、§5.1、§5.2 |
 | NFR-02 兼容性 | 能力探测、平台抽象 trait、Win7 降级表、矩阵化验收 | §7.1、§6、§9.4、§9.5 |
-| NFR-03 权限 | 最小权限模型、按需单动作提权、只读降级、不实现降权 | §6.6、ADR-006 |
+| NFR-03 权限 | 最小权限模型、安装版静态 `requireAdministrator`、便携版 `asInvoker` 零例外（管理员动作禁用并提示改用安装版）、asInvoker 形态只读降级、不实现运行期降权 | §6.6、ADR-006 |
 | NFR-04 安全 | 安全策略网关、白名单、默认 safe、二次确认、`.reg` 备份、输入与 URL 校验、HTML 转义 | §8、ADR-008 |
 | NFR-05 可用性 | 快捷键表、焦点与键盘可达、语义化 id（见 UI 规范）、进度与取消 | §5.3、UI 规范 |
 | NFR-06 可维护性 | crate 分层、纯逻辑 core、i18n 100% 走键、版本单一来源、规则可单测 | §3、§4、§12 |
@@ -1282,7 +1328,7 @@ sequenceDiagram
 | A-02 | 大小估算目录遍历上限：深度 8、条目 50_000、单次预算 2s，超限标记 `size_is_estimated=true` 或「不可用」 | NFR-01、AC-01-4 |
 | A-03 | ETW 提供者 GUID 与关键字位在 M4 通过 `wevtutil gp` / `logman query providers` 现场核对后固化（本文不预设 GUID） | FR-10 常量表 |
 | A-04 | 便携版与安装版为**两条构建配置**（cargo feature `manifest-installed` / `manifest-portable`，嵌入不同 manifest；`profile` 与此无关），不是运行时切换 | FR-12、FR-13 |
-| A-05 | `rust-uninstaller.exe /internal:pending-cleanup`、`/internal:apply-op` 为内部参数，不列入 PRD FR-14 的公开 CLI | FR-14 边界 |
+| A-05 | `rust-uninstaller.exe /internal:pending-cleanup`（计划任务兜底入口，便携模式拒绝执行）为内部参数，不列入 PRD FR-14 的公开 CLI；原 `/internal:apply-op` 按 **D6 废除**，不提供该参数 | FR-14 边界、FR-12、D6 |
 
 
 ---
@@ -1304,7 +1350,7 @@ sequenceDiagram
 | `windows-core` | `0.101` | 默认 | platform | 手写 `IStartMenuPinnedList` COM 接口与 `#[implement]` |
 | `windows-future` | `0.101` | 默认 | platform | `RemovePackageAsync` 的 `IAsyncOperation` 等待 |
 | `winreg` | `0.56` | 默认 | platform | 注册表读写封装 |
-| `rusqlite` | `0.44` | `["bundled"]` | app（`DbActor`）/core（类型依赖） | 内置 SQLite，无系统依赖 |
+| `rusqlite` | `0.44` | `["bundled"]` | **仅 app**（`DbActor` 独占连接）；core 经 `DbSink` 抽象发请求，**不依赖 `rusqlite`**（B-10/E-12） | 内置 SQLite，无系统依赖 |
 | `serde` | `1` | `["derive"]` | 全部 | 配置/数据模型 |
 | `serde_json` | `1` | 默认 | 全部 | JSONL 追踪、配置、导出中间结构 |
 | `thiserror` | `2` | 默认 | core | 错误层级 |
@@ -1358,13 +1404,13 @@ windows = { version = "0.101", features = [
 
 ```toml
 [toolchain]
-channel = "1.95"
+channel = "1.99"
 components = ["rustfmt", "clippy", "rust-src"]
 targets = ["x86_64-pc-windows-msvc", "i686-pc-windows-msvc"]
 profile = "minimal"
 ```
 
-- **MSRV 依据**：`eframe 0.38.1` 要求 Rust 1.95；`windows 0.101` 要求 1.85；取高者 **1.95**。`Cargo.toml` 写 `rust-version = "1.95"`。
+- **MSRV 依据（D2 已裁决）**：`eframe 0.38.1` 要求 Rust 1.95、`windows 0.101` 要求 1.85，二者取高者为 1.95；用户裁决 **D2** 将本仓库 MSRV 上修至 **1.99**（本机实测 `rustc 1.99.0`，与 `cargo 1.99.0`），故 `channel = "1.99"` 且 `Cargo.toml` 写 `rust-version = "1.99"`。三处口径必须一致：本节、`.github/CONTRIBUTING.md` 前置条件、`docs/IMPLEMENTATION-SPEC.md` §6。
 - `rust-src` 用于 `cargo expand`/调试与内联源码阅读（非必需但有助于 Win32 绑定排障）。
 - 工具链固定后，CI 用 `rustup show`（或 `rust-toolchain.toml` 自动生效）保证一致性；不在 CI 中 `rustup update`。
 
@@ -1380,8 +1426,8 @@ resolver = "2"             # 与 edition 2021 匹配；若 M1 升级到 edition 
 [workspace.package]
 version = "0.1.0"          # 与根 VERSION 文件一致，构建脚本校验不一致即 fail
 edition = "2021"
-rust-version = "1.95"
-license = "LicenseRef-Proprietary"   # 许可证由权利人在引入源码前确定（README §许可）
+rust-version = "1.99"
+license = "Apache-2.0"             # D4 已裁决：立即以 Apache-2.0 发布，LICENSE 由工程师落盘（根目录 LICENSE 文件）
 authors = ["rust-uninstaller contributors"]
 
 [workspace.lints.rust]
@@ -1412,7 +1458,7 @@ rustflags = ["-C", "target-feature=+crt-static"]
 
   理由：环境变量方式在不同 CI runner 上易丢失；`config.toml` 随仓库走。副作用：`crt-static` 下 `cdylib`（若未来做 Shell 扩展 DLL）需额外配置，M1 不做 DLL，无影响。
 - **`version` 单一来源**：根 `VERSION` 文件为源，`build.rs` 在构建期读取并与 `[workspace.package].version` 比对，不一致时 `panic!` 终止构建（防版本漂移，NFR-06）。
-- **CI 门禁命令**（Windows runner；与 `docs/QA-PLAN.md` §3.2 GATE-01~GATE-08 逐条对齐：GATE-01/02/03/04/06/07/08 失败即阻断，**GATE-05 为趋势记录、不阻断**）：
+- **CI 门禁命令**（Windows runner；与 `docs/QA-PLAN.md` §3.2 GATE-01~GATE-08 逐条对齐：GATE-01/02/03/04/06/07/08 失败即阻断，**GATE-05 为趋势记录、不阻断**。GATE 编号仅指 §3.2 的可执行门禁；文档中曾出现的 `GATE-09` 悬空引用已在 T04 清除，质量目标 QG-01~QG-08 的对应门禁/章节以 `docs/QA-PLAN.md` §1.1 为准）：
 
 ```text
 cargo fmt --all -- --check
@@ -1427,6 +1473,8 @@ cargo llvm-cov -p uninstaller-core     --fail-under-lines 80   # GATE-04 阻断�
 cargo llvm-cov -p uninstaller-platform --fail-under-lines 60   # GATE-05 趋势：平台 ≥60%，只统计不阻断
 cargo llvm-cov -p uninstaller-app      --fail-under-lines 40   # GATE-05 趋势：应用 ≥40%，只统计不阻断
 ```
+
+  > **工具链缺失时的降级（D3 裁决，不得静默跳过）**：`cargo llvm-cov` / `cargo deny` / `cargo audit` / `cargo cyclonedx` 在构建机上缺失时，先「尝试安装（`cargo install <tool>`）；安装失败则按 `docs/QA-PLAN.md` §3.2 的书面降级路径」处理，当轮 PR 必须写明缺失工具、已执行的替代检查与降级结论，并回写 `docs/QA-PLAN.md` §3.2 与本节的工具可用性记录。**架构师实测（2026-12-30）**：`rustc/cargo 1.99.0`；已装目标含 `x86_64-pc-windows-msvc`/`x86_64-pc-windows-gnu`，**缺 `i686-pc-windows-msvc`**；`cargo llvm-cov`/`deny`/`audit`/`cyclonedx` **均未安装**；`crates.io` 可达；本机有 VS 18 MSVC 14.52 的 `link.exe` 但**缺 Windows SDK**（`kernel32.lib`、`rc.exe` 不存在），故 `x86_64-pc-windows-msvc` 链接会失败。工程师首次落地须先 `rustup target add i686-pc-windows-msvc` 并安装 Windows SDK；未补齐前 GATE-01/02/03 仅能跑 `uninstaller-core`（不依赖链接，见本节第 8 条），已记入 `docs/STATE.md` 已知坑。
 
   **覆盖率口径**（已由 `docs/QA-PLAN.md` §3.7 确认；其 §3.2 的 GATE-04/05 为执行口径来源）：
 
@@ -1462,7 +1510,7 @@ cargo build --release -p uninstaller-app --no-default-features --features manife
 **`build.rs` 契约（app）**
 
 1. 读仓库根 `VERSION`（如 `0.1.0`）→ 与 `CARGO_PKG_VERSION` 比对，不一致即 `panic!`。
-2. 生成 build 号：`yymmddhhmm`（两位年+月+日+时+分），来源优先 `BUILD_ID` 环境变量，缺失时按**构建时 UTC 时间**即时生成并 `cargo:rustc-env=APP_BUILD_ID=<yymmddhhmm>`；同时 `cargo:rustc-env=APP_VERSION=<VERSION>`。
+2. 生成 build 号：`yymmddhhmm`（两位年+月+日+时+分），来源优先 `BUILD_ID` 环境变量，缺失时按**构建时 UTC 时间**即时生成并 `cargo:rustc-env=APP_BUILD_ID=<yymmddhhmm>`；同时 `cargo:rustc-env=APP_VERSION=<VERSION>`。**只注入、不回写**：`build.rs` 不得修改 `VERSION`/`CHANGELOG.md`/`README` 等任何仓库文件（D8/Q-08，`VERSION` 为唯一来源）。
 3. 写 `resources/app.rc`（运行时生成，不入库）：图标 `assets/app.ico`、版本资源（ProductName/FileVersion/ProductVersion 由上述两个值拼 `V0.1.0· build 2612301639`）。
 4. 按 feature 二选一 `embed-resource` 嵌入 manifest：`manifest-installed` → `app.manifest`；`manifest-portable` → `app.portable.manifest`。
 5. `cargo:rerun-if-changed=VERSION`、`cargo:rerun-if-changed=resources/`、`cargo:rerun-if-env-changed=BUILD_ID`。
@@ -1552,7 +1600,7 @@ anchor    = "pc:" + upper(ProductCode)            若存在 ProductCode / Appx P
 | `crates/uninstaller-platform/src/win/consts.rs` | Win32 常量、CLSID/GUID、消息与错误码常量表（M4 固化 ETW 提供者 GUID 与关键字位） | §6.7 要求「不预设 GUID，M4 现场核对后固化」，原文件树缺该文件 |
 | `crates/uninstaller-app/src/ui/ids.rs` | 语义化 kebab-case id 常量表（唯一登记处，与 `docs/UI-UX-SPEC.md` §10 一一对应，兼作 AccessKit 标识） | `docs/UI-UX-SPEC.md` §10 声明「在 `ui` 层的常量表中定义」 |
 | `crates/uninstaller-core/src/services/mod.rs`（+ `scan.rs`/`residue.rs`/`orchestrator.rs`/`trace.rs`/`startup.rs`） | L2 服务类载体：`ScanService`、`ResidueEngine`、`UninstallOrchestrator`、`TraceService`、`StartupService` | §7.2 类图与 §9.1/§9.2/§9.4/§9.5 已定义契约但 §3/§4.2 无载体文件（原缺口 1） |
-| `crates/uninstaller-core/src/db/mod.rs` | `DbRequest` / `DbReply` 类型与 `DbSink` trait（core 侧发送抽象，仅类型依赖 `rusqlite`） | §7.2 中 `ConfigService`、`ScanService` 指向 `DbActor`，而 core 不可依赖 app（§2 依赖方向 `app → core → platform`），须有 core 侧抽象 |
+| `crates/uninstaller-core/src/db/mod.rs` | `DbRequest` / `DbReply` 类型与 `DbSink` trait（core 侧存储抽象；**core 不依赖 `rusqlite`**，请求类型不携带 rusqlite 类型，B-10/E-12） | §7.2 中 `ConfigService`、`ScanService` 只依赖 core 侧 `DbSink`，实现 `DbActor` 在 app；Cargo 依赖方向 `platform → core`、`app → core`、`app → platform`（core 不依赖 app/platform） |
 | `crates/uninstaller-app/src/state/db_actor.rs` | `DbActor`：独占 `rusqlite::Connection` 的数据库线程 | §5.1 线程拓扑、§9.6 SQLite 与 §15.1 的 `rusqlite` 归属（app）要求有载体文件（原缺口 2） |
 
 **三方核对结论（文件树 ↔ 模块清单 ↔ UI 语义 id）**
@@ -1560,7 +1608,7 @@ anchor    = "pc:" + upper(ProductCode)            若存在 ProductCode / Appx P
 | 核对项 | 结论 |
 | --- | --- |
 | §3 模块清单的 28 个模块（`driver` 为 P3 条件项，另计） | 均在 §4.2 文件树有对应目录/文件（`types`/`search`/`policy`/`plan`/`session`/`export`/`i18n`/`config`/`logging`/`errors`/`provider`/`services`/`db`/`registry`/`appx`/`icons`/`process`/`exec`/`service`/`shell`/`scheduler`/`etw`/`ops`/`capabilities`/`ui`/`cli`+`single_instance`+`tray`+`state`） |
-| §7.2 的五个 L2 服务与 `DbActor` | 载体文件已补齐：`core/src/services/{scan,residue,orchestrator,trace,startup}.rs`、`app/src/state/db_actor.rs`；core 侧经 `core/src/db/mod.rs` 的 `DbSink` trait 发 `DbRequest`，实现为 app 的 `DbActor`（Cargo 依赖方向保持 `app → core → platform`，core 不依赖 app，`crossbeam-channel` 仍只归 app，见 §15.1） |
+| §7.2 的五个 L2 服务与 `DbActor` | 载体文件已补齐：`core/src/services/{scan,residue,orchestrator,trace,startup}.rs`、`app/src/state/db_actor.rs`；core 侧经 `core/src/db/mod.rs` 的 `DbSink` trait 发 `DbRequest`，实现为 app 的 `DbActor`（Cargo 依赖方向 `platform → core`、`app → core`、`app → platform`，core 不依赖 app，`crossbeam-channel` 仍只归 app，见 §15.1） |
 | §4.2 中 core 的 `provider.rs` | 与 §3「`provider`（trait 定义）」一致（core 只定义 trait，platform 实现） |
 | UI 语义 id（`docs/UI-UX-SPEC.md` §10，共 33 个） | 均可在 §4.2 的 `ui/*` 与对话框文件中找到宿主（`app-shell`→`ui/shell.rs`；`group-switcher`→`ui/group_switcher.rs`；`wizard-review-tree`→`ui/dialogs/review_tree.rs`；`pending-delete-panel`→`ui/dialogs/pending_delete.rs`；`risk-badge`→`ui/widgets/risk_badge.rs`；`app-version-footer`→`ui/status_bar.rs` 等），并在 `ui/ids.rs` 集中登记 |
 | §6 表提到的实现文件 | `win/consts.rs`（已补入）、`ops/quarantine.rs`、`ops/pending_delete.rs`、`ops/audit.rs`、`etw/resolve.rs` 等均在树内 |

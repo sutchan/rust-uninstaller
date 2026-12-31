@@ -19,6 +19,7 @@
 | 2026-12-30 | v0.1.0 | 高见远 | 依 `docs/QA-PLAN.md` 审计修正：§6.3/§8 示例中的省略占位（`session_id`、`record_id`、`icon_cache_key`）补全为完整合法值并加注说明；§8.11 标题对齐示例模块（`format=csv` / `module=app_list`）；§3.3 的 `UserChoice` 键路径与 §6.1 迁移描述去省略写法；§9 补 FR-02（搜索与排序字段）与 FR-13（权限/只读字段）两行，并修正 §2.11 的架构依据为 `§4.2 src/export/*` |
 | 2026-12-30 | v0.1.0 | 高见远 | 新增「目录」（按 §1~§9 与二级章节生成锚点链接）；未改动任何章节编号、字段定义与示例取值 |
 | 2026-12-30 | v0.1.0 | 高见远 | 拟真示例修正（QA 审计 AU-03、AU-05）：§6.3 追踪 JSONL 围栏由 `json` 改为 `jsonl`（内容两行不变）；§4.2 XML 残留清单示例的三个占位 id 换为完整合法 UUID v4（`app-uuid` → `0f6f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b`、`c-uuid` → `7c9e2d41-5b6a-4f30-9d8e-1a2b3c4d5e6f`、`c-uuid2` → `9a8b7c6d-5e4f-4a3b-8c2d-1e0f2a3b4c5d`），元素/属性/汇总数值未改，并补注「示例 id 为完整 UUID v4、不使用占位写法」 |
+| 2026-12-30 | v0.1.0 | 高见远 | **T06 解阻同步（B-05、N-07、D7、D5/D6）**：§2.5 `CleanupItem.locked`/`selected` 注释补全口径（`locked` = 禁止级不可勾选；`selected` 默认式见 §3.4）；§2.6 `TraceRecord.resolved` 注释按 D7 改为「不作为默认勾选，但以 `CleanupItem{selected:false}` 进入清理清单」；§3.4 删除 `critical && locked` 的等级 3 矛盾，改为 `critical && !locked`；§4.2 的 `partial_path` 条目口径按 D7 改写（进清单、默认不勾选、可人工勾选）；§6.1 `apps_cache` / `startup_cache` 增列 `source_fingerprint TEXT NOT NULL`，写入约定改 `INSERT … ON CONFLICT(id) DO UPDATE`；§6.5 增补 `source_fingerprint` 数据字典行；§9 增补权限/便携两行依据 |
 
 ## 目录
 
@@ -277,8 +278,8 @@ pub struct CleanupItem {
     pub reason: String,              // i18n 键（如 "cleanup.reason.inside_install_path"）+ 参数在 reason_args
     pub reason_args: Vec<String>,
     pub risk: RiskLevel,             // safe / caution / critical
-    pub locked: bool,                // true = 命中白名单/黑名单（禁止默认勾选、需显式确认）
-    pub selected: bool,              // 复核树勾选状态；默认 = (risk==safe && !locked)
+    pub locked: bool,                // true = 命中保护表/用户排除列表（禁止级：不可勾选、不可执行，只能查看原因）
+    pub selected: bool,              // 复核树勾选状态；默认 = (risk==safe) && !locked && !matched_protected_publisher && !matched_user_exclusion（§3.4）
     pub owner_app_id: String,        // 归属应用（批量合并后用于分组显示）
     pub owner_app_name: String,
     pub trace_session_id: Option<String>, // 来源追踪会话（origin=traced 时必有）
@@ -381,7 +382,7 @@ pub struct TraceRecord {
     pub process_name: Option<String>,
     pub parent_id: Option<String>,     // 嵌套合并：指向派生该进程的 Create 记录 record_id
     pub role: TraceRole,               // RootInstaller / ChildInstaller / ServiceHost / Other
-    pub resolved: bool,                // false = partial path（不进入默认勾选集合）
+    pub resolved: bool,                // false = partial path（不作为默认勾选；按 D7 仍以 CleanupItem{selected:false} 进入清理清单，可人工勾选，见 §4.2）
     pub resolved_partial: bool,
 }
 
@@ -815,7 +816,7 @@ selected = (risk == safe) && !locked && !matched_protected_publisher && !matched
 
 - 复核窗口打开时 `selected` 按上式初始化；用户改动仅作用于当前会话，不写回配置。
 - `locked == true` 的项在 UI 中不可勾选（置灰 + `risk-badge` 说明原因），并在批量模式下同样不可勾选。
-- `caution`/`critical` 用户勾选 → 触发二次确认；`critical && locked` 需在确认框**输入应用名**确认（`AppConfig.cleanup.confirm_critical_typing`）。
+- `caution` 用户勾选 → 确认框二次确认；**`critical && !locked`** → 需在确认框**输入应用名**确认（`AppConfig.cleanup.confirm_critical_typing`）。`locked == true` 的项不可勾选（见上条），因此不存在「`critical && locked` 走输入应用名确认」的路径（旧表述已删除，与 `docs/ARCHITECTURE.md` §8.1 确认阶梯一致，B-05 已闭环）。
 - **内置保护表不可被用户解除**；用户只能在 `AppConfig.exclusions` 追加自己的排除项。保护表内容见 `docs/ARCHITECTURE.md` §8.2。
 - 受保护发布者（`Microsoft Corporation` 等）且分组为 `System` 的条目：其残留项 `matched_protected_publisher = true`。
 
@@ -905,7 +906,7 @@ selected = (risk == safe) && !locked && !matched_protected_publisher && !matched
 - 示例中的 `application/@id` 与 `item/@id` 为**完整 UUID v4**（`AppId` / `CleanupId`，RFC 4122 小写 `8-4-4-4-12`，规则见 §2.1、§3.1），不使用 `app-uuid` 之类占位写法；`application/@id` 与 `InstalledApp.id` 一致，`item/@id` 与 `CleanupItem.id` 一致。
 - 导出条目集合与 `wizard-review-tree` 一致（含 `selected` 状态，导出时刻快照）。
 - 不导出 `uninstall_command` / `quiet_uninstall_command`（结构中不存在该字段）。
-- `resolved = false` 的追踪项（partial path）**不进入**清理清单，故不出现在 `item` 中，也不计入 `totals.items`；其数量在追踪面板单列展示（`TraceSession.degraded` 相关提示）。
+- `resolved = false` 的追踪项（partial path）按 **D7** 处理：**进入清理清单**（`origin = traced`、`selected = false`、`locked = false`、`risk >= caution`），因此出现在 `item` 中并计入 `totals.items`（不计入 `totals.selected`）；界面在 `wizard-review-tree` 中标注「路径不完整」并默认不勾选，用户显式勾选后按确认阶梯（等级 2/3）执行；未勾选则不删除（`docs/ARCHITECTURE.md` §9.4、`docs/UI-UX-SPEC.md` §5.2）。其数量同时在追踪面板单列展示（`TraceSession.degraded` 相关提示）。
 
 ### 4.3 CSV（可选，`ExportFormat::Csv`，与 HTML 同数据源）
 
@@ -985,7 +986,9 @@ exports\                  # 默认导出目录（用户可在 export-dialog 改�
 -- PRAGMA journal_mode = WAL;        -- 随后读取实际返回值；非 wal（FAT32/exFAT/SMB）则回退 DELETE 并记 Info（见 ARCHITECTURE §9.6）
 -- PRAGMA synchronous = NORMAL;  PRAGMA foreign_keys = ON;
 -- PRAGMA busy_timeout = 5000;       -- GUI 与 SYSTEM 重启兜底任务可能并发打开同一库：等待而非立即 SQLITE_BUSY
--- 写入一律置于事务内，状态更新用 INSERT OR REPLACE 保证幂等重入
+-- 写入一律置于事务内；缓存表按主键 UPSERT：INSERT INTO apps_cache(...) VALUES(...) ON CONFLICT(id) DO UPDATE SET ...
+--   （避免 DELETE+INSERT 的读空窗；payload_json / source_fingerprint / scanned_at 一并更新）
+-- 其他状态表用 INSERT OR REPLACE 保证幂等重入
 
 CREATE TABLE IF NOT EXISTS apps_cache (
   id                TEXT PRIMARY KEY,        -- InstalledApp.id（由 DedupKey 派生，稳定）
@@ -1005,11 +1008,13 @@ CREATE TABLE IF NOT EXISTS apps_cache (
   limited_access    INTEGER NOT NULL DEFAULT 0,
   icon_cache_key    TEXT,
   scanned_at        INTEGER NOT NULL,
+  source_fingerprint TEXT NOT NULL,          -- 来源指纹：扫描结果可复用性判据（组成见 §6.5）；变化即全量重扫（§7）
   payload_json      TEXT NOT NULL            -- 序列化后的完整 InstalledApp（其余字段的唯一来源）
 );
 CREATE INDEX IF NOT EXISTS idx_apps_group        ON apps_cache(grp, display_name_norm);
 CREATE INDEX IF NOT EXISTS idx_apps_traced       ON apps_cache(traced) WHERE traced = 1;
 CREATE INDEX IF NOT EXISTS idx_apps_scanned      ON apps_cache(scanned_at);
+CREATE INDEX IF NOT EXISTS idx_apps_source_fp    ON apps_cache(source_fingerprint);
 
 CREATE TABLE IF NOT EXISTS startup_cache (
   id             TEXT PRIMARY KEY,
@@ -1025,6 +1030,7 @@ CREATE TABLE IF NOT EXISTS startup_cache (
   limited_access INTEGER NOT NULL DEFAULT 0,
   icon_cache_key TEXT,
   scanned_at     INTEGER NOT NULL,
+  source_fingerprint TEXT NOT NULL,          -- 来源指纹（与 apps_cache 同一算法，输入含启动项三来源）
   payload_json   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_startup_src   ON startup_cache(src, source_key);
@@ -1185,6 +1191,8 @@ CREATE TABLE IF NOT EXISTS settings (
 | --- | --- | --- |
 | `apps_cache.id` | `InstalledApp.id` | 主键，稳定 ID |
 | `apps_cache.payload_json` | `InstalledApp`（完整序列化） | 其余列仅为索引/查询副本，冲突时以 `payload_json` 为准 |
+| `apps_cache.source_fingerprint` | 无直接 Rust 字段（`ScanService` 计算后写入） | **来源指纹**：`sha256` 取前 16 位十六进制；输入 = OS build 号 + 三注册表视图（64/32 位 + HKCU）键集合 + MSI 产品数 + Store 包数；与 `scanned_at` 共同决定缓存失效（§7） |
+| `startup_cache.source_fingerprint` | 无直接 Rust 字段（`StartupService` 计算后写入） | 同一算法，输入 = OS build 号 + Run 键值集合 + 启动文件夹条目集合 + 任务计划条目数 |
 | `startup_cache.enabled_mech` | `StartupEntry.enabled_mechanism` | 与 Win8+ 任务管理器一致 |
 | `trace_records.seq` | `TraceRecord.seq` | 与 `(session_id, seq)` 主键一致 |
 | `uninstall_log_entries.seq` | `UninstallLogEntry.seq` | 同一会话严格递增 |
@@ -1599,5 +1607,7 @@ apps,Example Studio 2026,1.2.3,Example Corp,268435456,false,1796083200,registry_
 | §2.11 `ExportPayload` | §4.2 `src/export/*`（格式与转义见本文 §4）、§12 | `export-dialog`、`log-viewer` | FR-08 |
 | §2.2 搜索与排序字段（`display_name_norm`、`publisher_norm`、`install_location`、`source_keys`） | §9.1（归一化与去重） | `search-box`、`filter-bar`、`sort-header`（UI 规范 §11） | FR-02（AC-02-1~AC-02-4） |
 | §2.1 `AppSource.limited_access`、§2.2 `InstalledApp.limited_access`、§2.4 `StartupEntry.limited_access` + `enabled_mechanism`、§2.7 `UninstallSession.elevated`、§2.11 `MachineInfo.is_elevated` | §6.6（提权与权限）、§8.3 | `permission-banner`、`startup-elevation-flow`（UI 规范 §4.10）、只读降级态（UI 规范 §5.1） | FR-13（AC-13-1、AC-13-2、AC-13-3） |
+| §2.5 `CleanupItem.locked`、§3.4 默认勾选式、§4.2 `partial_path` 条目 | §8.1（风险表与确认阶梯，唯一权威在本文 §3.3/§3.4）、§9.4 | `wizard-review-tree`、`risk-badge`、确认对话框（UI 规范 §5.2） | FR-05 规则 3、AC-05-2（D7：`selected = safe && !locked`） |
+| §6.1 `apps_cache` / `startup_cache` 的 `source_fingerprint` 与 UPSERT 写入 | §9.6（SQLite 写入与缓存）、§7.1 约束 4（`DbSink`，core 不依赖 `rusqlite`） | —（内部存储，不经界面暴露） | NFR-01（冷启动 ≤2s）、NFR-07 |
 
 

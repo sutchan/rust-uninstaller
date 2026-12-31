@@ -1,0 +1,110 @@
+# rust-uninstaller 工作区根配置（M1 起）
+# 依据：docs/ARCHITECTURE.md §15.3、docs/IMPLEMENTATION-SPEC.md §6.2/§7.1。
+# 版本号唯一来源是根 VERSION 文件：crates/uninstaller-app/build.rs 在构建期比对
+# VERSION 与 CARGO_PKG_VERSION，不一致即终止构建（D8/Q-08）。
+[workspace]
+members = [
+  "crates/uninstaller-core",
+  "crates/uninstaller-platform",
+  "crates/uninstaller-app",
+]
+# P3 条件性成员（minifilter 驱动）：默认不参与构建，T 触发时另行接入
+exclude = ["crates/uninstaller-driver"]
+# edition 2021 对应 resolver 2（docs/ARCHITECTURE.md §15.3 工作区模板）
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.99"
+license = "Apache-2.0"
+authors = ["rust-uninstaller contributors"]
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+
+# 依赖版本按 docs/ARCHITECTURE.md §15.1 锁定；各 crate 只声明自己实际使用的项，
+# 其余在对应任务（T09~T14）接入时直接引用本表，避免版本漂移。
+[workspace.dependencies]
+# 界面（app）
+eframe = { version = "0.38.1", default-features = false, features = [
+  "glow",
+  "accesskit",
+  "default_fonts",
+  "links",
+  "system_fonts",
+] }
+egui = "0.38.1"
+egui_extras = "0.38.1"
+egui_kittest = { version = "0.38.1", features = ["accesskit"] }
+tray-icon = "0.29.0"
+muda = "0.22.3"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+crossbeam-channel = "0.5.17"
+parking_lot = "0.12.5"
+tracing-subscriber = "0.3"
+tracing-appender = "0.2"
+embed-resource = "3.0.12"
+
+# 平台层（platform）
+windows = { version = "0.101.0", features = [
+  # 注册表与文件系统
+  "Win32_System_Registry",
+  "Win32_Storage_FileSystem",
+  # 进程、线程、句柄、Job、Restart Manager
+  "Win32_System_Threading",
+  "Win32_System_ProcessStatus",
+  "Win32_System_JobObjects",
+  "Win32_System_RestartManager",
+  "Win32_System_Diagnostics_ToolHelp",
+  # 服务与安装器
+  "Win32_System_Services",
+  "Win32_System_ApplicationInstallationAndServicing",
+  "Win32_Devices_DeviceAndDriverInstallation",
+  # Shell / 窗口 / GDI / 控件
+  "Win32_UI_Shell",
+  "Win32_UI_Controls",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_Graphics_Gdi",
+  # COM / 变体 / Ole / 安全
+  "Win32_System_Com",
+  "Win32_System_Variant",
+  "Win32_System_Ole",
+  "Win32_Security",
+  # 任务计划
+  "Win32_System_TaskScheduler",
+  # ETW 与 Tdh（Tdh* 与 StartTraceW 同在本 feature）
+  "Win32_System_Diagnostics_Etw",
+  # WinRT 激活与 MTA
+  "Win32_System_WinRT",
+  # WinRT 命名空间（PackageManager / Package / IIterable）
+  "Management_Deployment",
+  "ApplicationModel",
+  "Foundation_Collections",
+] }
+windows-core = "0.101.0"
+windows-future = "0.101.0"
+winreg = "0.56.0"
+image = { version = "0.25.10", features = ["png", "ico"] }
+
+# 全部 crate
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0"
+tracing = "0.1.45"
+sha2 = "0.10"
+thiserror = "2.0.28"
+regex = "1.13.2"
+time = "0.3.55"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+# 不设置 panic = "abort"：docs/ARCHITECTURE.md §15.3 要求保留 panic 隔离（catch_unwind）

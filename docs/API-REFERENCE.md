@@ -17,6 +17,7 @@
 | --- | --- | --- | --- |
 | 2026-12-30 | v0.1.0 | 高见远 | 初版：按 ARCHITECTURE §4.1/§7/§9/§15.6 与 DATA-MODEL §2 汇总分层公开面、数据契约索引、trait 与服务接口、事件与状态机、错误码、稳定性政策与模块映射；方法签名一律取自已落盘章节，未新增未定义签名 |
 | 2026-12-30 | v0.1.0 | 高见远 | 对齐 `ARCHITECTURE.md` 服务载体文件补齐：§8 新增 `services`（`src/services/*.rs`）与 `db`（`src/db/mod.rs`，含 `DbSink`）两行、`DbActor` 行改为 `src/state/db_actor.rs`，原「文件树缺口」段改为对齐状态说明；§4 引言补文件映射指向；文档状态口径统一为「已交付（设计期参考）」 |
+| 2026-12-30 | v0.1.0 | 高见远 | **T06 解阻同步（N-01/N-02/N-05/N-07、E-11/E-12、D5/D6/D7/D2）**：§3.1 错误约定改 `Result<T, CoreError>`（删除 `PlatformError`），签名与 `ARCHITECTURE.md` §7.1 逐字一致（`&self`、`StoreScanOutcome`、`DeleteOptions`、`SafePath`/`SafeRegKey`）；删除 `ElevationProvider::run_elevated_op` 行（D6 废除 `/internal:apply-op`）；§4 增补 `DbSink` 行并标明 core 不依赖 `rusqlite`（B-10/E-12）；§2 `TraceRecord` 行按 D7 改为 `CleanupItem{selected:false}` 进清单；§5 超时三选项补 D7「默认暂停等待用户选择」；§6.1 增补「无 `PlatformError`」说明；§8 依赖方向更正为 `platform → core`、`app → core`、`app → platform`，MSRV 改 1.99 |
 
 ## 目录
 
@@ -69,7 +70,7 @@
 
 ### 1.3 与文档的关系
 
-本文是**索引与约束摘要**：字段级定义在 `docs/DATA-MODEL.md`，行为与调用顺序在 `docs/ARCHITECTURE.md`。**M1 落地后 rustdoc 为权威**，本文与 rustdoc 的同步规则见 §7。下表中所有签名均摘自 §7.1/§7.2/§9 原文，**未新增未定义的签名**；形如 `Result<T, E>` 的返回在 §7.1 统一约定为 `PlatformError`（错误层级见 §6）。
+本文是**索引与约束摘要**：字段级定义在 `docs/DATA-MODEL.md`，行为与调用顺序在 `docs/ARCHITECTURE.md`。**M1 落地后 rustdoc 为权威**，本文与 rustdoc 的同步规则见 §7。下表中所有签名均摘自 §7.1/§7.2/§9 原文，**未新增未定义的签名**；形如 `Result<T, E>` 的返回在 §7.1 统一约定为 `Result<T, CoreError>`（**N-01 裁定：不再有 `PlatformError`**；错误层级见 §6.1，稳定错误码见 `ARCHITECTURE.md` §15.6）。
 
 ---
 
@@ -83,7 +84,7 @@
 | `DedupKey` | 去重键与 `AppId` 输入 | 名称 + 发布者 + 锚点；**来源键不参与去重**，仅作为 `source_keys[]` 保留 | §2.3、§3.1 |
 | `StartupEntry` | 启动项 | `enabled` 的语义由 `enabled_mechanism` 决定（`StartupApproved` / `ScheduledTaskFlag` / `ToolManaged` / `AlwaysEnabled`）；`managed_by_tool` 标记 Win7 托管；`limited_access` 表示无权限读写 | §2.4、§3.1（`EnableMechanism`） |
 | `CleanupItem` | 残留/清理项 | `selected` 默认 = `risk == safe && !locked`；`locked` 命中白名单/黑名单则不可默认勾选；`origin == traced` 时 `trace_session_id` 必有；`duplicate_of` 保留合并溯源 | §2.5、§3.3、§3.4 |
-| `TraceSession` / `TraceRecord` | 安装追踪会话与单条记录 | `resolved` / `partial_path` 表达路径还原程度；`Unresolved` 与 `partial_path` 条目**不进入默认勾选**；`degraded` + `degradations` 表达降级 | §2.6、§3.4 |
+| `TraceSession` / `TraceRecord` | 安装追踪会话与单条记录 | `resolved` / `partial_path` 表达路径还原程度；`Unresolved` 与 `partial_path` 条目**不进入默认勾选**，但按 D7 仍以 `CleanupItem{selected:false}`、`risk >= caution` 进入清理清单，可人工勾选（`DATA-MODEL.md` §4.2）；`degraded` + `degradations` 表达降级 | §2.6、§3.4、§4.2 |
 | `UninstallSession` / `UninstallLogEntry` | 卸载/清理会话与日志 | `UninstallState` 合法迁移固定（见 §5.2）；日志 `seq` 会话内严格递增；`state` 与日志 `result` 分属两套枚举 | §2.7、§5.1 |
 | `PendingDeleteEntry` | 重启后延迟删除队列 | `PendingState ∈ {queued, retried, done, failed, expired}`；带 `session_id` 归属；`done`/`failed` 为回执；重解析点记录的语义为「仅删链接」 | §2.8、§7 |
 | `AppConfig` | 配置（`config.json`） | **不落任何绝对路径**；`language` 枚举非法回退 `zh-CN`；字段级默认值与损坏恢复见 §6.2 | §2.9、§6.2 |
@@ -98,20 +99,21 @@
 
 ### 3.1 `PlatformProvider` 体系（定义在 `uninstaller-core::provider`）
 
-所有方法返回 `Result<T, PlatformError>`（错误码统一映射，见 `ARCHITECTURE.md` §9.7）；`uninstaller-core` 只定义 trait，`uninstaller-platform` 提供 `WindowsProvider`，单测用 `FakePlatformProvider`（`docs/QA-PLAN.md` §2.1 L1）。
+所有方法返回 `Result<T, CoreError>`（**N-01 裁定：不单独定义 `PlatformError`**；错误码统一映射见 `ARCHITECTURE.md` §9.7 与 §15.6）；可降级的数据源/查询方法返回结果结构体（如 `StoreScanOutcome`）或 `Vec<…>`，把降级信息放在结果字段与 `ScanEvent::SourceDegraded` 上；`uninstaller-core` 只定义 trait，`uninstaller-platform` 提供 `WindowsProvider`，单测用 `FakePlatformProvider`（`docs/QA-PLAN.md` §2.1 L1）。
 
 | trait | 职责 | 关键方法（原文摘要，`ARCHITECTURE.md` §7.1） | 实现约束 | 详见 |
 | --- | --- | --- | --- | --- |
-| `PlatformProvider` | 顶层入口：能力、时钟、系统路径 | `capabilities() -> PlatformCapabilities`、`clock()`、`paths() -> SystemPaths` | 能力判定必须以探测为准，不得用版本号字符串比较（ADR-010） | §7.1、§15.5 |
-| `AppSourceProvider` | 应用数据源枚举 | `scan_registry_views() -> Vec<RawAppRecord>`、`scan_msi_products() -> Vec<RawAppRecord>`、`scan_store_packages() -> Result<Vec<RawAppRecord>, Degrade>` | Store 不可用时返回 `Degrade` 而非空列表；三视图覆盖 64/32 位与 HKCU（§6.1） | §7.1、§6.1 |
-| `IconProvider` | 图标提取与缓存目录 | `extract_icon(spec: IconSpec) -> Option<IconData>`、`cache_dir() -> PathBuf` | 图标按可视区懒加载；内存 LRU 上限 64MB（NFR-01、R-07） | §7.1、§9.1 |
-| `ProcessProvider` | 进程枚举、占用检测、终止 | `list_processes() -> Vec<ProcessInfo>`、`who_locks(paths: &[PathBuf]) -> Vec<LockInfo>`、`image_path(pid) -> Option<PathBuf>`、`terminate(pid) -> Result<()>` | 占用检测优先 Restart Manager，失败回退 `CreateFileW(share=0)` 探测（§15.5） | §7.1、§6.2 |
-| `CommandRunner` | 卸载器与外部动作执行 | `run_supervised(cmd: ParsedCommand, timeout: Duration, cancel: &CancelToken) -> RunOutcome`、`shell_exec(url_or_path, verb) -> Result<()>` | 必须经 Job Object 隔离（`CREATE_SUSPENDED` → Assign → Resume）；**不以退出码单独判定成功** | §7.1、§5.4 |
-| `ProtectedOps` | 受保护写操作执行端 | `delete_files(&[PathBuf], opts) -> Vec<OpOutcome>`、`delete_registry_tree/ value`、`export_reg_backup`、`service_stop/delete`、`unpin`、`assoc_delete`、`task_enable/delete/create`、`schedule_pending_delete` | 入参必须为 `SafePath` / `SafeRegKey` 新类型（构造即完成规范化与策略校验），**不暴露拼接路径的入口**（§8） | §7.1、§7.2、§8 |
-| `ServiceProvider` / `ComProvider` / `ShellProvider` / `SchedulerProvider` | 服务、COM、Shell、任务计划的枚举与查询 | 各域枚举与查询（`ARCHITECTURE.md` §7.1 原文：写操作一律走 `ProtectedOps`） | 查询不得产生系统写入；写入一律经 `ProtectedOps` | §7.1、§6.3、§6.5 |
-| `TraceProvider` | ETW 追踪会话 | `start_session(scope: TraceScope) -> TraceSession`、`poll() -> Vec<TraceRecord>`、`stop()`、`degradations() -> Vec<DegradeReason>` | 会话冲突（`ERROR_ALREADY_EXISTS`）不得静默降级；降级必须可查询（`degradations()`） | §7.1、§9.4 |
-| `ElevationProvider` | 提权状态、自提权、单动作提权子进程 | `elevation_state() -> ElevationState`、`relaunch_elevated(args) -> Result<()>`、`run_elevated_op(req) -> OpOutcome` | 不实现运行期降权；便携模式单动作走 `/internal:apply-op` 子进程（ADR-006） | §7.1、§6.6 |
-| `Clock` | 可注入时钟（便于单测） | `now_utc() -> Timestamp` | core 规则单测不得读系统时钟 | §7.1、§2 约束 |
+| `PlatformProvider` | 顶层入口：能力、时钟、系统路径 | `capabilities(&self) -> PlatformCapabilities`、`clock(&self) -> &dyn Clock`、`paths(&self) -> SystemPaths` | 能力判定必须以探测为准，不得用版本号字符串比较（ADR-010） | §7.1、§15.5 |
+| `AppSourceProvider` | 应用数据源枚举 | `scan_registry_views(&self) -> Vec<RawAppRecord>`、`scan_msi_products(&self) -> Vec<RawAppRecord>`、`scan_store_packages(&self) -> StoreScanOutcome` | Store 不可用时不返回空列表的假成功：`StoreScanOutcome` 内含降级原因并映射到 `scan.store_unsupported` / `scan.source_degraded`（N-01）；三视图覆盖 64/32 位与 HKCU（§6.1） | §7.1、§6.1 |
+| `IconProvider` | 图标提取与缓存目录 | `extract_icon(&self, spec: &IconSpec) -> Option<IconData>`、`cache_dir(&self) -> PathBuf` | 图标按可视区懒加载；内存 LRU 上限 64MB（NFR-01、R-07） | §7.1、§9.1 |
+| `ProcessProvider` | 进程枚举、占用检测、终止 | `list_processes(&self) -> Vec<ProcessInfo>`、`who_locks(&self, paths: &[PathBuf]) -> Vec<LockInfo>`、`image_path(&self, pid: u32) -> Option<PathBuf>`、`terminate(&self, pid: u32) -> Result<(), CoreError>` | 占用检测优先 Restart Manager，失败回退 `CreateFileW(share=0)` 探测（§15.5） | §7.1、§6.2 |
+| `CommandRunner` | 卸载器与外部动作执行 | `run_supervised(&self, cmd: &ParsedCommand, timeout: Duration, cancel: &CancelToken) -> RunOutcome`、`shell_exec(&self, target: &str, verb: ShellVerb) -> Result<(), CoreError>` | 必须经 Job Object 隔离（`CREATE_SUSPENDED` → Assign → Resume）；**不以退出码单独判定成功**；超时默认「暂停等待用户选择」（D7） | §7.1、§5.4 |
+| `ProtectedOps` | 受保护写操作执行端 | `delete_files(&self, paths: &[SafePath], opts: &DeleteOptions) -> Vec<OpOutcome>`、`delete_registry_key(&self, key: &SafeRegKey) -> OpOutcome`、`delete_registry_value(&self, key: &SafeRegKey, name: &str) -> OpOutcome`、`export_reg_backup(&self, key: &SafeRegKey, dir: &Path) -> Result<PathBuf, CoreError>`、`service_stop(&self, name: &str) -> OpOutcome`、`service_delete(&self, name: &str) -> OpOutcome`、`unpin(&self, lnk: &SafePath) -> OpOutcome`、`assoc_delete(&self, prog_id: &str) -> OpOutcome`、`task_enable(&self, path: &str, enabled: bool) -> OpOutcome`、`task_delete(&self, path: &str) -> OpOutcome`、`task_create(&self, spec: &TaskSpec) -> OpOutcome`、`schedule_pending_delete(&self, entries: &[PendingDeleteEntry]) -> Vec<PendingDeleteEntry>` | 入参必须为 `SafePath` / `SafeRegKey` 新类型（**纯词法**构造，构造即完成规范化与词法白名单判定、不做 I/O，E-11）；I/O 复核（`GetFinalPathNameByHandleW`、重解析点逐级）由 platform 执行端每次写前执行（§8.3）；**不暴露拼接路径的入口**（§8） | §7.1、§7.2、§8 |
+| `ServiceProvider` / `ComProvider` / `ShellProvider` / `SchedulerProvider` | 服务、COM、Shell、任务计划的枚举与查询 | `ServiceProvider`: `enum_services(&self) -> Vec<ServiceRecord>`、`query_service(&self, name: &str) -> Option<ServiceRecord>`；`ComProvider`: `enum_com(&self, filter: &ComFilter) -> Vec<ComRecord>`；`ShellProvider`: `resolve_shortcut(&self, lnk: &SafePath) -> Option<ShortcutRecord>`、`enum_associations(&self, prog_id: &str) -> Vec<AssocRecord>`；`SchedulerProvider`: `enum_tasks(&self) -> Vec<TaskRecord>`、`query_task(&self, path: &str) -> Option<TaskRecord>` | 查询不得产生系统写入；**写入一律经 `ProtectedOps`**（§7.1 约束 1） | §7.1、§6.3、§6.5 |
+| `TraceProvider` | ETW 追踪会话 | `start_session(&self, scope: &TraceScope) -> Result<TraceSession, CoreError>`、`poll(&self) -> Vec<TraceRecord>`、`stop(&self)`、`degradations(&self) -> Vec<DegradeReason>` | 会话冲突不得静默降级：Win8+ 现代提供者会话换名重试 2 次后降级「无追踪」；Win7 `NT Kernel Logger` 独占会话**不重试**，直接提示「当前系统上追踪不可用（会话被占用）」并记 `E_ALREADY_EXISTS`（N-05）；降级必须可查询（`degradations()`） | §7.1、§6.7、§9.4 |
+| `ElevationProvider` | 提权状态与自提权（**不含单动作提权子进程**） | `elevation_state(&self) -> ElevationState`、`relaunch_elevated(&self, args: &[String]) -> Result<(), CoreError>` | **无 `run_elevated_op`**（D6 废除 `/internal:apply-op`）：安装版拒绝 UAC 时进程不会启动，asInvoker 形态只做只读降级，`relaunch_elevated` 仅服务「以管理员身份重新启动」按钮；不实现运行期降权（D5 方案 A、ADR-006） | §7.1、§6.6 |
+| `DbSink`（core 侧存储抽象，非 platform trait） | core 向存储层发请求的唯一抽象 | `enqueue(&self, req: DbRequest) -> Result<(), CoreError>`、`flush(&self) -> Result<(), CoreError>` | 定义在 `uninstaller-core::db`，实现是 app 的 `DbActor`（`DbSink <|.. DbActor`）；**core 不依赖 `rusqlite`**（B-10/E-12），`DbRequest`/`DbReply` 不携带 rusqlite 类型 | §7.1 约束 4、§7.2、§4 |
+| `Clock` | 可注入时钟（便于单测） | `now_utc(&self) -> Timestamp` | core 规则单测不得读系统时钟 | §7.1、§2 约束 |
 
 ### 3.2 扩展点 trait（P3 条件能力）
 
@@ -132,7 +134,7 @@
 
 ## 4. 服务与编排接口
 
-> 服务均在 `uninstaller-core`（纯逻辑，§2 分层 L2），除 `DbActor`（`uninstaller-app`，独占 `rusqlite::Connection`，§5.1）与平台实现（§3）。**线程约束**来自 §5.1 与 §5.3~§5.5；**写操作一律回传 `ProtectedOps`**，服务自身不直接写文件系统。各服务的载体文件路径见 §8（`core/src/services/*.rs`、`app/src/state/db_actor.rs`）。
+> 服务均在 `uninstaller-core`（纯逻辑，§2 分层 L2），除 `DbActor`（`uninstaller-app`，独占 `rusqlite::Connection`，§5.1）与平台实现（§3）；core 的服务只在 core 侧抽象 `DbSink` 上发 `DbRequest`（`core/src/db/mod.rs`），**core 不依赖 `rusqlite`**（B-10/E-12）。**线程约束**来自 §5.1 与 §5.3~§5.5；**写操作一律回传 `ProtectedOps`**，服务自身不直接写文件系统。各服务的载体文件路径见 §8（`core/src/services/*.rs`、`app/src/state/db_actor.rs`）。
 
 | 服务 | 职责 | 输入 → 输出 | 错误类型 | 线程约束 | 详见 |
 | --- | --- | --- | --- | --- | --- |
@@ -147,7 +149,7 @@
 | `StartupService` | 启动项建模、启停/增删 | `list(cancel) -> Vec<StartupEntry>`、`set_enabled(entry, enabled) -> OpOutcome`、`remove(entry) -> OpOutcome`、`add(draft) -> OpOutcome` | `OpError`（`AccessDenied` 等）；无权限项标 `limited_access` | 写操作经 `ProtectedOps`；Win7 走托管机制 | §7.2、§9.5；`DATA-MODEL.md` §2.4 |
 | `ExportService` | HTML / XML / CSV 生成与转义 | `html_list(apps, locale) -> String`、`xml_cleanup(items, locale) -> String`、`csv_rows(rows) -> String` | `ExportError`（`Io`/`Encoding`/`DiskFull`） | 纯计算；导出内容不含卸载命令明文 | §7.2、§4；`DATA-MODEL.md` §4 |
 | `ConfigService` | 配置读写、枚举校验、损坏恢复与迁移 | `load() -> AppConfig`、`save(cfg) -> Result<()>`、`validate_language(raw) -> Locale` | `ConfigError`（`Io`/`Parse`/`InvalidLanguage`/`SchemaTooNew`） | 配置路径由 `config/paths.rs` 解析；不写绝对路径（ADR-004） | §7.2、§9.6；`DATA-MODEL.md` §2.9、§6.2 |
-| `DbActor` | 串行化全部 SQLite 读写 | `enqueue(req: DbRequest)`、`flush()` | `rusqlite` 错误上抛为 `CoreError`；损坏文件重命名后重建 | **独占连接的单个线程**；写入批量事务（追踪 500 条/批、日志 200 条/批）；`busy_timeout = 5000` | §7.2、§9.6、§5.1 |
+| `DbActor` | 串行化全部 SQLite 读写（实现 core 的 `DbSink`） | `enqueue(req: DbRequest) -> Result<(), CoreError>`、`flush() -> Result<(), CoreError>` | `rusqlite` 错误上抛为 `CoreError`；损坏文件重命名后重建 | **独占连接的单个线程**；写入批量事务（追踪 500 条/批、日志 200 条/批）；`busy_timeout = 5000` | §7.2、§9.6、§5.1 |
 
 > 说明：`DbRequest` 的变体集合由 `uninstaller-core` 在 M1 定义（本文不列举未定变体）；写入语义、表结构与迁移口径见 `docs/DATA-MODEL.md` §6。追踪与日志的批大小、并发与回退（WAL 不可用回退 `DELETE`）属实现约束，见 `docs/ARCHITECTURE.md` §9.6。
 
@@ -171,7 +173,7 @@ pub enum ScanEvent {
 pub enum TaskEvent {
     Progress { task: TaskId, done: u32, total: u32, eta_ms: Option<u32> },
     ItemResult { task: TaskId, item_id: CleanupId, result: OpOutcome },
-    NeedsDecision(DecisionRequest),   // 超时三选项、占用进程确认、二次确认
+    NeedsDecision(DecisionRequest),   // 超时三选项（D7：默认「暂停等待用户选择」，不自动破坏）、占用进程确认、二次确认
     Finished(TaskSummary),
     Cancelled(TaskSummary),
 }
@@ -194,7 +196,7 @@ Idle → ProcessCheck → RunningUninstaller → Scanning → Review → Deletin
 ```
 
 - 合法迁移集合固定，在 `crates/uninstaller-core/src/session/state.rs` 实现（`ARCHITECTURE.md` §4.2、§9.2）；非法迁移属实现缺陷，须以单测覆盖（`docs/QA-PLAN.md` §6.4）。
-- 阶段语义：`ProcessCheck` 占用检测；`RunningUninstaller` 执行卸载器（超时三选项由 `NeedsDecision` 承载）；`Scanning` 残留识别；`Review` 复核树与默认勾选；`Deleting` 按固定阶段序执行；`RebootPending` 存在延迟删除项；`Done` 生成摘要；`Cancelled` 保留摘要并写日志。
+- 阶段语义：`ProcessCheck` 占用检测；`RunningUninstaller` 执行卸载器（超时三选项由 `NeedsDecision` 承载，**D7：超时不自动终止卸载器，破坏性选项不默认聚焦**）；`Scanning` 残留识别；`Review` 复核树与默认勾选；`Deleting` 按固定阶段序执行；`RebootPending` 存在延迟删除项；`Done` 生成摘要；`Cancelled` 保留摘要并写日志。
 - **取消语义**：协作式（`CancellationToken`：`Arc<AtomicBool>` + 阶段检查点）；取消 = 不再发起新动作，已启动动作按用户选择处理，已完成动作写入摘要（PRD AC-04-4）。
 
 ### 5.3 批处理与重启清理队列
@@ -222,7 +224,7 @@ CoreError
 └── ExportError        (Io, Encoding, DiskFull)
 ```
 
-每个错误携带 `code: ErrorCode`（稳定字符串 + 十六进制 `HRESULT`/`GetLastError` 原值）、`op`、`target`、`hint`；界面只展示 `op + target + 人话说明 + hint`，错误码在日志与详情区可查（PRD FR-13 规则 4；NFR-05「不展示裸错误码」）。
+**`CoreError` 是唯一错误枚举**：`uninstaller-core` 的 trait 方法、`uninstaller-platform` 的实现、app 的 `DbActor` 一律返回 `Result<T, CoreError>`（N-01：不设 `PlatformError`，平台 Win32 错误经 `OpError`/`ErrorCode` 归一）；每个错误携带 `code: ErrorCode`（稳定字符串 + 十六进制 `HRESULT`/`GetLastError` 原值）、`op`、`target`、`hint`；界面只展示 `op + target + 人话说明 + hint`，错误码在日志与详情区可查（PRD FR-13 规则 4；NFR-05「不展示裸错误码」）。
 
 ### 6.2 稳定错误码最小集（`ARCHITECTURE.md` §15.6，完整表在 M2 补全）
 
@@ -284,7 +286,7 @@ CoreError
 | `types` | core | `src/types/{mod,app,group,startup,cleanup,trace,session,pending,config,batch,export}.rs` | `InstalledApp`、`DedupKey`、`CleanupItem`、`UninstallSession`、`AppConfig` 等 |
 | `provider` | core | `src/provider.rs` | `PlatformProvider` 与全部子 trait |
 | `services` | core | `src/services/{mod,scan,residue,orchestrator,trace,startup}.rs` | `ScanService`、`ResidueEngine`、`UninstallOrchestrator`、`TraceService`、`StartupService`（§4 表） |
-| `db` | core | `src/db/mod.rs` | `DbRequest`、`DbReply`、`DbSink`（core 侧发送抽象，app 实现） |
+| `db` | core | `src/db/mod.rs` | `DbRequest`、`DbReply`、`DbSink`（core 侧存储抽象，app 的 `DbActor` 实现；**core 不依赖 `rusqlite`**，B-10/E-12） |
 | `search` | core | `src/search/{normalize,fuzzy,filter}.rs` | 归一化、去重键、子序列匹配、筛选 |
 | `policy` | core | `src/policy/{risk,protected,rule}.rs` | 风险判定表、白名单、规则 ID |
 | `plan` | core | `src/plan/{review_tree,selection,cleanup_plan}.rs` | 复核树、默认勾选、清理计划 |
@@ -304,9 +306,9 @@ CoreError
 | `ui/*` / `state` / `tray` / `app.rs` | app | `src/app.rs`、`src/state/*`、`src/ui/**`、`src/tray.rs` | 界面与视图模型（见 `docs/UI-UX-SPEC.md`） |
 | `DbActor` | app | `src/state/db_actor.rs`（`uninstaller-app` 持有 `rusqlite::Connection` 的数据库线程；实现 `core` 的 `DbSink`） | `enqueue(req)`、`flush()` |
 
-**文件树对齐状态**：§2 分层下 L2 的五个服务类（`ScanService`、`ResidueEngine`、`UninstallOrchestrator`、`TraceService`、`StartupService`）与 `DbActor` 的载体文件已在 `docs/ARCHITECTURE.md` §4.2 补齐（`core/src/services/*.rs`、`core/src/db/mod.rs`、`app/src/state/db_actor.rs`；§3 同步新增 `services`、`db` 两行模块），本表与 §4.2 逐行对应、无剩余缺口。core 侧经 `DbSink` trait 发 `DbRequest`，实现与独占连接的线程在 app，故 Cargo 依赖方向保持 `app → core → platform`（`crossbeam-channel` 归 app，`ARCHITECTURE.md` §15.1）；`services/*.rs` 超 200 行时按 §4.3 在同一目录内再拆分（只增文件、不改 crate 边界，§15.7）。
+**文件树对齐状态**：§2 分层下 L2 的五个服务类（`ScanService`、`ResidueEngine`、`UninstallOrchestrator`、`TraceService`、`StartupService`）与 `DbActor` 的载体文件已在 `docs/ARCHITECTURE.md` §4.2 补齐（`core/src/services/*.rs`、`core/src/db/mod.rs`、`app/src/state/db_actor.rs`；§3 同步新增 `services`、`db` 两行模块），本表与 §4.2 逐行对应、无剩余缺口。core 侧经 `DbSink` trait 发 `DbRequest`，实现与独占连接的线程在 app，故 Cargo 依赖方向为 `platform → core`、`app → core`、`app → platform`（core 不依赖 platform/app；`crossbeam-channel` 与 `rusqlite` 均只归 app，`ARCHITECTURE.md` §15.1、§15.7）；`services/*.rs` 超 200 行时按 §4.3 在同一目录内再拆分（只增文件、不改 crate 边界，§15.7）。
 
-**版本信息**：编译期版本与 build 由 `build.rs` 注入（§15.4），`VERSION` 为唯一来源；界面展示位是页脚 `app-version-footer`（`docs/UI-UX-SPEC.md` §10），当前 `V0.1.0· build 2612301639`。依赖版本基线见 §15.1，工具链（MSRV 1.95）见 §15.2。
+**版本信息**：编译期版本与 build 由 `build.rs` 注入（§15.4），`VERSION` 为唯一来源；界面展示位是页脚 `app-version-footer`（`docs/UI-UX-SPEC.md` §10），当前 `V0.1.0· build 2612301639`。依赖版本基线见 §15.1，工具链（**MSRV 1.99**，D2 裁决；`channel = "1.99"`）见 §15.2，`Cargo.toml` 的 `license = "Apache-2.0"`（D4）见 §15.3。
 
 ---
 
