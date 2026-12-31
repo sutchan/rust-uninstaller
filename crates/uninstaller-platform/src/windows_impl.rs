@@ -1,18 +1,18 @@
 // crates/uninstaller-platform/src/windows_impl.rs v0.1.0
-//! Windows 平台提供者骨架（`PlatformProvider` 的 Windows 实现起点）。
+//! Windows 平台提供者（`PlatformProvider` / `AppSourceProvider` / `IconProvider`）。
 //!
-//! 本文件按 docs/ARCHITECTURE.md §7.1 实现顶层入口（能力、时钟、系统路径）：
-//! - 能力判定以**探测**为准（ADR-010），骨架期仅能确定「注册表读取」在所有受支持系统可用，
-//!   其余能力（MSI / Store / ETW / 任务计划 / 嵌套 Job / DPI）先保持 `false`，
-//!   待 T09 接入实际探测后逐个置位；
-//! - 系统路径取自进程环境变量（`WINDIR` 等），缺失时回退到标准默认值（`C:\Windows` 等），
-//!   保证 core 的保护表构造永远有输入。
+//! 能力在构造时**逐项运行时探测**（ADR-010，不比较版本号字符串）；
+//! 系统路径取自进程环境变量，数据根与图标缓存目录位于 `%LOCALAPPDATA%\rust-uninstaller` 下。
 
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use uninstaller_core::provider::records::{PlatformCapabilities, SystemPaths, Timestamp};
-use uninstaller_core::provider::{Clock, PlatformProvider};
+use uninstaller_core::provider::records::{
+    IconData, IconSpec, PlatformCapabilities, RawAppRecord, StoreScanOutcome, SystemPaths, Timestamp,
+};
+use uninstaller_core::provider::{AppSourceProvider, Clock, IconProvider, PlatformProvider};
+
+use crate::{appx, capabilities, icons, registry};
 
 /// 系统时钟：UTC 毫秒时间戳。
 #[derive(Clone, Copy, Debug, Default)]
@@ -26,11 +26,13 @@ impl Clock for SystemClock {
     }
 }
 
-/// Windows 平台提供者（顶层入口）。
+/// Windows 平台提供者（顶层入口 + 应用数据源 + 图标）。
 #[derive(Clone, Debug)]
 pub struct WindowsProvider {
     clock: SystemClock,
     paths: SystemPaths,
+    capabilities: PlatformCapabilities,
+    data_root: PathBuf,
 }
 
 impl Default for WindowsProvider {
@@ -40,8 +42,7 @@ impl Default for WindowsProvider {
 }
 
 impl WindowsProvider {
-    /// 从进程环境变量组装系统路径（`WINDIR`、`ProgramFiles`、`ProgramFiles(x86)`、
-    /// `ProgramData`、`SystemDrive`、`APPDATA`、`LOCALAPPDATA`）。
+    /// 探测能力并组装系统路径与数据根。
     #[must_use]
     pub fn new() -> Self {
         let system_drive = env_path("SystemDrive").unwrap_or_else(|| PathBuf::from(r"C:"));
@@ -56,6 +57,7 @@ impl WindowsProvider {
             .unwrap_or_else(|| PathBuf::from(r"C:\Users\Default\AppData\Roaming"));
         let local_app_data = env_path("LOCALAPPDATA")
             .unwrap_or_else(|| PathBuf::from(r"C:\Users\Default\AppData\Local"));
+        let data_root = local_app_data.join("rust-uninstaller");
         Self {
             clock: SystemClock,
             paths: SystemPaths {
@@ -67,17 +69,28 @@ impl WindowsProvider {
                 app_data,
                 local_app_data,
             },
+            capabilities: capabilities::probe_capabilities(),
+            data_root,
         }
+    }
+
+    /// 显式指定数据根（便携模式相对路径或测试注入）。
+    #[must_use]
+    pub fn with_data_root(mut self, root: PathBuf) -> Self {
+        self.data_root = root;
+        self
+    }
+
+    /// 数据根路径（配置与缓存均位于其下，ADR-004）。
+    #[must_use]
+    pub fn data_root(&self) -> &PathBuf {
+        &self.data_root
     }
 }
 
 impl PlatformProvider for WindowsProvider {
     fn capabilities(&self) -> PlatformCapabilities {
-        // 骨架期：仅声明所有受支持系统都必然具备的能力；其余项由 T09 的探测实现置位
-        PlatformCapabilities {
-            registry_uninstall: true,
-            ..PlatformCapabilities::default()
-        }
+        self.capabilities.clone()
     }
 
     fn clock(&self) -> &dyn Clock {
@@ -86,6 +99,34 @@ impl PlatformProvider for WindowsProvider {
 
     fn paths(&self) -> SystemPaths {
         self.paths.clone()
+    }
+}
+
+impl AppSourceProvider for WindowsProvider {
+    fn scan_registry_views(&self) -> Vec<RawAppRecord> {
+        let outcome = registry::uninstall_keys::scan_uninstall_views();
+        outcome.log_degradations();
+        outcome.records
+    }
+
+    fn scan_msi_products(&self) -> Vec<RawAppRecord> {
+        let outcome = registry::installer_products::scan_msi_products();
+        outcome.log_degradations();
+        outcome.records
+    }
+
+    fn scan_store_packages(&self) -> StoreScanOutcome {
+        appx::scan_store_packages()
+    }
+}
+
+impl IconProvider for WindowsProvider {
+    fn extract_icon(&self, spec: &IconSpec) -> Option<IconData> {
+        icons::extract_icon(spec)
+    }
+
+    fn cache_dir(&self) -> PathBuf {
+        icons::cache_dir(&self.data_root)
     }
 }
 
@@ -99,20 +140,17 @@ fn env_path(name: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::WindowsProvider;
-    use uninstaller_core::provider::PlatformProvider;
+    use uninstaller_core::provider::{IconProvider, PlatformProvider};
 
     #[test]
-    fn provider_exposes_probed_paths_and_clock() {
+    fn provider_exposes_probed_paths_clock_and_icon_cache() {
         let provider = WindowsProvider::new();
         let paths = provider.paths();
-        assert!(
-            paths.windows_dir.is_absolute(),
-            "WINDIR 应为绝对路径: {:?}",
-            paths.windows_dir
-        );
+        assert!(paths.windows_dir.is_absolute());
         assert!(paths.system_drive.is_absolute());
         let capabilities = provider.capabilities();
         assert!(capabilities.registry_uninstall);
         assert!(provider.clock().now_utc() > 0);
+        assert!(provider.cache_dir().is_absolute());
     }
 }
