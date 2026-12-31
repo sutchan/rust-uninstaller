@@ -16,7 +16,12 @@ pub mod records_ops;
 pub mod records_system;
 
 #[cfg(any(test, feature = "test-support"))]
+pub mod contract_tests;
+#[cfg(any(test, feature = "test-support"))]
 pub mod fake;
+
+#[cfg(test)]
+mod tests_contract;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;

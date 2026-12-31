@@ -13,6 +13,7 @@ pub mod errors;
 pub mod i18n;
 pub mod policy;
 pub mod provider;
+pub mod scan;
 pub mod search;
 pub mod types;
 pub mod version;
@@ -25,6 +26,10 @@ pub mod prelude {
     pub use crate::policy::risk::{RiskInput, RiskVerdict};
     pub use crate::policy::safe::{SafePath, SafeRegKey};
     pub use crate::policy::PolicyGateway;
+    pub use crate::scan::{
+        source_fingerprint, GroupCounts, ScanConfig, ScanDegradation, ScanPipeline, ScanResult,
+        SelectionTotals,
+    };
     pub use crate::search::dedup::{app_id_for, DedupAnchor, DedupKey};
     pub use crate::types::cleanup::{CleanupItem, CleanupKind, CleanupOrigin, RiskLevel};
     pub use crate::types::config::AppConfig;
