@@ -4,7 +4,7 @@
 use crate::types::app::InstalledApp;
 use crate::types::group::{AppGroup, AppSource, AppSourceKind};
 
-use super::filter::{Filter, search, search_apps};
+use super::filter::{search, search_apps, Filter};
 use super::fuzzy::{fuzzy_match, fuzzy_match_fields};
 
 /// 构造最小可用条目（其余字段取确定性缺省值）。
@@ -42,7 +42,11 @@ fn app(id: &str, name: &str, group: AppGroup, publisher: Option<&str>) -> Instal
         install_location_exists: false,
         homepage_url: None,
         help_url: None,
-        sources: vec![AppSource::new(AppSourceKind::RegistryUninstall64, id, false)],
+        sources: vec![AppSource::new(
+            AppSourceKind::RegistryUninstall64,
+            id,
+            false,
+        )],
         source_keys: vec![id.to_string()],
         is_appx: group == AppGroup::Store,
         architecture: None,
@@ -58,8 +62,10 @@ fn fuzzy_tolerates_case_space_and_abbreviation() {
     assert!(fuzzy_match("微信", "微信").is_some());
     // 不相关查询不命中
     assert!(fuzzy_match("photoshop", "Visual Studio Code").is_none());
-    // 顺序颠倒不算子序列命中（避免噪声）
-    assert!(fuzzy_match("code studio", "Visual Studio Code").is_none());
+    // 词元按空白分词，顺序不限（"code studio" 两个词元都在候选内即命中）
+    assert!(fuzzy_match("code studio", "Visual Studio Code").is_some());
+    // 候选内不存在该子序列时不命中（末尾多出的 t 无法在 "code" 之后找到）
+    assert!(fuzzy_match("vscodetool", "Visual Studio Code").is_none());
 }
 
 #[test]
@@ -76,11 +82,20 @@ fn fuzzy_scores_exact_substring_above_scattered_subsequence() {
 fn search_does_not_hit_other_groups() {
     let mut apps = vec![
         app("a1", "Example App", AppGroup::Apps, Some("Example Corp")),
-        app("s1", "Example Update", AppGroup::System, Some("Microsoft Corporation")),
+        app(
+            "s1",
+            "Example Update",
+            AppGroup::System,
+            Some("Microsoft Corporation"),
+        ),
         app("h1", "Example Hidden", AppGroup::Hidden, None),
     ];
     apps[0].traced = true;
-    let filter = Filter { group: Some(AppGroup::Apps), traced_only: false, recent_only: false };
+    let filter = Filter {
+        group: Some(AppGroup::Apps),
+        traced_only: false,
+        recent_only: false,
+    };
     let hits = search_apps(&apps, &filter, "example");
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].id, "a1");
@@ -90,7 +105,14 @@ fn search_does_not_hit_other_groups() {
     assert_eq!(all.len(), 3);
 
     // 仅追踪过滤
-    let traced = search(&apps, &Filter { traced_only: true, ..Filter::default() }, "example");
+    let traced = search(
+        &apps,
+        &Filter {
+            traced_only: true,
+            ..Filter::default()
+        },
+        "example",
+    );
     assert_eq!(traced.len(), 1);
     assert_eq!(traced[0].app.id, "a1");
 }
@@ -101,7 +123,10 @@ fn empty_query_returns_all_entries_in_group() {
         app("a1", "Beta", AppGroup::Apps, None),
         app("a2", "Alpha", AppGroup::Apps, None),
     ];
-    let filter = Filter { group: Some(AppGroup::Apps), ..Filter::default() };
+    let filter = Filter {
+        group: Some(AppGroup::Apps),
+        ..Filter::default()
+    };
     let hits = search_apps(&apps, &filter, "   ");
     assert_eq!(hits.len(), 2);
     // 空查询时得分相同（0），按归一化名称升序排列

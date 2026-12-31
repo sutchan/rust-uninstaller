@@ -23,13 +23,12 @@ struct SkeletonApp {
 }
 
 impl eframe::App for SkeletonApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.vertical_centered(|ui| {
-                ui.add_space(ui.available_height() * 0.35);
-                ui.heading(&self.title);
-                ui.label(&self.footer);
-            });
+    /// eframe 0.38 的根视图入口：直接绘制到根 `Ui`（无需再包 `CentralPanel`）。
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        ui.vertical_centered(|ui| {
+            ui.add_space(ui.available_height() * 0.35);
+            ui.heading(&self.title);
+            ui.label(&self.footer);
         });
     }
 }
@@ -43,18 +42,26 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "rust-uninstaller",
         options,
-        Box::new(move |_cc| Ok(Box::new(SkeletonApp { title: "rust-uninstaller".to_string(), footer }))),
+        Box::new(move |_cc| {
+            Ok(Box::new(SkeletonApp {
+                title: "rust-uninstaller".to_string(),
+                footer,
+            }))
+        }),
     )
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{APP_BUILD_ID, APP_VERSION, version_footer_text};
+    use super::{version_footer_text, APP_BUILD_ID, APP_VERSION};
 
     #[test]
     fn footer_follows_version_build_format() {
         let footer = version_footer_text();
-        assert_eq!(footer, format!("V{APP_VERSION}\u{00B7} build {APP_BUILD_ID}"));
+        assert_eq!(
+            footer,
+            format!("V{APP_VERSION}\u{00B7} build {APP_BUILD_ID}")
+        );
         assert_eq!(APP_BUILD_ID.len(), 10, "build 号应为 yymmddhhmm 十位数字");
         assert!(APP_BUILD_ID.bytes().all(|b| b.is_ascii_digit()));
     }

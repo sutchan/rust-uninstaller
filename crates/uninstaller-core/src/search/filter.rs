@@ -4,8 +4,8 @@
 //! 「不误命中其他分组」的实现方式：候选集在进入搜索前已按 [`Filter::group`] 过滤，
 //! 匹配只在本组条目内进行，得分不跨组比较（跨组排序在 UI 分组视图内无意义）。
 
-use crate::types::InstalledApp;
 use crate::types::group::AppGroup;
+use crate::types::InstalledApp;
 
 use super::fuzzy::fuzzy_match_fields;
 
@@ -21,7 +21,7 @@ pub struct Filter {
 }
 
 /// 单条命中结果（供 UI 排序与断言的轻量视图）。
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct SearchHit<'a> {
     /// 命中的条目（借用原切片）。
     pub app: &'a InstalledApp,
@@ -71,6 +71,13 @@ pub fn search<'a>(apps: &'a [InstalledApp], filter: &Filter, query: &str) -> Vec
 
 /// 便捷入口：只返回命中的条目引用（按同一排序规则）。
 #[must_use]
-pub fn search_apps<'a>(apps: &'a [InstalledApp], filter: &Filter, query: &str) -> Vec<&'a InstalledApp> {
-    search(apps, filter, query).into_iter().map(|hit| hit.app).collect()
+pub fn search_apps<'a>(
+    apps: &'a [InstalledApp],
+    filter: &Filter,
+    query: &str,
+) -> Vec<&'a InstalledApp> {
+    search(apps, filter, query)
+        .into_iter()
+        .map(|hit| hit.app)
+        .collect()
 }

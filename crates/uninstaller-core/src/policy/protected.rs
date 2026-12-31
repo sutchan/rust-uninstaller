@@ -7,8 +7,8 @@
 use crate::search::normalize::{normalize_name, normalize_path_for_compare};
 
 use super::protected_lists::{
-    PROTECTED_PROCESSES, PROTECTED_PUBLISHERS, PROTECTED_REGISTRY_PREFIXES, PROTECTED_SERVICES,
-    PROGRAM_DATA_PROTECTED_SUBDIRS, SYSTEM_DRIVE_PROTECTED,
+    PROGRAM_DATA_PROTECTED_SUBDIRS, PROTECTED_PROCESSES, PROTECTED_PUBLISHERS,
+    PROTECTED_REGISTRY_PREFIXES, PROTECTED_SERVICES, SYSTEM_DRIVE_PROTECTED,
 };
 
 /// 系统关键目录根（比较键，已小写去尾分隔符）。
@@ -23,7 +23,13 @@ pub struct ProtectedRules {
 
 impl ProtectedRules {
     /// 由系统目录构造（入参可为任意大小写/带尾分隔符的原始路径）。
-    pub fn new(windows_dir: &str, program_files: &str, program_files_x86: &str, program_data: &str, system_drive: &str) -> Self {
+    pub fn new(
+        windows_dir: &str,
+        program_files: &str,
+        program_files_x86: &str,
+        program_data: &str,
+        system_drive: &str,
+    ) -> Self {
         Self {
             windows_dir: normalize_path_for_compare(windows_dir),
             program_files: normalize_path_for_compare(program_files),
@@ -57,7 +63,9 @@ impl ProtectedRules {
             return true;
         }
         // Program Files\Common Files 与 WindowsApps
-        if under(&key, &join(&self.program_files, "common files")) || under(&key, &join(&self.program_files, "windowsapps")) {
+        if under(&key, &join(&self.program_files, "common files"))
+            || under(&key, &join(&self.program_files, "windowsapps"))
+        {
             return true;
         }
         if under(&key, &join(&self.program_files_x86, "common files")) {
@@ -93,7 +101,9 @@ impl ProtectedRules {
         if k == "hkcr" {
             return true;
         }
-        if k.starts_with("hklm\\system\\currentcontrolset\\services\\") && k.matches('\\').count() == 4 {
+        if k.starts_with("hklm\\system\\currentcontrolset\\services\\")
+            && k.matches('\\').count() == 4
+        {
             return false; // 目标服务键本身
         }
         if k.starts_with("hklm\\software\\microsoft\\windows nt\\currentversion\\uninstall\\") {
@@ -113,8 +123,14 @@ impl ProtectedRules {
     #[must_use]
     pub fn is_protected_process(&self, process_name: &str) -> bool {
         let norm = normalize_name(process_name);
-        let with_ext = if norm.ends_with(".exe") { norm.clone() } else { format!("{norm}.exe") };
-        PROTECTED_PROCESSES.iter().any(|p| *p == norm || *p == with_ext)
+        let with_ext = if norm.ends_with(".exe") {
+            norm.clone()
+        } else {
+            format!("{norm}.exe")
+        };
+        PROTECTED_PROCESSES
+            .iter()
+            .any(|p| *p == norm || *p == with_ext)
     }
 
     /// 服务名是否受保护（删除请求直接拒绝）。
@@ -130,7 +146,10 @@ fn under(child: &str, prefix: &str) -> bool {
     if prefix.is_empty() {
         return false;
     }
-    child == prefix || child.strip_prefix(prefix).is_some_and(|rest| rest.starts_with('\\'))
+    child == prefix
+        || child
+            .strip_prefix(prefix)
+            .is_some_and(|rest| rest.starts_with('\\'))
 }
 
 /// 拼接比较键（处理根路径带/不带尾分隔符）。
@@ -144,7 +163,11 @@ fn join(root: &str, sub: &str) -> String {
 
 /// 注册表键的通用比较键（小写、折叠分隔符、去尾分隔符）。
 fn normalize_reg_key(key: &str) -> String {
-    let lowered = key.trim().trim_matches('\\').replace('/', "\\").to_lowercase();
+    let lowered = key
+        .trim()
+        .trim_matches('\\')
+        .replace('/', "\\")
+        .to_lowercase();
     let mut out = String::with_capacity(lowered.len());
     for ch in lowered.chars() {
         if ch == '\\' && out.ends_with('\\') {

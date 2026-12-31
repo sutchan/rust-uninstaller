@@ -16,7 +16,11 @@ pub struct Timeouts {
 }
 impl Default for Timeouts {
     fn default() -> Self {
-        Self { uninstaller_secs: 600, trace_secs: 1800, size_estimate_ms: 2000 }
+        Self {
+            uninstaller_secs: 600,
+            trace_secs: 1800,
+            size_estimate_ms: 2000,
+        }
     }
 }
 
@@ -44,7 +48,10 @@ pub struct LoggingConfig {
 }
 impl Default for LoggingConfig {
     fn default() -> Self {
-        Self { level: LogLevel::Info, retention_sessions: 10 }
+        Self {
+            level: LogLevel::Info,
+            retention_sessions: 10,
+        }
     }
 }
 
@@ -60,7 +67,11 @@ pub struct CleanupConfig {
 }
 impl Default for CleanupConfig {
     fn default() -> Self {
-        Self { quarantine_files: false, backup_registry: true, confirm_critical_typing: true }
+        Self {
+            quarantine_files: false,
+            backup_registry: true,
+            confirm_critical_typing: true,
+        }
     }
 }
 
@@ -89,7 +100,12 @@ pub struct ScanConfig {
 }
 impl Default for ScanConfig {
     fn default() -> Self {
-        Self { recent_install_days: 30, include_store: true, size_depth_limit: 8, size_entry_limit: 50_000 }
+        Self {
+            recent_install_days: 30,
+            include_store: true,
+            size_depth_limit: 8,
+            size_entry_limit: 50_000,
+        }
     }
 }
 
@@ -105,7 +121,11 @@ pub struct UiConfig {
 }
 impl Default for UiConfig {
     fn default() -> Self {
-        Self { row_height: 40.0, show_estimated_marker: true, confirm_on_exit: false }
+        Self {
+            row_height: 40.0,
+            show_estimated_marker: true,
+            confirm_on_exit: false,
+        }
     }
 }
 
@@ -117,7 +137,9 @@ pub struct NetworkConfig {
 }
 impl Default for NetworkConfig {
     fn default() -> Self {
-        Self { browser_jumps_enabled: true }
+        Self {
+            browser_jumps_enabled: true,
+        }
     }
 }
 
@@ -133,20 +155,19 @@ pub struct TracingConfig {
 }
 impl Default for TracingConfig {
     fn default() -> Self {
-        Self { enabled: true, prefer_driver_enhancement: false, keep_sessions: 20 }
+        Self {
+            enabled: true,
+            prefer_driver_enhancement: false,
+            keep_sessions: 20,
+        }
     }
 }
 
 /// 遥测配置（NFR-08：恒为关闭，仅作显式声明）。
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TelemetryConfig {
     /// 恒为 `false`；反序列化到 `true` 时由配置校验强制回正并记 Warn。
     pub enabled: bool,
-}
-impl Default for TelemetryConfig {
-    fn default() -> Self {
-        Self { enabled: false }
-    }
 }
 
 /// 自动化与单实例配置。
@@ -157,6 +178,8 @@ pub struct AutoConfig {
 }
 impl Default for AutoConfig {
     fn default() -> Self {
-        Self { single_instance: true }
+        Self {
+            single_instance: true,
+        }
     }
 }

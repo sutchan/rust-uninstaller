@@ -42,3 +42,6 @@ Desktop.ini
 !Cargo.lock
 # rust-uninstaller.code-workspace：团队共享的编辑器工作区定义（根目录约定文件），不得忽略或删除。
 !rust-uninstaller.code-workspace
+
+## 构建期生成的资源脚本（crates/uninstaller-app/build.rs 写入，不入库）
+/resources/app.rc

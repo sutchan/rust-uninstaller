@@ -16,7 +16,8 @@ pub const CONFIG_WRITE_DENIED: ErrorCode = ErrorCode::new("config.write_denied",
 /// Config 域：语言值非法已回退 `zh-CN`。
 pub const CONFIG_LANGUAGE_INVALID: ErrorCode = ErrorCode::new("config.language_invalid", 0);
 /// Scan 域：注册表/目录访问被拒。
-pub const SCAN_SOURCE_ACCESS_DENIED: ErrorCode = ErrorCode::new("scan.source_access_denied", 0x8007_0005);
+pub const SCAN_SOURCE_ACCESS_DENIED: ErrorCode =
+    ErrorCode::new("scan.source_access_denied", 0x8007_0005);
 /// Scan 域：来源降级（超时/解析失败）。
 pub const SCAN_SOURCE_DEGRADED: ErrorCode = ErrorCode::new("scan.source_degraded", 0);
 /// Scan 域：当前系统无 Appx 能力（Win7）。
@@ -82,14 +83,20 @@ mod tests {
         for code in ALL {
             assert!(seen.insert(code.stable), "重复错误码: {}", code.stable);
             let parts: Vec<&str> = code.stable.split('.').collect();
-            assert_eq!(parts.len(), 3, "错误码须为 <域>.<对象>.<状态>: {}", code.stable);
-            assert!(parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_lowercase() || c == '_')));
+            // 稳定码为 `<域>.<状态>`（如 `config.parse_failed`）；i18n 键再加 `error.` 前缀成三段
+            assert_eq!(parts.len(), 2, "错误码须为 <域>.<状态>: {}", code.stable);
+            assert!(parts
+                .iter()
+                .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_lowercase() || c == '_')));
         }
     }
 
     #[test]
     fn i18n_key_is_prefixed_with_error_domain() {
-        assert_eq!(POLICY_BACKUP_FAILED.i18n_key(), "error.policy.backup_failed");
+        assert_eq!(
+            POLICY_BACKUP_FAILED.i18n_key(),
+            "error.policy.backup_failed"
+        );
         assert_eq!(OP_ACCESS_DENIED.raw_hex(), "0x80070005");
     }
 }

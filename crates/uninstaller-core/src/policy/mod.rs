@@ -10,10 +10,14 @@ pub mod rule;
 pub mod safe;
 
 #[cfg(test)]
+mod gateway_tests;
+#[cfg(test)]
+mod risk_tests;
+#[cfg(test)]
 mod safe_tests;
 
 pub use gateway::PolicyGateway;
 pub use protected::ProtectedRules;
-pub use risk::{RiskInput, RiskVerdict, classify, default_selected};
+pub use risk::{classify, default_selected, RiskInput, RiskVerdict};
 pub use rule::ExclusionRules;
 pub use safe::{SafePath, SafeRegKey};

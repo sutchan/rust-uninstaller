@@ -158,7 +158,9 @@ impl CancelToken {
 
 #[cfg(test)]
 mod tests {
-    use super::{CancelToken, OpOutcome};
+    use crate::provider::records_ops::OpOutcome;
+
+    use super::CancelToken;
 
     #[test]
     fn cancel_token_is_shared_between_clones() {

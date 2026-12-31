@@ -43,7 +43,10 @@ impl ExclusionRules {
         let norm_paths = paths
             .iter()
             .filter(|p| !p.trim().is_empty())
-            .map(|p| SafePath::new(p).map_or_else(|_| p.trim().to_lowercase(), |s| s.compare_key()))
+            .map(|p| {
+                SafePath::new(p)
+                    .map_or_else(|_| p.trim().to_lowercase(), |s| s.compare_key().to_string())
+            })
             .collect();
         let norm_publishers = publishers
             .iter()
@@ -55,7 +58,11 @@ impl ExclusionRules {
             .map(|k| k.trim().to_lowercase().replace('/', "\\"))
             .filter(|k| !k.is_empty())
             .collect();
-        Self { paths: norm_paths, publishers: norm_publishers, key_patterns: norm_keys }
+        Self {
+            paths: norm_paths,
+            publishers: norm_publishers,
+            key_patterns: norm_keys,
+        }
     }
 
     /// 是否没有任何排除项。
@@ -68,21 +75,26 @@ impl ExclusionRules {
     #[must_use]
     pub fn matches_path(&self, path: &SafePath) -> bool {
         let key = path.compare_key();
-        self.paths.iter().any(|p| key == *p || key.strip_prefix(p.as_str()).is_some_and(|r| r.starts_with('\\')))
+        self.paths.iter().any(|p| {
+            key == *p
+                || key
+                    .strip_prefix(p.as_str())
+                    .is_some_and(|r| r.starts_with('\\'))
+        })
     }
 
     /// 注册表键是否命中用户排除模式（通配匹配整个键路径）。
     #[must_use]
     pub fn matches_registry(&self, key: &SafeRegKey) -> bool {
         let target = key.compare_key();
-        self.key_patterns.iter().any(|pat| glob_match(pat, &target))
+        self.key_patterns.iter().any(|pat| glob_match(pat, target))
     }
 
     /// 发布者是否命中用户排除项（归一化后精确匹配）。
     #[must_use]
     pub fn matches_publisher(&self, publisher: &str) -> bool {
         let norm = normalize_name(publisher);
-        !norm.is_empty() && self.publishers.iter().any(|p| *p == norm)
+        !norm.is_empty() && self.publishers.contains(&norm)
     }
 }
 
@@ -120,12 +132,18 @@ fn glob_match(pattern: &str, text: &str) -> bool {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use super::{ExclusionRules, glob_match};
+    use super::{glob_match, ExclusionRules};
 
     #[test]
     fn glob_matches_star_and_question_mark() {
-        assert!(glob_match("hklm\\software\\acme*", "hklm\\software\\acme tools"));
-        assert!(glob_match("hklm\\*\\uninstall\\?", "hklm\\software\\uninstall\\x"));
+        assert!(glob_match(
+            "hklm\\software\\acme*",
+            "hklm\\software\\acme tools"
+        ));
+        assert!(glob_match(
+            "hklm\\*\\uninstall\\?",
+            "hklm\\software\\uninstall\\x"
+        ));
         assert!(!glob_match("hklm\\software\\acme*", "hkcu\\software\\acme"));
         assert!(glob_match("*", "anything"));
         assert!(glob_match("abc", "abc"));

@@ -20,9 +20,9 @@ pub struct SystemClock;
 
 impl Clock for SystemClock {
     fn now_utc(&self) -> Timestamp {
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| Timestamp::try_from(d.as_millis()).unwrap_or(Timestamp::MAX))
+        SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| {
+            Timestamp::try_from(d.as_millis()).unwrap_or(Timestamp::MAX)
+        })
     }
 }
 
@@ -46,13 +46,16 @@ impl WindowsProvider {
     pub fn new() -> Self {
         let system_drive = env_path("SystemDrive").unwrap_or_else(|| PathBuf::from(r"C:"));
         let windows_dir = env_path("WINDIR").unwrap_or_else(|| system_drive.join("Windows"));
-        let program_files = env_path("ProgramFiles").unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
-        let program_files_x86 =
-            env_path("ProgramFiles(x86)").unwrap_or_else(|| PathBuf::from(r"C:\Program Files (x86)"));
-        let program_data = env_path("ProgramData").unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
-        let app_data = env_path("APPDATA").unwrap_or_else(|| PathBuf::from(r"C:\Users\Default\AppData\Roaming"));
-        let local_app_data =
-            env_path("LOCALAPPDATA").unwrap_or_else(|| PathBuf::from(r"C:\Users\Default\AppData\Local"));
+        let program_files =
+            env_path("ProgramFiles").unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
+        let program_files_x86 = env_path("ProgramFiles(x86)")
+            .unwrap_or_else(|| PathBuf::from(r"C:\Program Files (x86)"));
+        let program_data =
+            env_path("ProgramData").unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
+        let app_data = env_path("APPDATA")
+            .unwrap_or_else(|| PathBuf::from(r"C:\Users\Default\AppData\Roaming"));
+        let local_app_data = env_path("LOCALAPPDATA")
+            .unwrap_or_else(|| PathBuf::from(r"C:\Users\Default\AppData\Local"));
         Self {
             clock: SystemClock,
             paths: SystemPaths {
@@ -71,7 +74,10 @@ impl WindowsProvider {
 impl PlatformProvider for WindowsProvider {
     fn capabilities(&self) -> PlatformCapabilities {
         // 骨架期：仅声明所有受支持系统都必然具备的能力；其余项由 T09 的探测实现置位
-        PlatformCapabilities { registry_uninstall: true, ..PlatformCapabilities::default() }
+        PlatformCapabilities {
+            registry_uninstall: true,
+            ..PlatformCapabilities::default()
+        }
     }
 
     fn clock(&self) -> &dyn Clock {
@@ -85,7 +91,9 @@ impl PlatformProvider for WindowsProvider {
 
 /// 读取非空环境变量为路径。
 fn env_path(name: &str) -> Option<PathBuf> {
-    std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from)
+    std::env::var_os(name)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
 }
 
 #[cfg(test)]
@@ -97,7 +105,11 @@ mod tests {
     fn provider_exposes_probed_paths_and_clock() {
         let provider = WindowsProvider::new();
         let paths = provider.paths();
-        assert!(paths.windows_dir.is_absolute(), "WINDIR 应为绝对路径: {:?}", paths.windows_dir);
+        assert!(
+            paths.windows_dir.is_absolute(),
+            "WINDIR 应为绝对路径: {:?}",
+            paths.windows_dir
+        );
         assert!(paths.system_drive.is_absolute());
         let capabilities = provider.capabilities();
         assert!(capabilities.registry_uninstall);

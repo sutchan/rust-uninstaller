@@ -7,6 +7,7 @@
 //! （docs/ARCHITECTURE.md §9.7、docs/IMPLEMENTATION-SPEC.md §8.3）。
 
 pub mod codes;
+mod consts;
 
 use std::fmt;
 
@@ -69,13 +70,23 @@ impl ErrorDetail {
         hint_key: &'static str,
         message: impl Into<String>,
     ) -> Self {
-        Self { code, op, target: target.into(), hint_key, message: message.into() }
+        Self {
+            code,
+            op,
+            target: target.into(),
+            hint_key,
+            message: message.into(),
+        }
     }
 }
 
 impl fmt::Display for ErrorDetail {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} [{}] {}: {}", self.code.stable, self.op, self.target, self.message)
+        write!(
+            f,
+            "{} [{}] {}: {}",
+            self.code.stable, self.op, self.target, self.message
+        )
     }
 }
 

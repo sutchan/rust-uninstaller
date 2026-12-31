@@ -7,8 +7,8 @@ pub mod filter;
 pub mod fuzzy;
 pub mod normalize;
 
-pub use dedup::{DedupAnchor, DedupKey, app_id_for, backup_file_name, icon_cache_key};
-pub use filter::{Filter, SearchHit, search, search_apps};
+pub use dedup::{app_id_for, backup_file_name, icon_cache_key, DedupAnchor, DedupKey};
+pub use filter::{search, search_apps, Filter, SearchHit};
 pub use fuzzy::{fuzzy_match, fuzzy_match_fields};
 pub use normalize::{normalize_name, normalize_path_for_compare};
 

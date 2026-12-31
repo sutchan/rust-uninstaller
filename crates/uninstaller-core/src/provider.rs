@@ -12,6 +12,7 @@
 //! 3. [`ProtectedOps`] 入参只能是 [`SafePath`] / [`SafeRegKey`]（纯词法新类型，构造即校验，E-11）。
 
 pub mod records;
+pub mod records_ops;
 pub mod records_system;
 
 #[cfg(any(test, feature = "test-support"))]
@@ -27,9 +28,10 @@ use crate::types::trace::{TraceRecord, TraceSession};
 use crate::types::trace_enums::DegradeReason;
 
 pub use records::{
-    DeleteOptions, IconData, IconSpec, LockInfo, OpOutcome, ParsedCommand, PlatformCapabilities,
-    ProcessInfo, RawAppRecord, RunOutcome, ShellVerb, StoreScanOutcome, SystemPaths, Timestamp,
+    IconData, IconSpec, LockInfo, PlatformCapabilities, ProcessInfo, RawAppRecord,
+    StoreScanOutcome, SystemPaths, Timestamp,
 };
+pub use records_ops::{DeleteOptions, OpOutcome, ParsedCommand, RunOutcome, ShellVerb};
 pub use records_system::{
     AssocRecord, CancelToken, ComFilter, ComRecord, ElevationState, ServiceRecord, ShortcutRecord,
     TaskRecord, TaskSpec, TraceScope,
@@ -78,7 +80,12 @@ pub trait ProcessProvider {
 /// 卸载器与外部动作执行（必须经 Job Object 隔离）。
 pub trait CommandRunner {
     /// 受监督执行（`CREATE_SUSPENDED` → Assign → Resume）；不以退出码单独判定成功。
-    fn run_supervised(&self, cmd: &ParsedCommand, timeout: Duration, cancel: &CancelToken) -> RunOutcome;
+    fn run_supervised(
+        &self,
+        cmd: &ParsedCommand,
+        timeout: Duration,
+        cancel: &CancelToken,
+    ) -> RunOutcome;
     /// Shell 执行/跳转（浏览器打开、runas 重新启动）。
     fn shell_exec(&self, target: &str, verb: ShellVerb) -> Result<(), CoreError>;
 }

@@ -1,19 +1,18 @@
 // crates/uninstaller-core/src/provider/fake_ops.rs v0.1.0
-//! `FakePlatformProvider` 的受保护写操作与只读查询实现（`ProtectedOps`、服务/COM/Shell/
-//! 任务计划/追踪/提权）。所有方法只记录调用，不产生系统副作用。
+//! `FakePlatformProvider` 的受保护写操作、提权与追踪实现
+//! （`ProtectedOps` / `ElevationProvider` / `TraceProvider`）。只读查询见 `fake_query.rs`。
 
 use std::path::{Path, PathBuf};
 
-use crate::errors::{CoreError, ErrorCode};
+use crate::errors::CoreError;
 use crate::policy::safe::{SafePath, SafeRegKey};
+use crate::provider::fake::FakePlatformProvider;
+use crate::provider::records_ops::{DeleteOptions, OpOutcome};
+use crate::provider::records_system::{ElevationState, TaskSpec, TraceScope};
+use crate::provider::{ElevationProvider, ProtectedOps, TraceProvider};
 use crate::types::pending::PendingDeleteEntry;
 use crate::types::trace::{TraceRecord, TraceSession};
 use crate::types::trace_enums::{DegradeReason, TraceProviderKind, TraceSessionStatus};
-
-use super::fake::FakePlatformProvider;
-use super::records::{DeleteOptions, OpOutcome};
-use super::records_system::{AssocRecord, ComFilter, ComRecord, ServiceRecord, ShortcutRecord, TaskRecord, TaskSpec, TraceScope};
-use super::{ComProvider, ElevationProvider, ProtectedOps, SchedulerProvider, ServiceProvider, ShellProvider, TraceProvider};
 
 impl ProtectedOps for FakePlatformProvider {
     fn delete_files(&self, paths: &[SafePath], _opts: &DeleteOptions) -> Vec<OpOutcome> {
@@ -28,53 +27,73 @@ impl ProtectedOps for FakePlatformProvider {
     }
 
     fn delete_registry_key(&self, key: &SafeRegKey) -> OpOutcome {
-        self.ops_log.borrow_mut().push(format!("delete_registry_key {}", key.as_str()));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("delete_registry_key {}", key.as_str()));
         OpOutcome::success()
     }
 
     fn delete_registry_value(&self, key: &SafeRegKey, name: &str) -> OpOutcome {
-        self.ops_log.borrow_mut().push(format!("delete_registry_value {} :: {name}", key.as_str()));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("delete_registry_value {} :: {name}", key.as_str()));
         OpOutcome::success()
     }
 
     fn export_reg_backup(&self, key: &SafeRegKey, dir: &Path) -> Result<PathBuf, CoreError> {
         let seq = self.ops_log.borrow().len();
-        self.ops_log.borrow_mut().push(format!("export_reg_backup {}", key.as_str()));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("export_reg_backup {}", key.as_str()));
         Ok(dir.join(format!("{seq}-fake.reg")))
     }
 
     fn service_stop(&self, name: &str) -> OpOutcome {
-        self.ops_log.borrow_mut().push(format!("service_stop {name}"));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("service_stop {name}"));
         OpOutcome::success()
     }
 
     fn service_delete(&self, name: &str) -> OpOutcome {
-        self.ops_log.borrow_mut().push(format!("service_delete {name}"));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("service_delete {name}"));
         OpOutcome::success()
     }
 
     fn unpin(&self, lnk: &SafePath) -> OpOutcome {
-        self.ops_log.borrow_mut().push(format!("unpin {}", lnk.as_str()));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("unpin {}", lnk.as_str()));
         OpOutcome::success()
     }
 
     fn assoc_delete(&self, prog_id: &str) -> OpOutcome {
-        self.ops_log.borrow_mut().push(format!("assoc_delete {prog_id}"));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("assoc_delete {prog_id}"));
         OpOutcome::success()
     }
 
     fn task_enable(&self, path: &str, enabled: bool) -> OpOutcome {
-        self.ops_log.borrow_mut().push(format!("task_enable {path} {enabled}"));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("task_enable {path} {enabled}"));
         OpOutcome::success()
     }
 
     fn task_delete(&self, path: &str) -> OpOutcome {
-        self.ops_log.borrow_mut().push(format!("task_delete {path}"));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("task_delete {path}"));
         OpOutcome::success()
     }
 
     fn task_create(&self, spec: &TaskSpec) -> OpOutcome {
-        self.ops_log.borrow_mut().push(format!("task_create {}", spec.task_path));
+        self.ops_log
+            .borrow_mut()
+            .push(format!("task_create {}", spec.task_path));
         OpOutcome::success()
     }
 
@@ -90,58 +109,8 @@ impl ProtectedOps for FakePlatformProvider {
     }
 }
 
-impl ServiceProvider for FakePlatformProvider {
-    fn enum_services(&self) -> Vec<ServiceRecord> {
-        self.services.clone()
-    }
-
-    fn query_service(&self, name: &str) -> Option<ServiceRecord> {
-        self.services.iter().find(|s| s.name.eq_ignore_ascii_case(name)).cloned()
-    }
-}
-
-impl ComProvider for FakePlatformProvider {
-    fn enum_com(&self, filter: &ComFilter) -> Vec<ComRecord> {
-        self.com_records
-            .iter()
-            .filter(|r| {
-                filter
-                    .clsid
-                    .as_ref()
-                    .is_none_or(|c| r.clsid.eq_ignore_ascii_case(c))
-                    && filter.name_contains.as_ref().is_none_or(|n| r.name.to_lowercase().contains(&n.to_lowercase()))
-                    && filter.server_path_contains.as_ref().is_none_or(|p| {
-                        r.inproc_server.as_ref().is_some_and(|s| s.to_lowercase().contains(&p.to_lowercase()))
-                            || r.local_server.as_ref().is_some_and(|s| s.to_lowercase().contains(&p.to_lowercase()))
-                    })
-            })
-            .cloned()
-            .collect()
-    }
-}
-
-impl ShellProvider for FakePlatformProvider {
-    fn resolve_shortcut(&self, lnk: &SafePath) -> Option<ShortcutRecord> {
-        self.shortcuts.get(&lnk.compare_key()).cloned()
-    }
-
-    fn enum_associations(&self, prog_id: &str) -> Vec<AssocRecord> {
-        self.associations.get(prog_id).cloned().unwrap_or_default()
-    }
-}
-
-impl SchedulerProvider for FakePlatformProvider {
-    fn enum_tasks(&self) -> Vec<TaskRecord> {
-        self.tasks.clone()
-    }
-
-    fn query_task(&self, path: &str) -> Option<TaskRecord> {
-        self.tasks.iter().find(|t| t.path.eq_ignore_ascii_case(path)).cloned()
-    }
-}
-
 impl ElevationProvider for FakePlatformProvider {
-    fn elevation_state(&self) -> super::records_system::ElevationState {
+    fn elevation_state(&self) -> ElevationState {
         self.elevation
     }
 
@@ -186,10 +155,4 @@ impl TraceProvider for FakePlatformProvider {
     fn degradations(&self) -> Vec<DegradeReason> {
         self.trace_degradations.clone()
     }
-}
-
-/// 测试辅助：构造失败结果（供外部契约测试复用）。
-#[must_use]
-pub fn op_failed(code: ErrorCode) -> OpOutcome {
-    OpOutcome::failed(CoreError::new(code, "fake", "fake-target", "hint.retry", "fake failure"))
 }

@@ -26,8 +26,8 @@ manifest-portable = []
 test-support = ["uninstaller-core/test-support", "uninstaller-platform/test-support"]
 
 [dependencies]
-uninstaller-core = { path = "../uninstaller-core" }
-uninstaller-platform = { path = "../uninstaller-platform" }
+uninstaller-core = { path = "../uninstaller-core", version = "0.1.0" }
+uninstaller-platform = { path = "../uninstaller-platform", version = "0.1.0" }
 eframe = { workspace = true }
 egui = { workspace = true }
 egui_extras = { workspace = true }

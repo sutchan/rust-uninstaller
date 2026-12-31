@@ -3,7 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::trace_enums::{DegradeReason, TraceProviderKind, TraceRole, TraceSessionStatus, TraceOp, TraceTarget};
+use super::trace_enums::{
+    DegradeReason, TraceOp, TraceProviderKind, TraceRole, TraceSessionStatus, TraceTarget,
+};
 
 /// 追踪会话（`trace_sessions` 表对应结构）。
 #[derive(Clone, Debug, Serialize, Deserialize)]

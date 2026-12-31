@@ -49,6 +49,10 @@ pub struct AppSource {
 impl AppSource {
     /// 构造来源记录。
     pub fn new(kind: AppSourceKind, source_key: impl Into<String>, limited_access: bool) -> Self {
-        Self { kind, source_key: source_key.into(), limited_access }
+        Self {
+            kind,
+            source_key: source_key.into(),
+            limited_access,
+        }
     }
 }

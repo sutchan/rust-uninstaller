@@ -5,7 +5,11 @@
 //! `ProtectedRules` 注入），因此这里只放与根目录无关的相对片段与名称表。
 
 /// 受保护发布者（已归一化：小写、折叠空白）。
-pub const PROTECTED_PUBLISHERS: &[&str] = &["microsoft corporation", "microsoft windows", "microsoft® windows®"];
+pub const PROTECTED_PUBLISHERS: &[&str] = &[
+    "microsoft corporation",
+    "microsoft windows",
+    "microsoft® windows®",
+];
 
 /// 受保护进程（映像名小写；永不终止）。
 pub const PROTECTED_PROCESSES: &[&str] = &[
@@ -36,7 +40,8 @@ pub const PROTECTED_SERVICES: &[&str] = &[
 ];
 
 /// `%WINDIR%` 下受保护子目录（含 `%WINDIR%` 本身，见 `ProtectedRules::is_protected_path`）。
-pub const WINDIR_PROTECTED_SUBDIRS: &[&str] = &["system32", "syswow64", "winsxs", "installer", "fonts"];
+pub const WINDIR_PROTECTED_SUBDIRS: &[&str] =
+    &["system32", "syswow64", "winsxs", "installer", "fonts"];
 
 /// `%PROGRAMDATA%` 下受保护子目录。
 pub const PROGRAM_DATA_PROTECTED_SUBDIRS: &[&str] = &["microsoft"];

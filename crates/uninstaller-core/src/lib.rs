@@ -21,11 +21,11 @@ pub mod version;
 pub mod prelude {
     pub use crate::db::{DbReply, DbRequest, DbSink};
     pub use crate::errors::{CoreError, ErrorCode, ErrorDetail};
-    pub use crate::i18n::{Locale, validate_language};
-    pub use crate::policy::PolicyGateway;
+    pub use crate::i18n::{validate_language, Locale};
     pub use crate::policy::risk::{RiskInput, RiskVerdict};
     pub use crate::policy::safe::{SafePath, SafeRegKey};
-    pub use crate::search::dedup::{DedupAnchor, DedupKey, app_id_for};
+    pub use crate::policy::PolicyGateway;
+    pub use crate::search::dedup::{app_id_for, DedupAnchor, DedupKey};
     pub use crate::types::cleanup::{CleanupItem, CleanupKind, CleanupOrigin, RiskLevel};
     pub use crate::types::config::AppConfig;
     pub use crate::types::group::{AppGroup, AppSource, AppSourceKind};

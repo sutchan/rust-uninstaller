@@ -34,6 +34,9 @@ allow = [
   "Unicode-3.0",
   "Unicode-DFS-2016",
   "MPL-2.0",
+  # epaint_default_fonts（egui 默认字体）内嵌字体的宽松字体许可
+  "OFL-1.1",
+  "Ubuntu-font-1.0",
 ]
 # 本项目自身：Apache-2.0（D4）
 # 注意：GPL/AGPL/LGPL 与 SSPL 一律拒绝；新增例外须按 ADR-007 由主理人裁定。

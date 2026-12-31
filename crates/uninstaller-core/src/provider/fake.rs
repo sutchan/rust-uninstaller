@@ -11,20 +11,25 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::errors::CoreError;
-use crate::types::trace::{TraceRecord, TraceSession};
+use crate::types::trace::TraceRecord;
 use crate::types::trace_enums::DegradeReason;
 
 #[path = "fake_ops.rs"]
 mod fake_ops;
+#[path = "fake_query.rs"]
+mod fake_query;
 
 use super::records::{
-    IconData, IconSpec, LockInfo, ParsedCommand, PlatformCapabilities, ProcessInfo, RawAppRecord,
-    RunOutcome, ShellVerb, StoreScanOutcome, SystemPaths, Timestamp,
+    IconData, IconSpec, LockInfo, PlatformCapabilities, ProcessInfo, RawAppRecord,
+    StoreScanOutcome, SystemPaths, Timestamp,
 };
+use super::records_ops::{ParsedCommand, RunOutcome, ShellVerb};
 use super::records_system::{
     AssocRecord, CancelToken, ComRecord, ElevationState, ServiceRecord, ShortcutRecord, TaskRecord,
 };
-use super::{AppSourceProvider, Clock, CommandRunner, IconProvider, PlatformProvider, ProcessProvider};
+use super::{
+    AppSourceProvider, Clock, CommandRunner, IconProvider, PlatformProvider, ProcessProvider,
+};
 
 /// 单测用平台替代（默认全部能力为假、空数据、时钟为 0）。
 #[derive(Default)]
@@ -88,11 +93,6 @@ impl FakePlatformProvider {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
-    }
-
-    /// 记录一次写操作调用。
-    fn record_op(&self, entry: String) {
-        self.ops_log.borrow_mut().push(entry);
     }
 }
 
@@ -172,13 +172,20 @@ impl ProcessProvider for FakePlatformProvider {
 }
 
 impl CommandRunner for FakePlatformProvider {
-    fn run_supervised(&self, cmd: &ParsedCommand, _timeout: Duration, _cancel: &CancelToken) -> RunOutcome {
+    fn run_supervised(
+        &self,
+        cmd: &ParsedCommand,
+        _timeout: Duration,
+        _cancel: &CancelToken,
+    ) -> RunOutcome {
         self.commands.borrow_mut().push(cmd.clone());
         self.run_outcome.clone()
     }
 
     fn shell_exec(&self, target: &str, verb: ShellVerb) -> Result<(), CoreError> {
-        self.shell_calls.borrow_mut().push((target.to_string(), verb));
+        self.shell_calls
+            .borrow_mut()
+            .push((target.to_string(), verb));
         Ok(())
     }
 }

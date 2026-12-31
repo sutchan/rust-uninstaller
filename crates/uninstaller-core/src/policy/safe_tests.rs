@@ -40,8 +40,11 @@ fn path_keeps_drive_root_and_handles_long_prefix_and_unc() {
 
 #[test]
 fn path_rejects_traversal_escape() {
-    assert_eq!(path_err(r"C:\Program Files\..\Windows"), "policy.path_traversal");
+    // 逃逸出盘符根：被拒绝（policy.path_traversal）
+    assert_eq!(path_err(r"C:\..\Windows"), "policy.path_traversal");
     assert_eq!(path_err(r"C:\..\.."), "policy.path_traversal");
+    // 未逃逸根的 `..` 按 GetFullPathName 等价规则折叠（§8.3 第 1 步）
+    assert_eq!(SafePath::new(r"C:\a\..\b").unwrap().as_str(), r"C:\b");
 }
 
 #[test]
@@ -54,7 +57,10 @@ fn path_rejects_empty_control_and_invalid_chars() {
 
 #[test]
 fn path_rejects_ads_and_reserved_device_names() {
-    assert_eq!(path_err(r"C:\temp\file.txt:stream"), "policy.path_traversal");
+    assert_eq!(
+        path_err(r"C:\temp\file.txt:stream"),
+        "policy.path_traversal"
+    );
     assert_eq!(path_err(r"C:\temp\CON"), "policy.path_traversal");
     assert_eq!(path_err(r"C:\temp\nul.txt"), "policy.path_traversal");
     assert_eq!(path_err(r"C:\temp\COM1"), "policy.path_traversal");
@@ -66,7 +72,8 @@ fn path_rejects_ads_and_reserved_device_names() {
 #[test]
 fn reg_key_normalizes_root_and_separators() {
     let k = SafeRegKey::new("hklm/software//Acme/App/").unwrap();
-    assert_eq!(k.as_str(), r"HKLM\SOFTWARE\Acme\App");
+    // 根键统一大写，其余段保留原文；比较键整体小写
+    assert_eq!(k.as_str(), r"HKLM\software\Acme\App");
     assert_eq!(k.root(), "HKLM");
     assert_eq!(k.compare_key(), r"hklm\software\acme\app");
 }

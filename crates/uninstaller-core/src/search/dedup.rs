@@ -98,7 +98,14 @@ pub fn app_id_from_canonical(canonical: &str) -> String {
 /// 把 16 字节格式化为 `8-4-4-4-12` 小写十六进制。
 fn format_uuid(b: &[u8; 16]) -> String {
     let hex: String = b.iter().map(|x| format!("{x:02x}")).collect();
-    format!("{}-{}-{}-{}-{}", &hex[0..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..32])
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[0..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..32]
+    )
 }
 
 /// 便捷入口：由原始字段直接得到 `AppId`。

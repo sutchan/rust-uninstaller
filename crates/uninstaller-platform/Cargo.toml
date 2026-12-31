@@ -15,7 +15,7 @@ workspace = true
 test-support = ["uninstaller-core/test-support"]
 
 [dependencies]
-uninstaller-core = { path = "../uninstaller-core" }
+uninstaller-core = { path = "../uninstaller-core", version = "0.1.0" }
 windows = { workspace = true }
 windows-core = { workspace = true }
 windows-future = { workspace = true }

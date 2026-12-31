@@ -7,7 +7,7 @@ use crate::errors::{CoreError, ErrorCode};
 use crate::types::cleanup::{CleanupKind, RiskLevel};
 
 use super::protected::ProtectedRules;
-use super::risk::{RiskInput, RiskVerdict, classify};
+use super::risk::{classify, RiskInput, RiskVerdict};
 use super::rule::ExclusionRules;
 use super::safe::{SafePath, SafeRegKey};
 
@@ -22,7 +22,10 @@ impl PolicyGateway {
     /// 由已探测的系统根目录保护表与用户排除列表装配。
     #[must_use]
     pub fn new(protected: ProtectedRules, exclusions: ExclusionRules) -> Self {
-        Self { protected, exclusions }
+        Self {
+            protected,
+            exclusions,
+        }
     }
 
     /// 标准根目录（`C:\Windows` 等）+ 空排除列表，供测试与降级装配使用。
@@ -50,10 +53,16 @@ impl PolicyGateway {
             CleanupKind::File | CleanupKind::Directory | CleanupKind::Shortcut => {
                 self.protected.is_protected_path(target)
             }
-            CleanupKind::RegistryKey | CleanupKind::RegistryValue => self.protected.is_protected_registry(target),
-            CleanupKind::Service | CleanupKind::Driver => self.protected.is_protected_service(target),
+            CleanupKind::RegistryKey | CleanupKind::RegistryValue => {
+                self.protected.is_protected_registry(target)
+            }
+            CleanupKind::Service | CleanupKind::Driver => {
+                self.protected.is_protected_service(target)
+            }
             // COM 对象/关联/任务计划按路径或键判定，由上层上下文提供
-            CleanupKind::ComObject | CleanupKind::FileAssociation | CleanupKind::ScheduledTask => false,
+            CleanupKind::ComObject | CleanupKind::FileAssociation | CleanupKind::ScheduledTask => {
+                false
+            }
         }
     }
 
@@ -95,7 +104,12 @@ impl PolicyGateway {
     ///
     /// 拒绝条件：判定为 `locked`（禁止级）→ `policy.protected_hit`；目标无法通过
     /// `SafePath`/`SafeRegKey` 纯词法校验 → 对应 `policy.*` 错误码（含穿越防护）。
-    pub fn precheck(&self, kind: CleanupKind, target: &str, verdict: &RiskVerdict) -> Result<(), CoreError> {
+    pub fn precheck(
+        &self,
+        kind: CleanupKind,
+        target: &str,
+        verdict: &RiskVerdict,
+    ) -> Result<(), CoreError> {
         if verdict.locked {
             return Err(CoreError::new(
                 ErrorCode::POLICY_PROTECTED_HIT,
@@ -110,7 +124,9 @@ impl PolicyGateway {
             CleanupKind::File | CleanupKind::Directory | CleanupKind::Shortcut => {
                 SafePath::new(target).map(|_| ())
             }
-            CleanupKind::RegistryKey | CleanupKind::RegistryValue => SafeRegKey::new(target).map(|_| ()),
+            CleanupKind::RegistryKey | CleanupKind::RegistryValue => {
+                SafeRegKey::new(target).map(|_| ())
+            }
             _ => Ok(()),
         }
     }
@@ -119,64 +135,5 @@ impl PolicyGateway {
     #[must_use]
     pub fn requires_name_confirmation(&self, verdict: &RiskVerdict) -> bool {
         verdict.risk == RiskLevel::Critical && !verdict.locked
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::PolicyGateway;
-    use crate::policy::risk::RiskInput;
-    use crate::policy::rule::ExclusionRules;
-    use crate::types::cleanup::{CleanupKind, CleanupOrigin, RiskLevel};
-
-    #[test]
-    fn classify_locks_protected_path_and_marks_rule() {
-        let gw = PolicyGateway::standard();
-        let input = RiskInput::new(CleanupKind::File, CleanupOrigin::Traced, r"c:\windows\system32\kernel32.dll");
-        let v = gw.classify(&input);
-        assert_eq!(v.risk, RiskLevel::Critical);
-        assert!(v.locked);
-        assert_eq!(v.rule_id, "risk.protected-hit");
-    }
-
-    #[test]
-    fn classify_marks_user_exclusion_and_protected_publisher_paths() {
-        let gw = PolicyGateway::new(
-            crate::policy::ProtectedRules::standard(),
-            ExclusionRules::new(&["D:\\Keep".to_string()], &[], &[]),
-        );
-        let mut input = RiskInput::new(CleanupKind::File, CleanupOrigin::Traced, r"d:\keep\a.dll");
-        input.protected_hit = false;
-        let v = gw.classify(&input);
-        assert!(v.locked);
-        assert!(gw.is_protected(CleanupKind::File, r"d:\keep\a.dll"));
-    }
-
-    #[test]
-    fn precheck_rejects_locked_and_lexically_invalid_targets() {
-        let gw = PolicyGateway::standard();
-        let mut input = RiskInput::new(CleanupKind::File, CleanupOrigin::Traced, r"c:\windows\win.ini");
-        input.in_target_install_path = false;
-        let verdict = gw.classify(&input);
-        assert!(gw.precheck(CleanupKind::File, r"c:\windows\win.ini", &verdict).is_err());
-
-        let safe_input = RiskInput::new(CleanupKind::File, CleanupOrigin::Traced, r"d:\app\a.dll");
-        let safe_verdict = gw.classify(&safe_input);
-        assert!(gw.precheck(CleanupKind::File, r"d:\app\a.dll", &safe_verdict).is_ok());
-        let err = gw.precheck(CleanupKind::File, r"d:\app\..\..\windows\win.ini", &safe_verdict);
-        assert!(err.is_err());
-        if let Err(e) = err {
-            assert_eq!(e.code().stable, "policy.path_traversal");
-        }
-    }
-
-    #[test]
-    fn user_exclusion_matches_registry_pattern() {
-        let gw = PolicyGateway::new(
-            crate::policy::ProtectedRules::standard(),
-            ExclusionRules::new(&[], &[], &["HKCU\\Software\\Shared*".to_string()]),
-        );
-        assert!(gw.is_protected(CleanupKind::RegistryKey, r"HKCU\Software\SharedThing\Key"));
-        assert!(!gw.is_protected(CleanupKind::RegistryKey, r"HKCU\Software\Acme\Key"));
     }
 }

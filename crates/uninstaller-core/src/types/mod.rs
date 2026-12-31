@@ -21,8 +21,8 @@ pub use app::{AppArch, InstalledApp, SizeUnavailable};
 pub use cleanup::{CleanupItem, CleanupKind, CleanupOrigin, OpResult, RiskLevel};
 pub use config::{AppConfig, Language, ThemeMode, ToolbarPosition};
 pub use config_sections::{
-    AutoConfig, CleanupConfig, Exclusions, LogLevel, LoggingConfig, NetworkConfig, ScanConfig, TelemetryConfig,
-    Timeouts, TracingConfig, UiConfig,
+    AutoConfig, CleanupConfig, Exclusions, LogLevel, LoggingConfig, NetworkConfig, ScanConfig,
+    TelemetryConfig, Timeouts, TracingConfig, UiConfig,
 };
 pub use config_view::{ColumnLayout, SortDirection, SortField, SortState, WindowState};
 pub use error_kind::ErrorKind;
@@ -30,4 +30,6 @@ pub use group::{AppGroup, AppSource, AppSourceKind};
 pub use pending::{PendingDeleteEntry, PendingKind, PendingState};
 pub use service::ServiceSnapshot;
 pub use trace::{TraceRecord, TraceSession};
-pub use trace_enums::{DegradeReason, TraceOp, TraceProviderKind, TraceRole, TraceSessionStatus, TraceTarget};
+pub use trace_enums::{
+    DegradeReason, TraceOp, TraceProviderKind, TraceRole, TraceSessionStatus, TraceTarget,
+};

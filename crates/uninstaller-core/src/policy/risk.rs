@@ -119,134 +119,48 @@ fn is_user_choice_key(target: &str) -> bool {
 pub fn classify(input: &RiskInput<'_>) -> RiskVerdict {
     // 规则 1：命中受保护路径/注册表分支/用户排除列表 → critical + locked
     if input.protected_hit || input.user_exclusion_hit {
-        return RiskVerdict { risk: RiskLevel::Critical, locked: true, rule_id: rule_id::RISK_PROTECTED_HIT };
+        return RiskVerdict {
+            risk: RiskLevel::Critical,
+            locked: true,
+            rule_id: rule_id::RISK_PROTECTED_HIT,
+        };
     }
     // 规则 2：系统级目标 → critical（非 locked，走等级 3 确认）
     if is_system_tier(input.kind, input.target) {
-        return RiskVerdict { risk: RiskLevel::Critical, locked: false, rule_id: rule_id::RISK_SYSTEM_TIER };
+        return RiskVerdict {
+            risk: RiskLevel::Critical,
+            locked: false,
+            rule_id: rule_id::RISK_SYSTEM_TIER,
+        };
     }
     // 规则 3：共享目录或模糊命中 → caution
     if input.shared_location || input.fuzzy_match {
-        return RiskVerdict { risk: RiskLevel::Caution, locked: false, rule_id: rule_id::RISK_SHARED_OR_FUZZY };
+        return RiskVerdict {
+            risk: RiskLevel::Caution,
+            locked: false,
+            rule_id: rule_id::RISK_SHARED_OR_FUZZY,
+        };
     }
     // 规则 4：追踪记录精确命中（已还原且操作类型属于 Create/Write/Rename）→ safe
     if input.origin == CleanupOrigin::Traced && input.resolved && input.operation_allowed {
-        return RiskVerdict { risk: RiskLevel::Safe, locked: false, rule_id: rule_id::RISK_TRACED_EXACT };
+        return RiskVerdict {
+            risk: RiskLevel::Safe,
+            locked: false,
+            rule_id: rule_id::RISK_TRACED_EXACT,
+        };
     }
     // 规则 5：位于目标安装目录子树内且名称/发布者精确匹配 → safe
     if input.in_target_install_path && input.exact_identity {
-        return RiskVerdict { risk: RiskLevel::Safe, locked: false, rule_id: rule_id::RISK_INSTALL_PATH_EXACT };
+        return RiskVerdict {
+            risk: RiskLevel::Safe,
+            locked: false,
+            rule_id: rule_id::RISK_INSTALL_PATH_EXACT,
+        };
     }
     // 规则 6：其余启发式命中 → caution
-    RiskVerdict { risk: RiskLevel::Caution, locked: false, rule_id: rule_id::RISK_HEURISTIC_OTHER }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{RiskInput, RiskVerdict, classify, default_selected, is_system_tier};
-    use crate::types::cleanup::{CleanupKind, CleanupOrigin, RiskLevel};
-
-    #[test]
-    fn protected_hit_is_critical_and_locked() {
-        let mut input = RiskInput::new(CleanupKind::File, CleanupOrigin::Traced, r"c:\windows\system32\x.dll");
-        input.protected_hit = true;
-        let v = classify(&input);
-        assert_eq!(v.risk, RiskLevel::Critical);
-        assert!(v.locked);
-        assert_eq!(v.rule_id, "risk.protected-hit");
-        assert!(!v.default_selected());
-        assert!(!v.requires_name_confirmation());
-    }
-
-    #[test]
-    fn user_exclusion_locks_otherwise_safe_item() {
-        let mut input = RiskInput::new(CleanupKind::File, CleanupOrigin::Traced, r"d:\app\a.dll");
-        input.user_exclusion_hit = true;
-        let v = classify(&input);
-        assert_eq!(v.rule_id, "risk.protected-hit");
-        assert!(v.locked);
-    }
-
-    #[test]
-    fn service_and_driver_are_system_tier_critical_not_locked() {
-        let v = classify(&RiskInput::new(CleanupKind::Service, CleanupOrigin::Heuristic, "acmesvc"));
-        assert_eq!(v.risk, RiskLevel::Critical);
-        assert!(!v.locked);
-        assert_eq!(v.rule_id, "risk.system-tier");
-        assert!(v.requires_name_confirmation());
-        assert!(is_system_tier(CleanupKind::ScheduledTask, r"\microsoft\windows\foo"));
-        assert!(!is_system_tier(CleanupKind::ScheduledTask, r"\acme\update"));
-    }
-
-    #[test]
-    fn system_com_and_user_choice_are_system_tier() {
-        assert!(is_system_tier(CleanupKind::ComObject, r"c:\windows\system32\shell32.dll"));
-        assert!(is_system_tier(
-            CleanupKind::RegistryKey,
-            r"hkcu\software\microsoft\windows\currentversion\explorer\fileexts\.txt\userchoice"
-        ));
-        assert!(!is_system_tier(CleanupKind::RegistryKey, r"hkcu\software\acme\app"));
-    }
-
-    #[test]
-    fn shared_or_fuzzy_is_caution() {
-        let mut input = RiskInput::new(CleanupKind::File, CleanupOrigin::Heuristic, r"c:\programdata\x.dat");
-        input.shared_location = true;
-        let v = classify(&input);
-        assert_eq!(v.risk, RiskLevel::Caution);
-        assert_eq!(v.rule_id, "risk.shared-or-fuzzy");
-        input.shared_location = false;
-        input.fuzzy_match = true;
-        assert_eq!(classify(&input).rule_id, "risk.shared-or-fuzzy");
-    }
-
-    #[test]
-    fn traced_resolved_record_is_safe() {
-        let v = classify(&RiskInput::new(CleanupKind::File, CleanupOrigin::Traced, r"d:\app\a.dll"));
-        assert_eq!(v.risk, RiskLevel::Safe);
-        assert_eq!(v.rule_id, "risk.traced-exact");
-        assert!(v.default_selected());
-    }
-
-    #[test]
-    fn unresolved_trace_falls_through_to_heuristic_rules() {
-        let mut input = RiskInput::new(CleanupKind::File, CleanupOrigin::Traced, r"d:\app\a.dll");
-        input.resolved = false;
-        input.in_target_install_path = true;
-        input.exact_identity = true;
-        let v = classify(&input);
-        assert_eq!(v.rule_id, "risk.install-path-exact");
-        input.in_target_install_path = false;
-        let v2 = classify(&input);
-        assert_eq!(v2.risk, RiskLevel::Caution);
-        assert_eq!(v2.rule_id, "risk.heuristic-other");
-    }
-
-    #[test]
-    fn install_path_exact_is_safe_but_requires_exact_identity() {
-        let mut input = RiskInput::new(CleanupKind::RegistryKey, CleanupOrigin::Heuristic, r"hkcu\software\acme");
-        input.in_target_install_path = true;
-        input.exact_identity = true;
-        assert_eq!(classify(&input).rule_id, "risk.install-path-exact");
-        input.exact_identity = false;
-        assert_eq!(classify(&input).rule_id, "risk.heuristic-other");
-    }
-
-    #[test]
-    fn heuristic_other_is_caution_not_selected_by_default() {
-        let v = classify(&RiskInput::new(CleanupKind::Shortcut, CleanupOrigin::Heuristic, r"c:\users\a\desktop\x.lnk"));
-        assert_eq!(v.risk, RiskLevel::Caution);
-        assert!(!v.locked);
-        assert!(!v.default_selected());
-    }
-
-    #[test]
-    fn default_selection_formula_matches_data_model() {
-        assert!(default_selected(RiskLevel::Safe, false));
-        assert!(!default_selected(RiskLevel::Safe, true));
-        assert!(!default_selected(RiskLevel::Caution, false));
-        assert!(!default_selected(RiskLevel::Critical, false));
-        let locked_safe = RiskVerdict { risk: RiskLevel::Safe, locked: true, rule_id: "risk.protected-hit" };
-        assert!(!locked_safe.default_selected());
+    RiskVerdict {
+        risk: RiskLevel::Caution,
+        locked: false,
+        rule_id: rule_id::RISK_HEURISTIC_OTHER,
     }
 }

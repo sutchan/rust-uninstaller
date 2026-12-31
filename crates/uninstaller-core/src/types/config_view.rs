@@ -38,7 +38,10 @@ pub struct SortState {
 
 impl Default for SortState {
     fn default() -> Self {
-        Self { field: SortField::Name, direction: SortDirection::Ascending }
+        Self {
+            field: SortField::Name,
+            direction: SortDirection::Ascending,
+        }
     }
 }
 
@@ -57,7 +60,12 @@ pub struct ColumnLayout {
 
 impl Default for ColumnLayout {
     fn default() -> Self {
-        Self { name_px: 320.0, size_px: 110.0, installed_px: 130.0, traced_px: 72.0 }
+        Self {
+            name_px: 320.0,
+            size_px: 110.0,
+            installed_px: 130.0,
+            traced_px: 72.0,
+        }
     }
 }
 
@@ -76,6 +84,11 @@ pub struct WindowState {
 
 impl Default for WindowState {
     fn default() -> Self {
-        Self { width: 1100.0, height: 720.0, maximized: false, detail_panel_px: 360.0 }
+        Self {
+            width: 1100.0,
+            height: 720.0,
+            maximized: false,
+            detail_panel_px: 360.0,
+        }
     }
 }

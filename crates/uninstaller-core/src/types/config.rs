@@ -7,8 +7,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::config_sections::{
-    AutoConfig, CleanupConfig, Exclusions, LoggingConfig, NetworkConfig, ScanConfig, TelemetryConfig, Timeouts,
-    TracingConfig, UiConfig,
+    AutoConfig, CleanupConfig, Exclusions, LoggingConfig, NetworkConfig, ScanConfig,
+    TelemetryConfig, Timeouts, TracingConfig, UiConfig,
 };
 use super::config_view::{ColumnLayout, SortState, WindowState};
 
