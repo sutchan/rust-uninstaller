@@ -38,7 +38,7 @@ pub fn extract_icon(spec: &IconSpec) -> Option<IconData> {
         }),
         None => {
             tracing::warn!(
-                code = "scan.icon_failed",
+                code = uninstaller_core::errors::codes::SCAN_ICON_FAILED.stable,
                 source = %spec.source_path,
                 size = spec.size,
                 "图标提取失败，回退默认图标"

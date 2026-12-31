@@ -4,6 +4,7 @@
 //! 使用 `winreg` 显式指定 `KEY_WOW64_64KEY` / `KEY_WOW64_32KEY`，避免 WOW64 重定向混淆；
 //! 单个损坏键或不可读字段只记 Warn + 降级标记，绝不中断扫描。
 
+use uninstaller_core::errors::codes::{SCAN_SOURCE_ACCESS_DENIED, SCAN_SOURCE_DEGRADED};
 use uninstaller_core::types::app::AppArch;
 use uninstaller_core::types::group::AppSourceKind;
 use winreg::enums::{
@@ -100,7 +101,7 @@ pub fn scan_uninstall_views() -> RegistryOutcome {
             Err(err) => {
                 outcome.degradations.push(RegistryDegradation {
                     target: view.key_prefix().to_string(),
-                    code: "scan.source_access_denied",
+                    code: SCAN_SOURCE_ACCESS_DENIED.stable,
                     message: format!("卸载键视图不可读: {}", io_error_tag(&err)),
                 });
                 continue;
@@ -119,7 +120,7 @@ fn scan_view(root: &RegKey, view: RegistryView, outcome: &mut RegistryOutcome) {
             Err(err) => {
                 outcome.degradations.push(RegistryDegradation {
                     target: view.key_prefix().to_string(),
-                    code: "scan.source_degraded",
+                    code: SCAN_SOURCE_DEGRADED.stable,
                     message: format!("子键枚举中断: {}", io_error_tag(&err)),
                 });
                 continue;
@@ -131,7 +132,7 @@ fn scan_view(root: &RegKey, view: RegistryView, outcome: &mut RegistryOutcome) {
             Err(err) => {
                 outcome.degradations.push(RegistryDegradation {
                     target: crate::win::join_reg_path(view.key_prefix(), &name),
-                    code: "scan.source_access_denied",
+                    code: SCAN_SOURCE_ACCESS_DENIED.stable,
                     message: format!("损坏或受限卸载键: {}", io_error_tag(&err)),
                 });
                 continue;

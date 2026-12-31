@@ -3,6 +3,7 @@
 //!
 //! 当 `msi.dll` 不可用或调用失败时返回带降级原因的空结果，不伪造「成功枚举 0 条」。
 
+use uninstaller_core::errors::codes::SCAN_SOURCE_DEGRADED;
 use uninstaller_core::provider::records::RawAppRecord;
 use uninstaller_core::types::app::AppArch;
 use uninstaller_core::types::group::{AppSource, AppSourceKind};
@@ -33,7 +34,7 @@ pub fn scan_msi_products() -> RegistryOutcome {
         if status != ERROR_SUCCESS {
             outcome.degradations.push(RegistryDegradation {
                 target: "MsiEnumProductsW".to_string(),
-                code: "scan.source_degraded",
+                code: SCAN_SOURCE_DEGRADED.stable,
                 message: format!("MSI 产品枚举不可用，已降级为仅注册表键: win32={status}"),
             });
             break;
@@ -47,7 +48,7 @@ pub fn scan_msi_products() -> RegistryOutcome {
         let Some(name) = read_property(&product_code, "ProductName") else {
             outcome.degradations.push(RegistryDegradation {
                 target: source_key.clone(),
-                code: "scan.source_degraded",
+                code: SCAN_SOURCE_DEGRADED.stable,
                 message: "MSI 产品名不可读，已跳过该条".to_string(),
             });
             index = index.saturating_add(1);

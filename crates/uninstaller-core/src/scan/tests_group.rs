@@ -7,7 +7,7 @@ use crate::provider::contract_tests::assert_app_source_contract;
 use crate::provider::fake::FakePlatformProvider;
 use crate::provider::records::StoreScanOutcome;
 use crate::provider::AppSourceProvider;
-use crate::types::group::{AppGroup, AppSourceKind};
+use crate::types::group::{AppGroup, AppSource, AppSourceKind};
 
 use super::convert::parse_install_date;
 use super::group::{classify_group, GroupInput};
@@ -89,4 +89,49 @@ fn fake_provider_passes_same_l2_contract_assertions() {
         ..FakePlatformProvider::default()
     };
     assert_app_source_contract(&fake as &dyn AppSourceProvider, true);
+}
+
+#[test]
+fn install_date_validates_month_days_and_source_priority_uses_highest() {
+    assert_eq!(parse_install_date("20260231"), None, "2 月没有 31 日");
+    assert_eq!(parse_install_date("20260229"), None, "2026 不是闰年");
+    assert_eq!(
+        parse_install_date("20240229"),
+        Some(1_709_164_800),
+        "2024 是闰年，2 月 29 日合法"
+    );
+    assert_eq!(parse_install_date("20260431"), None, "4 月只有 30 天");
+    assert_eq!(parse_install_date("20261301"), None, "13 月非法");
+    assert_eq!(parse_install_date("20260100"), None, "0 日非法");
+    assert_eq!(parse_install_date("20260010"), None, "0 月非法");
+
+    // source_priority 取全部来源中的最高优先级，与来源追加顺序无关
+    let rec = record(
+        "Priority App",
+        "Contoso",
+        AppSourceKind::RegistryUninstall32,
+        r"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{PRI}",
+    );
+    let mut app = super::convert::to_installed_app(&rec, &ScanConfig::default());
+    assert_eq!(super::dedup_merge::source_priority(&app), 3);
+    app.sources.push(AppSource::new(
+        AppSourceKind::AppxPackage,
+        "Appx\\Pkg",
+        false,
+    ));
+    assert_eq!(
+        super::dedup_merge::source_priority(&app),
+        3,
+        "追加低优先级来源不拉低既有优先级"
+    );
+    app.sources.push(AppSource::new(
+        AppSourceKind::MsiProduct,
+        "MSI\\{PRI}",
+        false,
+    ));
+    assert_eq!(
+        super::dedup_merge::source_priority(&app),
+        5,
+        "多条来源时取最高优先级（MSI）"
+    );
 }

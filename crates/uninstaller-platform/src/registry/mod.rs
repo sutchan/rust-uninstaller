@@ -1,9 +1,18 @@
 // crates/uninstaller-platform/src/registry/mod.rs v0.1.0
 //! 注册表数据源（三视图卸载键 + MSI 产品；docs/ARCHITECTURE.md §6.1）。
+//!
+//! 聚合与降级日志由 `WindowsProvider` 统一负责（`scan_registry_views` / `scan_msi_products`
+//! 各自调用 [`RegistryOutcome::log_degradations`]），本模块不再提供会重复打印日志的第二套聚合入口。
 
+pub mod fields;
 pub mod installer_products;
 pub mod read;
 pub mod uninstall_keys;
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod tests_views;
 
 use uninstaller_core::provider::records::RawAppRecord;
 
@@ -28,21 +37,10 @@ pub struct RegistryOutcome {
 }
 
 impl RegistryOutcome {
-    /// 把降级明细输出为 `scan.*` Warn 日志。
+    /// 把降级明细输出为 `scan.*` Warn 日志（每个来源调用一次，避免重复日志）。
     pub fn log_degradations(&self) {
         for d in &self.degradations {
             tracing::warn!(code = d.code, target = %d.target, message = %d.message, "注册表扫描降级");
         }
     }
-}
-
-/// 扫描三视图卸载键与 MSI 产品，供 `WindowsProvider` 聚合。
-#[must_use]
-pub fn scan_all_sources() -> RegistryOutcome {
-    let mut outcome = uninstall_keys::scan_uninstall_views();
-    let msi = installer_products::scan_msi_products();
-    outcome.records.extend(msi.records);
-    outcome.degradations.extend(msi.degradations);
-    outcome.log_degradations();
-    outcome
 }

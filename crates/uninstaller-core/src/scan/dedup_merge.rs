@@ -7,12 +7,20 @@ use crate::types::app::InstalledApp;
 use crate::types::group::{AppGroup, AppSource, AppSourceKind};
 
 /// 来源优先级（数值越大越优先作为主记录）。
+///
+/// 取该应用**全部来源中最高的优先级**（而非只看首条来源），
+/// 使合并后的记录不因来源追加顺序而改变主记录选择结果。
 #[must_use]
 pub fn source_priority(app: &InstalledApp) -> u8 {
-    let kind = app
-        .sources
-        .first()
-        .map_or(AppSourceKind::Manual, |s| s.kind);
+    app.sources
+        .iter()
+        .map(|s| priority_of_kind(s.kind))
+        .max()
+        .unwrap_or_else(|| priority_of_kind(AppSourceKind::Manual))
+}
+
+/// 单个来源类型的优先级权值（MSI 最高、手工最低）。
+fn priority_of_kind(kind: AppSourceKind) -> u8 {
     match kind {
         AppSourceKind::MsiProduct | AppSourceKind::MsiInstallProperties => 5,
         AppSourceKind::RegistryUninstall64 => 4,

@@ -66,6 +66,12 @@ pub fn apply_estimated_sizes(
                 target: path.to_string(),
                 message: "大小估算预算为零，已标记估算上限".to_string(),
             });
+            // 与 Err 分支保持一致：降级同时输出 Warn 日志
+            crate::scan::pipeline::warn_degradation(
+                SCAN_SIZE_UNAVAILABLE,
+                path,
+                "大小估算预算为零，已降级标记为估算上限",
+            );
             continue;
         }
         match estimator(path) {

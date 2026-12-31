@@ -33,9 +33,22 @@ pub fn icon_to_rgba(hicon: HICON, target_size: u32) -> Option<(u32, u32, Vec<u8>
         cleanup_bitmaps(&info);
         return None;
     }
-    let width = u32::try_from(bmp.bmWidth).ok()?;
+    // 早退前必须释放 GetIconInfo 分配的位图句柄，否则 hbmColor/hbmMask 泄漏
+    let width = match u32::try_from(bmp.bmWidth) {
+        Ok(value) => value,
+        Err(_) => {
+            cleanup_bitmaps(&info);
+            return None;
+        }
+    };
     // 掩码位图高度为彩色图标的 2 倍（AND + XOR 掩码）
-    let raw_height = u32::try_from(bmp.bmHeight).ok()?;
+    let raw_height = match u32::try_from(bmp.bmHeight) {
+        Ok(value) => value,
+        Err(_) => {
+            cleanup_bitmaps(&info);
+            return None;
+        }
+    };
     let height = if info.hbmColor.is_invalid() {
         raw_height / 2
     } else {
