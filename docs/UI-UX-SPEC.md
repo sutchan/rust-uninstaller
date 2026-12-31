@@ -5,7 +5,7 @@
 | 文档路径 | `docs/UI-UX-SPEC.md` |
 | 产品版本 | `0.1.0` |
 | 版本展示 | `V0.1.0· build 2612301639` |
-| 文档状态 | 基线已确认，待开发实施（M0 阶段，仅文档） |
+| 文档状态 | 基线已确认，待开发实施（M0 文档基线已交付；M1 首批落码进行中，见 `docs/STATE.md`） |
 | 责任人 | 高见远（架构师） |
 | 需求来源 | `docs/PRD.md`（FR-01~FR-14、NFR-01~NFR-08） |
 | 关联文档 | `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md` |

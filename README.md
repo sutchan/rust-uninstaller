@@ -3,11 +3,11 @@
 ![version](https://img.shields.io/badge/version-V0.1.0%C2%B7%20build%202612301639-blue?style=flat-square)
 ![platform](https://img.shields.io/badge/platform-Windows%207%20%7C%208%20%7C%208.1%20%7C%2010%20%7C%2011-informational?style=flat-square)
 ![tech](https://img.shields.io/badge/Rust%20%2B%20egui%2Feframe-native-orange?style=flat-square)
-![status](https://img.shields.io/badge/status-docs%20baseline-yellow?style=flat-square)
+![status](https://img.shields.io/badge/status-M1%20in%20progress-yellow?style=flat-square)
 
 **Windows 桌面端专业卸载与系统清理工具**，使用纯 Rust 原生 GUI（egui/eframe）实现。统一呈现桌面应用、系统组件、隐藏项与 Microsoft Store 应用，提供卸载向导、残留文件与注册表清理、强制卸载、批量操作、启动项管理与安装追踪，并以风险分级、二次确认与完整日志保证过程可控、可审计。
 
-> 当前版本 `0.1.0` 为**文档基线**：仓库仅包含产品与项目文档，尚未创建 Rust 源码或 Cargo 工程。所有功能均处于需求与设计阶段，文档中描述的能力不代表已实现。
+> 当前版本 `0.1.0` 为**M0 文档基线 + M1 首批落码**：文档体系（`docs/` 16 份 + 根配置）已交付；Rust 三 crate 工作区与 `crates/uninstaller-core` 规则基座已落盘（T01~T03 完成、T07/T08 代码完成，构建与覆盖率判据受本机环境阻塞，见 [`docs/STATE.md`](docs/STATE.md)），M1 的列表、搜索、详情、权限与 i18n 界面（T09~T16）尚未实现。功能行为以发布版本为准。
 
 ---
 
@@ -53,15 +53,15 @@
 | [`docs/CLI-REFERENCE.md`](docs/CLI-REFERENCE.md) | 命令行参考：调用约定、5 个公开参数的语法与退出码语义（0 成功 / 非 0 失败；数值映射由 M4 固化）、内部参数（非用户接口）、平台与运行模式差异、安全与审计 | 已交付（设计期参考） |
 | [`docs/API-REFERENCE.md`](docs/API-REFERENCE.md) | 接口参考（设计期）：crate 公开面、核心数据契约、trait 与服务接口、事件与状态机、错误码、API 稳定性政策 | 已交付（设计期参考） |
 | [`docs/EXAMPLES.md`](docs/EXAMPLES.md) | 示例集：配置、便携布局、命令行、管理员场景、数据格式与安全反例 | 已交付（设计期参考） |
-| [`docs/TASKS.md`](docs/TASKS.md) | 唯一任务清单：M0~M6 任务（M1 细粒度 T01~T16、M2~M6 粗粒度 T18~T22）、已完成区 T17「M0 收口」与 T23「文档体系与一致性更新」、可核对验收判据与待裁决登记 D1~D12 | 已交付（执行约定） |
+| [`docs/TASKS.md`](docs/TASKS.md) | 唯一任务清单：M0~M6 任务（M1 细粒度 T01~T16、M2~M6 粗粒度 T18~T22）、已完成区（T17「M0 收口」、T23「文档体系与一致性更新」、T05、T04、T06、T01~T03）、受阻任务 T07/T08 的卡点、可核对验收判据与待裁决登记 D1~D12 | 已交付（执行约定） |
 | [`docs/STATE.md`](docs/STATE.md) | 项目状态：当前里程碑与阶段、本轮进展、已知坑、下一步与裁决状态（只保留最近一轮） | 已交付（执行约定） |
 | [`PROMPT.md`](PROMPT.md) | 项目接力执行指令：每轮循环、验收命令 V1~V5、停止条件与输出格式（由主理人维护、执行者只读，非产品文档） | 已交付（执行约定） |
 | [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) | 贡献指南：开发环境、分支与提交规范、评审流程，以及缺陷与功能请求的反馈方式 | 已交付（社区指南） |
-| [`CHANGELOG.md`](CHANGELOG.md) | 版本变更记录（随版本号同步，当前记录 0.1.0 文档基线） | 已交付（根配置） |
+| [`CHANGELOG.md`](CHANGELOG.md) | 版本变更记录（随版本号同步；`[0.1.0]` 为文档基线，`[Unreleased]` 记 M1 首批落码与文档收尾） | 已交付（根配置） |
 | [`VERSION`](VERSION) | 版本唯一来源（当前为 `0.1.0`，与 README 徽章/页脚、CHANGELOG 一致） | 已交付（根配置） |
-| [`.gitignore`](.gitignore) | 忽略规则：构建产物、会话级临时目录 `.tmp/`、测试与审计报告产物、日志与本机 OS 产物 | 已交付（根配置） |
+| [`.gitignore`](.gitignore) | 忽略规则：构建产物 `/target/`、会话级临时目录 `.tmp/`、测试与审计报告产物 `/reports/` `/coverage/`、日志与本机 OS 产物、`build.rs` 生成的 `/resources/app.rc` | 已交付（根配置） |
 
-> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 16 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`，接力执行指令 `PROMPT.md` 亦已入索引）；追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
+> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 16 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`，接力执行指令 `PROMPT.md` 亦已入索引）；当前工作树共 **89 个文件**（全仓库 Markdown 20 份 = `docs/` 16 份 + 本 README + `CHANGELOG.md` + `.github/CONTRIBUTING.md` + `PROMPT.md`，`git ls-files` 已跟踪 81 个 + 本轮新增 8 个测试/辅助源文件），Rust 工程文件 66 个，布局见下文「仓库结构」。追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
 
 状态口径：**已交付**＝该文档已定稿并纳入版本控制；**规划稿**＝依据当前需求与设计文档写成的面向使用者说明，功能随 M1~M6 落地（文中所述行为以发布版本为准）；**设计期参考**＝面向实现与评审的技术参考，不含可执行代码；**社区指南**＝贡献流程与反馈规范；**执行约定**＝接力执行流程文件（任务清单与项目状态），不参与产品文档验收口径。
 
@@ -141,7 +141,7 @@
 ### 版本规范
 
 - 产品版本：`0.1.0`。
-- 版本号单一来源：`VERSION`、本 README 的版本徽章与页脚、`CHANGELOG.md` 三处必须一致。
+- 版本号单一来源：`VERSION`、本 README 的版本徽章与页脚、`CHANGELOG.md` 三处必须一致。**本轮（M1 首批落码）保持 `0.1.0` 不升版**，待 T16 M1 出口门禁通过时统一升 `0.2.0`，并同步 `VERSION`、本 README 徽章与页脚、`CHANGELOG.md` 版本小节、全部文档信息表与 `Cargo.toml` 的 `[workspace.package].version`（决定记录在 `docs/STATE.md` 与 `CHANGELOG.md` `[Unreleased]`）。
 - 展示格式：`V0.1.0· build 2612301639`（格式 `V<MAJOR.MINOR.PATCH>· build <yymmddhhmm>`，build 编号为 `yymmddhhmm` 时间戳；本基线构建号为 `2612301639`）。
 - 里程碑版本序列：v0.1.0 文档基线 → v0.2.0 M1 → v0.3.0 M2 → v0.4.0 M3 → v0.5.0 M4 → v0.6.0 M5 → v1.0.0 M6（GA）。
 
@@ -149,51 +149,82 @@
 
 ## 构建与运行前置条件
 
-**当前状态：仓库仅含文档，没有 `Cargo.toml`、源码或可执行构建产物。** 在本基线阶段无法执行构建或运行。
+**当前状态：Rust 三 crate 工作区已落盘，但尚无可运行的产品形态。** `crates/uninstaller-app` 仅为 eframe 最小骨架与版本页脚（`src/main.rs`），M1 的列表、搜索、详情、权限与 i18n 界面（T09~T16）未实现；本机缺 Windows SDK（`kernel32.lib`/`rc.exe`）使 B1~B4 链接、`cargo test --workspace` 与 GATE-04 覆盖率判据受阻（详见 [`docs/STATE.md`](docs/STATE.md) 已知坑）。
 
-M1 里程碑引入 Rust 工程后，构建与运行的前置条件为：
+构建与运行的前置条件为：
 
 1. Rust 工具链 **1.99**（MSRV，用户裁决 D2；`rustup` 安装，含 `cargo`、`rustfmt`、`clippy`，由 `rust-toolchain.toml` 固定；`cargo` 1.99.0 已在本机实测）；
 2. MSVC 生成工具（Visual Studio Build Tools，含 Windows SDK），用于链接 Windows 系统库；
 3. Windows 10/11 x64 开发机（Win7/8.1 目标需在对应虚拟机中验证运行）；
 4. 安装版运行时需要管理员权限（`requireAdministrator`，用户拒绝 UAC 时进程不被创建）；便携版以最小权限（`asInvoker`）运行，且不执行任何需管理员权限的写入。
 
-在此之前，请以 [`docs/PRD.md`](docs/PRD.md)、[`docs/ROADMAP.md`](docs/ROADMAP.md)、[`docs/RISKS.md`](docs/RISKS.md)、[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)、[`docs/DATA-MODEL.md`](docs/DATA-MODEL.md)、[`docs/UI-UX-SPEC.md`](docs/UI-UX-SPEC.md) 与 [`docs/QA-PLAN.md`](docs/QA-PLAN.md) 作为项目现状的权威描述；面向使用者的说明见 [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) 与 [`docs/FAQ.md`](docs/FAQ.md)，面向贡献者的说明见 [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md)。
+现状、阻塞与下一步见 [`docs/STATE.md`](docs/STATE.md)；需求以 [`docs/PRD.md`](docs/PRD.md) 为唯一来源，交付节奏见 [`docs/ROADMAP.md`](docs/ROADMAP.md)、风险见 [`docs/RISKS.md`](docs/RISKS.md)、架构与数据模型见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) 与 [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md)、界面见 [`docs/UI-UX-SPEC.md`](docs/UI-UX-SPEC.md)、测试与门禁见 [`docs/QA-PLAN.md`](docs/QA-PLAN.md)；面向使用者的说明见 [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) 与 [`docs/FAQ.md`](docs/FAQ.md)，面向贡献者的说明见 [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md)。
 
 ---
 
 ## 仓库结构
 
 ```text
-rust-uninstaller/
-├─ .github/
-│  └─ CONTRIBUTING.md        # 贡献指南（开发、提交规范、评审与反馈方式）
-├─ docs/                     # 共 16 份文档
-│  ├─ PROJECT-KICKOFF.md     # 项目启动规格书（目标、范围、约束、里程碑与交付标准）
-│  ├─ IMPLEMENTATION-SPEC.md # 实施上下文规格书（产品侧 §0~§5 + 技术侧 §6~§10）
-│  ├─ PRD.md                 # 产品需求文档（唯一需求来源）
-│  ├─ ROADMAP.md             # 路线图与迭代计划
-│  ├─ RISKS.md               # 风险登记册（R-01~R-13）
-│  ├─ ARCHITECTURE.md        # 系统架构与技术方案
-│  ├─ DATA-MODEL.md          # 数据模型
-│  ├─ UI-UX-SPEC.md          # 界面与交互规范
-│  ├─ QA-PLAN.md             # 测试与质量保证方案
-│  ├─ USER-GUIDE.md          # 用户指南（安装、配置与使用）
-│  ├─ FAQ.md                 # 常见问题
-│  ├─ CLI-REFERENCE.md       # 命令行参考
-│  ├─ API-REFERENCE.md       # 模块与接口参考
-│  ├─ EXAMPLES.md            # 示例代码与用法示例
-│  ├─ TASKS.md               # 唯一任务清单（M0~M6 任务、已完成区、待裁决登记）
-│  └─ STATE.md               # 项目状态（最近一轮进展、已知坑、下一步）
-├─ PROMPT.md                 # 接力执行指令（每轮循环、验收命令、停止条件；非产品文档）
-├─ VERSION                   # 版本唯一来源（0.1.0）
-├─ .gitignore                # 忽略规则（构建产物 / .tmp / 报告 / 日志）
-├─ CHANGELOG.md              # 版本变更记录（当前记录 0.1.0 文档基线）
-├─ README.md                 # 本文件
-└─ rust-uninstaller.code-workspace
+rust-uninstaller/                            # 当前工作树 89 个文件（docs/ 16 份、全仓库 Markdown 20 份）
+├─ .cargo/config.toml                        # msvc `+crt-static`（静态 CRT，Win7 兼容）
+├─ .github/CONTRIBUTING.md                   # 贡献指南（环境、门禁、提交与评审、文档规范）
+├─ .gitignore                                # 忽略 /target/ /reports/ /coverage/ .tmp/ /resources/app.rc 等
+├─ CHANGELOG.md                              # 版本变更记录（[0.1.0] 文档基线 + [Unreleased] M1 落码）
+├─ Cargo.toml                                # [workspace] 三成员 + driver exclude、lints、依赖、profile.release
+├─ Cargo.lock                                # 依赖版本锁定（随仓库入库）
+├─ LICENSE                                   # Apache-2.0 全文（D4，T03）
+├─ PROMPT.md                                 # 接力执行指令（非产品文档）
+├─ README.md                                 # 本文件
+├─ VERSION                                   # 版本唯一来源（0.1.0）
+├─ deny.toml                                 # GATE-06 许可证与公告策略（白名单含 OFL-1.1、Ubuntu-font-1.0）
+├─ rust-toolchain.toml                       # channel = "1.99"（D2）、rustfmt/clippy/rust-src、双 msvc target
+├─ rust-uninstaller.code-workspace
+├─ assets/app.ico                            # 自研最小合法 ICO（16/32/48 BMP + 256 PNG）
+├─ resources/app.manifest                    # requireAdministrator（安装版，默认 feature）
+├─ resources/app.portable.manifest           # asInvoker（便携版）
+├─ crates/
+│  ├─ uninstaller-app/                       # 二进制 rust-uninstaller（eframe 最小骨架）
+│  │  ├─ Cargo.toml                          # bin、build = "build.rs"、features manifest-installed/portable
+│  │  ├─ build.rs                            # VERSION 比对、build 号注入、B5 互斥、app.rc 生成
+│  │  └─ src/main.rs                         # eframe App::ui 与版本页脚 V{ver}· build {id}
+│  ├─ uninstaller-core/                      # 纯逻辑基座：零 Win32、零 unsafe、不依赖 rusqlite
+│  │  ├─ Cargo.toml                          # serde/serde_json/thiserror/tracing/sha2 + test-support feature
+│  │  └─ src/
+│  │     ├─ lib.rs                           # 模块装配与 #![forbid(unsafe_code)]
+│  │     ├─ version.rs                       # 版本展示与 build 号读取
+│  │     ├─ config/{mod.rs,tests.rs}         # parse_config_json：默认值 + patch 合并、枚举校验回退
+│  │     ├─ db/mod.rs                        # DbSink trait、DbRequest/DbReply、NullDbSink
+│  │     ├─ errors/{codes.rs,consts.rs,mod.rs,tests.rs}   # 稳定错误码 <域>.<状态> 与 CoreError
+│  │     ├─ i18n/{mod.rs,tests.rs}           # Locale/回退链/validate_language
+│  │     ├─ policy/{gateway.rs,gateway_tests.rs,mod.rs,protected.rs,protected_lists.rs,risk.rs,risk_tests.rs,rule.rs,safe_tests.rs}
+│  │     ├─ policy/safe/{key.rs,mod.rs,path.rs,path_rules.rs}   # SafePath / SafeRegKey 纯词法校验
+│  │     ├─ provider.rs                      # §7.1 全部 trait 与记录类型
+│  │     ├─ provider/{fake.rs,fake_ops.rs,fake_query.rs,records.rs,records_ops.rs,records_system.rs}
+│  │     ├─ search/{dedup.rs,filter.rs,fuzzy.rs,mod.rs,normalize.rs,tests.rs,tests_filter.rs}
+│  │     └─ types/{app.rs,cleanup.rs,config.rs,config_sections.rs,config_view.rs,error_kind.rs,group.rs,mod.rs,pending.rs,service.rs,trace.rs,trace_enums.rs}
+│  └─ uninstaller-platform/                  # 唯一允许调用 Win32 的 crate
+│     ├─ Cargo.toml                          # core/windows/windows-core/windows-future/winreg/image
+│     └─ src/{lib.rs,windows_impl.rs}        # map_win32_error、SystemClock、WindowsProvider 骨架
+└─ docs/                                     # 共 16 份文档
+   ├─ PROJECT-KICKOFF.md                     # 项目启动规格书（目标、范围、约束、里程碑与交付标准）
+   ├─ IMPLEMENTATION-SPEC.md                 # 实施上下文规格书（产品侧 §0~§5 + 技术侧 §6~§10）
+   ├─ PRD.md                                 # 产品需求文档（唯一需求来源）
+   ├─ ROADMAP.md                             # 路线图与迭代计划
+   ├─ RISKS.md                               # 风险登记册（R-01~R-13）
+   ├─ ARCHITECTURE.md                        # 系统架构与技术方案
+   ├─ DATA-MODEL.md                          # 数据模型
+   ├─ UI-UX-SPEC.md                          # 界面与交互规范
+   ├─ QA-PLAN.md                             # 测试与质量保证方案
+   ├─ USER-GUIDE.md                          # 用户指南（安装、配置与使用）
+   ├─ FAQ.md                                 # 常见问题
+   ├─ CLI-REFERENCE.md                       # 命令行参考
+   ├─ API-REFERENCE.md                       # 模块与接口参考
+   ├─ EXAMPLES.md                            # 示例代码与用法示例
+   ├─ TASKS.md                               # 唯一任务清单（M0~M6 任务、已完成区、待裁决登记）
+   └─ STATE.md                               # 项目状态（最近一轮进展、已知坑、下一步）
 ```
 
-后续里程碑将新增 `LICENSE`（许可证以 **Apache-2.0** 发布，由工程师随 M1 落盘，见「许可」）、`Cargo.toml`、`Cargo.lock`、`crates/`、`resources/`、`assets/` 等，具体布局由 `docs/ARCHITECTURE.md` 与 `docs/IMPLEMENTATION-SPEC.md` §7.1 定义。项目文档统一存放于 `docs/`（当前 16 份文档均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根仅保留约定配置与社区惯例文档（本仓库当前仍为文档基线，尚无源码与 Cargo 工程）。
+> 上图为当前工作树的实际布局（`git ls-files --cached --others --exclude-standard` 实测 89 个文件 = 已跟踪 81 个 + 本轮新增 8 个 core 测试/辅助源文件），目录注释即该文件职责；`crates/uninstaller-core/src/**` 共 50 个源文件（5407 行、单文件 ≤200 行、61 个单测）。后续里程碑新增：`crates/uninstaller-app/src/{ui,state}/`（T12~T14）、`tests/fixtures/`（P0 解阻）、`installer/installer.iss`（M5 的 T21，D12）、`crates/uninstaller-driver/`（P3，`[workspace]` exclude）；`resources/app.rc` 由 `build.rs` 生成且已忽略，不入库。项目文档统一存放于 `docs/`（16 份均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根只保留约定配置与社区惯例文档。
 
 ---
 
@@ -206,7 +237,7 @@ rust-uninstaller/
 
 ## 许可
 
-本项目以 **Apache License 2.0** 发布（用户裁决 **D4**：立即以 Apache-2.0 发布，不再等待 M6）。仓库根目录的 `LICENSE` 文件与 `Cargo.toml` 的 `license = "Apache-2.0"` 由工程师随 M1 工程骨架落盘（`docs/TASKS.md`），在此之前本文档基线阶段的版权归项目权利人所有。第三方依赖的许可证须为 MIT / Apache-2.0 / BSD 等宽松许可并通过 `cargo deny check`（`.github/CONTRIBUTING.md` §12、`docs/ARCHITECTURE.md` §15.3）。
+本项目以 **Apache License 2.0** 发布（用户裁决 **D4**：立即以 Apache-2.0 发布，不再等待 M6）。仓库根目录的 `LICENSE`（Apache-2.0 全文，版权行 `Copyright 2026 Sut`）与根及三 crate 的 `license = "Apache-2.0"` 已随 M1 工程骨架落盘（T03，`docs/TASKS.md:57`）。第三方依赖的许可证须为 MIT / Apache-2.0 / BSD 等宽松许可并通过 `cargo deny check`（`.github/CONTRIBUTING.md` §12、`docs/ARCHITECTURE.md` §15.3；`deny.toml` 白名单已含 `OFL-1.1` 与 `Ubuntu-font-1.0`，用于 `epaint_default_fonts` 内嵌字体）。
 
 ---
 

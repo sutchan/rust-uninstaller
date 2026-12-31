@@ -5,11 +5,11 @@
 | 文档路径 | `docs/QA-PLAN.md` |
 | 产品版本 | `0.1.0`（文档基线版本，与 `VERSION` 一致） |
 | 版本展示 | `V0.1.0· build 2612301639` |
-| 文档状态 | 基线已确认，待开发实施（M0 阶段，仅文档） |
+| 文档状态 | 基线已确认，待开发实施（M0 文档基线已交付；M1 首批落码进行中，见 `docs/STATE.md`） |
 | 责任人 | 严过关（QA 工程师） |
 | 需求来源 | `docs/PRD.md`（FR-01~FR-14、NFR-01~NFR-08、AC-01-1~AC-14-4 共 56 条验收标准，唯一需求来源） |
 | 设计依据 | `docs/ARCHITECTURE.md`（§5 并发、§8 策略网关、§9 子系统、§14 复核 F-01~F-09、§15 M1 启动基线）、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/RISKS.md`（R-01~R-13） |
-| 交付边界 | 本文只定义测试策略、质量门禁、测试用例与报告口径，**不包含测试源码**；仓库当前无 `Cargo.toml`、源码与测试代码，本文中的路径与命令为 M1 起的实施依据 |
+| 交付边界 | 本文只定义测试策略、质量门禁、测试用例与报告口径，**不包含测试源码**；工作树现已含三 crate 工作区与 `crates/uninstaller-core` 的 61 个单元测试（T07/T08 代码完成），platform/app 的测试与 `tests/fixtures/` 尚未建立（T09~T16），本文中的路径与命令为 M1 起的实施依据 |
 | 口径基准 | 版本展示 `V0.1.0· build 2612301639`、里程碑版本序列 `v0.1.0 → v0.2.0(M1) → v0.3.0(M2) → v0.4.0(M3) → v0.5.0(M4) → v0.6.0(M5) → v1.0.0(M6)`，与 `docs/ROADMAP.md` 一致 |
 
 **变更记录**
@@ -150,9 +150,9 @@ cargo test -p uninstaller-core
 | GATE-05 覆盖率（平台/应用，趋势，**不阻断**） | `cargo llvm-cov -p uninstaller-platform --fail-under-lines 60`、`cargo llvm-cov -p uninstaller-app --fail-under-lines 40`，在 CI 中以 `continue-on-error: true` 执行（或去掉 `--fail-under-lines`、改由 CI 脚本解析 `--json`/`lcov` 输出自行比对） | **只统计趋势、不参与本次构建成败判定**；结果写入里程碑评审记录并归档 lcov（阻断策略见 §3.7） | 未达线时输出缺口清单（缺哪些规则句、由谁补），不阻塞合入 |
 | GATE-06 依赖合规 | `cargo deny check`（许可证 + 公告，`deny.toml`） | 无被拒许可证、无高危公告、无重复未归并版本 | 替换或升级依赖；必要时按 ADR-007 报主理人裁定 |
 | GATE-07 已知漏洞 | `cargo audit` | 无漏洞（或有记录在案的缓解说明并由主理人批准） | 同上 |
-| GATE-08 SBOM 与产物 | `cargo cyclonedx` 生成 SBOM；归档 `Cargo.lock`、exe、sha256 | 归档齐全、版本号与 `VERSION` 一致 | 补齐后重跑 |
+| GATE-08 SBOM 与产物 | `cargo cyclonedx` 生成 SBOM；归档 `Cargo.lock`、exe、sha256 | 归档齐全、版本号与 `VERSION` 一致；**SBOM 归档位置（架构师裁定，2026-12-31）：`/reports/sbom/<crate>.cdx.json`**（`/reports/` 已在 `.gitignore`，属长期产物、不入库；`cargo cyclonedx` 默认写各 crate 目录，须由 CI 步骤归位后再判定） | 补齐后重跑 |
 
-> **工具缺失的统一处置（D3 裁决，适用于 `cargo llvm-cov` / `cargo deny` / `cargo audit` / `cargo cyclonedx`）**：先「尝试安装（`cargo install <tool>` 或 `cargo binstall <tool>`）；安装失败则按下面的书面降级路径处理」，当轮 PR 必须写明缺失工具、已执行的替代检查与降级结论，并回写本节与 `docs/ARCHITECTURE.md` §15.3（**不得静默跳过、不得以「工具没装」直接判通过**）。架构师实测（2026-12-30）：`cargo llvm-cov`/`deny`/`audit`/`cyclonedx` 在本机均未安装，`crates.io` 可达（安装路径可用）；`i686-pc-windows-msvc` 目标缺失且缺 Windows SDK（`kernel32.lib`/`rc.exe`），B2/B4 的 `i686` job 与需要链接的 job 暂不可跑（详见 `docs/STATE.md` 已知坑）。
+> **工具缺失的统一处置（D3 裁决，适用于 `cargo llvm-cov` / `cargo deny` / `cargo audit` / `cargo cyclonedx`）**：先「尝试安装（`cargo install <tool>` 或 `cargo binstall <tool>`）；安装失败则按下面的书面降级路径处理」，当轮 PR 必须写明缺失工具、已执行的替代检查与降级结论，并回写本节与 `docs/ARCHITECTURE.md` §15.3（**不得静默跳过、不得以「工具没装」直接判通过**）。架构师实测（2026-12-30）：`cargo llvm-cov`/`deny`/`audit`/`cyclonedx` 在本机均未安装，`crates.io` 可达（安装路径可用）；`i686-pc-windows-msvc` 目标缺失且缺 Windows SDK（`kernel32.lib`/`rc.exe`），B2/B4 的 `i686` job 与需要链接的 job 暂不可跑（详见 `docs/STATE.md` 已知坑）。**工程师实测（2026-12-31，T02）**：`cargo install --locked cargo-llvm-cov cargo-deny cargo-audit` 失败（`error: error calling dlltool 'dlltool.exe': program not found` → `could not compile windows-sys (lib)`，退出码 101；gnu host 缺 binutils、msvc 缺 Windows SDK）；改由 GitHub Release 预编译二进制装入 `~/.cargo/bin` 后四条均可执行：`cargo llvm-cov --version` → `cargo-llvm-cov 0.9.4`、`cargo deny --version` → `cargo-deny 0.22.3`、`cargo audit --version` → `cargo-audit-audit 0.23.0`、`cargo cyclonedx --version` → `cargo-cyclonedx-cyclonedx 0.5.10`；`cargo deny --offline check` 退出 0（`advisories ok, bans ok, licenses ok, sources ok`，advisory 库为 2026-12-14 本机缓存 `2aa72f0`，因 git 拉取 advisory-db 在本机超时改用离线缓存）、`cargo audit --no-fetch` 退出 0（4 条 unmaintained 告警：paste、zbus_names、zvariant、zvariant_derive，无漏洞告警）；`cargo llvm-cov -p uninstaller-core` 报 `error[E0463]: can't find crate for profiler_builtins`（`x86_64-pc-windows-gnu` 的 std 不含 profiler_builtins，`x86_64-pc-windows-msvc` 缺 Windows SDK 无法链接），覆盖率无法实测，按下方降级顺序第 ③ 条处理并记入 `docs/STATE.md` 已知坑。
 
 > 降级约定（与 ARCHITECTURE §15.3 一致）：`cargo llvm-cov` 依赖 `llvm-tools-preview` 组件。若 runner 无法安装该组件，**降级顺序**为：① `cargo llvm-cov` 但去掉 `--fail-under-lines`、改由 CI 脚本解析 `--json`/`lcov` 输出判定阈值；② `cargo tarpaulin`（仅覆盖 `uninstaller-core`）；③ 最终降级为「覆盖率不进阻断门禁，M1~M6 每次里程碑评审人工核对趋势报告」。**任何降级必须在当轮 PR 说明并回写本节与 ARCHITECTURE §15.3，不得静默跳过。**
 
@@ -247,7 +247,7 @@ M6 追加 → §8.2 GA 检查清单（破坏性全量 + 性能基线 + 供应链
 | ENV-12 | 便携 U 盘 FAT32 | 真实 U 盘或镜像，写速受限 | 便携模式、WAL 回退 `DELETE`、只读目录场景 | R-05、R-04 | M5、M6 |
 | ENV-13 | 便携 U 盘 exFAT | 同上 | 同上；文件时间戳精度差异 | R-05 | M5、M6 |
 | ENV-14 | 标准用户（非管理员） | Win10 x64，普通用户组 | 只读浏览、搜索、HTML 导出可用；写操作拦截提示 | R-05 | M1 起 |
-| ENV-15 | UAC 拒绝 / asInvoker 形态 | Win10 x64：① **标准安装版**启动时点「否」→ 进程不被创建（无界面、无只读降级，D5 方案 A）；② **asInvoker 形态**（便携包，或非管理员组成员启动安装版）→ 只读降级、无崩溃、无循环提权 | R-05 | M1 起 |
+| ENV-15 | Win10 x64（UAC 拒绝 / asInvoker 形态） | ① **标准安装版**启动时点「否」→ 进程不被创建（无界面、无只读降级，D5 方案 A）；② **asInvoker 形态**（便携包，或非管理员组成员启动安装版）→ 只读降级、无崩溃、无循环提权 | 权限模型降级验证：拒绝 UAC 后无只读降级（AC-13-1）、asInvoker 形态只读可用与写操作拦截（AC-13-2/13-3）、无循环提权（TC-PERM-001/002/004） | R-05 | M1 起 |
 | ENV-16 | 便携目录只读 | ENV-12 上把 `data\` 设为只读/写保护 | 只读运行、配置不落盘、退出提示未保存 | R-05 | M5、M6 |
 
 **环境使用规则**

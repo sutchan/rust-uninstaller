@@ -6,7 +6,7 @@
 | 产品版本 | `0.1.0` |
 | 版本展示 | `V0.1.0· build 2612301639` |
 | 文档版本 | v0.1.0（修订 1） |
-| 文档状态 | **规划示例**：仓库当前无源码、无可执行文件；以下示例用于说明目标用法与数据格式，随 M1 起实现逐条验证并回写 |
+| 文档状态 | **规划示例**：仓库已有 M1 首批源码但无可执行产物（B1~B4 待 Windows SDK）；以下示例用于说明目标用法与数据格式，随 M1 起实现逐条验证并回写 |
 | 责任人 | 寇豆码（工程师） |
 | 读者 | 最终用户、IT 管理员、贡献者、QA |
 | 关联文档 | `docs/USER-GUIDE.md`、`docs/CLI-REFERENCE.md`、`docs/PRD.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/RISKS.md` |
@@ -34,7 +34,7 @@
 
 ## 0. 阅读须知（状态标签与验证方式）
 
-**当前仓库状态**：M0 文档基线，仅含文档；**没有 `Cargo.toml`、Rust 源码、可执行文件或测试代码**。因此本文件中的**任何命令与脚本当前都无法运行**，它们描述的是 M1~M5 落地后的目标形态。
+**当前仓库状态**：M1 首批落码进行中——已有三 crate 工作区与 `crates/uninstaller-core` 首批源码（含 61 个单元测试），**但没有可执行文件**（B1~B4 链接受缺 Windows SDK 阻塞）。因此本文件中**以可执行产物为前提的命令与脚本当前都无法运行**，它们描述的是 M1~M5 落地后的目标形态；仓库内已可执行的门禁命令（`cargo fmt`/`cargo clippy`/`cargo test -p uninstaller-core`）见 §6 与 `docs/STATE.md` §2 第 7 条。
 
 全文统一使用两类状态标签：
 
@@ -225,7 +225,7 @@ rust-uninstaller.exe /uninstall_service
 - 参数**大小写不敏感**；重复参数以**最后一次**为准；未知参数输出用法说明并返回**非零**退出码。
 - **退出码**：仅约定 **0 = 成功、非 0 = 失败**；具体数值集合与映射在 M4 实现时固化并回写 `docs/CLI-REFERENCE.md` §1.3（`docs/PRD.md` FR-14 与 `docs/ARCHITECTURE.md` 未规定完整取值集合）。脚本只判断「0 / 非 0」，不得硬编码具体数字，也不要依赖终端输出文本（`docs/CLI-REFERENCE.md` §1.3）。
 - **单实例互斥**：已有实例运行时，参数被转发给现有实例后本进程正常退出，不产生重复窗口。
-- `rust-uninstaller.exe /internal:pending-cleanup`、`/internal:apply-op` 等以 `/internal:` 开头的参数**是内部参数，不是公开 CLI**：仅供程序自身与安装包创建的计划任务调用，请勿在脚本、文档或界面中当作接口依赖（`docs/PRD.md` FR-14 规则 5；`docs/ARCHITECTURE.md` A-05）。
+- `rust-uninstaller.exe /internal:pending-cleanup`（现行，`docs/CLI-REFERENCE.md` §3.2）等以 `/internal:` 开头的参数**是内部参数，不是公开 CLI**：仅供程序自身与安装包创建的计划任务调用，请勿在脚本、文档或界面中当作接口依赖（`docs/PRD.md` FR-14 规则 5；`docs/ARCHITECTURE.md` A-05）。原 `/internal:apply-op`（便携模式单动作提权写入）已按 **D6** 废除，程序不再提供该参数，也不存在任何「提权子进程写系统」的通路（`docs/CLI-REFERENCE.md` §3.1、§6）。
 
 ---
 
@@ -408,7 +408,7 @@ name,publisher,command,source,scope,enabled
 
 ## 6. 贡献者入门示例（M1 落地后可用）
 
-`【规划示例·M1 后可用】`——**当前仓库没有 `Cargo.toml`**，以下命令在 M1 引入工程后才存在。命令与阈值**逐字引用** `docs/ARCHITECTURE.md` §15.3/§15.4 与 `docs/QA-PLAN.md` §3.2/§3.3，未自创命令；新增或修改门禁必须先改 `docs/QA-PLAN.md` §3 与 `docs/ARCHITECTURE.md` §15.3。
+`【规划示例·M1 后可用】`——**三 crate 工作区已落盘（T07），以下命令已可执行**：`cargo fmt --all`/`cargo clippy --workspace --all-targets`/`cargo test -p uninstaller-core` 已在 GNU + `rust-lld` 下实测通过；`cargo test --workspace` 与需要链接的 `cargo build` 仍待 Windows SDK（`docs/STATE.md` §2 第 7 条、§3 第 1 条）。命令与阈值**逐字引用** `docs/ARCHITECTURE.md` §15.3/§15.4 与 `docs/QA-PLAN.md` §3.2/§3.3，未自创命令；新增或修改门禁必须先改 `docs/QA-PLAN.md` §3 与 `docs/ARCHITECTURE.md` §15.3。
 
 ### 6.1 本地提交前（非阻断，`docs/QA-PLAN.md` §3.1）
 
@@ -475,7 +475,7 @@ cargo build -p uninstaller-app --features manifest-installed,manifest-portable
 | 7.1 | 手工打开或编辑 `cache.db`（用 SQLite 客户端直接改行、删表、改 `PRAGMA user_version`） | `cache.db` 是**缓存副本**而非权威数据：解析/打开失败会被重命名后重建，手工修改会在缓存失效（指纹变化、TTL 7 天、F5 重扫）时被覆盖，且可能让迁移逻辑读到陈旧结构 | 通过界面或（M5 起的）CLI 操作；确需重建时先退出程序再删除 `cache.db`（`cache.db-wal`/`cache.db-shm` 一并删除），下次启动自动重建 | `docs/ARCHITECTURE.md` §9.6；`docs/DATA-MODEL.md` §7 |
 | 7.2 | 绕过策略网关直接删文件/删注册表（例如自写脚本删除注册表键，或调用 `reg delete` 处理「残留项」） | 跳过白名单/黑名单、重解析点防穿越、`.reg` 备份与审计，可能删除系统关键项或共享组件，且无回执、无日志 | 走唯一写路径：`UI/编排 → CleanupPlanner → PolicyGateway.precheck → ProtectedOps → Audit`；受保护项一律 `critical + locked` | `docs/ARCHITECTURE.md` §8（§8.2、§8.3、§8.4）；`docs/RISKS.md` R-01 |
 | 7.3 | 把 `uninstall_command` / `quiet_uninstall_command` 明文写进导出文件、报告、工单或截图 | 泄露本机路径、内网安装服务器地址或嵌入的许可证参数 | HTML/XML/CSV 结构上不含该字段；日志只记脱敏后的 `command_sanitized`；命令行参数匹配 `password`/`token`/`key`/`license` 等名称时值替换为 `***`，用户名替换为 `%USER%` | `docs/DATA-MODEL.md` §4.1、§4.4；`docs/ARCHITECTURE.md` §9.7；`docs/RISKS.md` R-12 |
-| 7.4 | 以管理员身份**长期运行便携版**（右键「以管理员身份运行」、或把便携目录改成 `requireAdministrator` 清单） | 违背最小权限模型：便携模式定位是 `asInvoker` + 按需**单动作**提权；长期提权扩大误操作面，且与「便携不写系统区域」的前提冲突 | 便携模式保持 `asInvoker`，管理员动作经系统提权启动 `/internal:apply-op` 一次性子进程执行后退出；安装模式才有 `requireAdministrator` 清单 | `docs/ARCHITECTURE.md` ADR-006、§6.6；`docs/PRD.md` FR-13、Q-09、NFR-03 |
+| 7.4 | 以管理员身份**长期运行便携版**（右键「以管理员身份运行」、或把便携目录改成 `requireAdministrator` 清单） | 违背最小权限模型与便携零例外（D6）：便携模式定位是 `asInvoker` 且**不做任何提权写入**，长期提权扩大误操作面，且与「便携不写系统区域」的前提冲突 | 便携模式保持 `asInvoker`，**不提供单动作提权写入**：需管理员权限的写入/卸载动作（写 HKLM、删除系统目录/受保护目录、服务/驱动操作、Win7 托管启动项禁用）在便携模式直接拒绝并说明原因，提示改用标准安装版；安装版由 `requireAdministrator` 清单覆盖（拒绝 UAC 时进程不被创建） | `docs/ARCHITECTURE.md` ADR-006、§6.6；`docs/PRD.md` FR-13、Q-09、Q-12、NFR-03；`docs/CLI-REFERENCE.md` §3.1（D6：`/internal:apply-op` 已废除） |
 | 7.5 | 直接用 `RegSaveKeyExW` 或自写二进制 hive 备份替代 `.reg` | 需 `SeBackupPrivilege`/`SeRestorePrivilege`，产出不可读、普通用户无法自助恢复，与「人工可读、可双击恢复」目标冲突 | 删除注册表键前用 `reg.exe export` 或自写 `.reg` 文本导出（UTF-16LE，`Windows Registry Editor Version 5.00` 头）；**备份失败即中止该分支删除** | `docs/ARCHITECTURE.md` ADR-008、§8.4 |
 | 7.6 | 自己往 `PendingFileRenameOperations` 里写入目录项，或声称「目录已在重启后删除」 | 该机制只有**文件级**可靠（`Smss.exe` 启动早期顺序处理），非空目录/符号链接语义随版本不一致且**无回执** | 文件级交原生机制（`MoveFileExW(..., MOVEFILE_DELAY_UNTIL_REBOOT)`），目录写入自有 `pending_deletes` 队列，由开机计划任务 `/internal:pending-cleanup` 自底向上删除并写回执 | `docs/ARCHITECTURE.md` §9.3、§6.4；`docs/PRD.md` Q-01、AC-05-4；`docs/DATA-MODEL.md` §2.8 |
 | 7.7 | 在便携模式或只读介质上依赖 `data\` 写入成功（脚本无条件假定配置已保存） | 便携目录只读时程序进入内存运行、配置不落盘（退出时提示未保存），脚本会读到旧配置 | 交付脚本前先检查 `data\config.json` 的可写性与时间戳；只读场景按 AC-12-4 的提示流程处理 | `docs/ARCHITECTURE.md` §9.6；`docs/PRD.md` AC-12-4 |

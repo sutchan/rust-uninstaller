@@ -6,7 +6,7 @@
 | 产品版本 | `0.1.0` |
 | 版本展示 | `V0.1.0· build 2612301639` |
 | 文档版本 | v0.1.0（修订 2） |
-| 文档状态 | 社区指南（M0 文档基线）：**仓库当前没有 `Cargo.toml`、源码或可执行文件**；文中构建与门禁命令自 M1 引入 Rust 工程起适用，阈值与命令来自 `docs/ARCHITECTURE.md` §15 与 `docs/QA-PLAN.md` §3 |
+| 文档状态 | 社区指南（M1 首批落码进行中）：**Rust 三 crate 工作区与 `crates/uninstaller-core` 首批源码已落盘（含 61 个单元测试），尚无 `rust-uninstaller.exe` 可执行产物**（B1~B4 链接受缺 Windows SDK 阻塞，`docs/STATE.md` §3 第 1 条）；构建与门禁命令按 §4「当前状态」执行，阈值与命令来自 `docs/ARCHITECTURE.md` §15 与 `docs/QA-PLAN.md` §3 |
 | 适用对象 | 代码贡献者、文档贡献者、评审者、发布负责人 |
 | 关联文档 | `README.md`、`docs/PRD.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/RISKS.md`、`docs/USER-GUIDE.md`、`docs/EXAMPLES.md` |
 
@@ -35,7 +35,7 @@ rust-uninstaller 是 Windows 桌面端专业卸载与系统清理工具，**纯 
 
 本项目是 **clean-room 独立实现**：仅在功能分类与交互模式上参考公开的第三方卸载工具（CrystalIDEA Uninstall Tool v3.8.2）设计，**不复用**其代码、图标、界面美术、文案、私有文件格式、配置文件、激活机制或内核驱动二进制，也不声称与其存在任何关联、合作或授权关系（`docs/PRD.md` §1.4；`docs/ARCHITECTURE.md` ADR-007）。
 
-**当前阶段**：M0 文档基线。仓库只含文档与根配置，任何「功能可用」的描述都不成立；贡献前请先读下一节。
+**当前阶段**：M1 工程落地（`v0.2.0`，未发布）。仓库已有三 crate 工作区与 core 规则基座（T07/T08 代码完成，`docs/TASKS.md` §3、§5），但**尚无任何可执行产物**（B1~B4 待 Windows SDK），任何「功能可用」的描述仍不成立；贡献前请先读下一节。
 
 ## 2. 先读哪些文档
 
@@ -70,7 +70,7 @@ rust-uninstaller 是 Windows 桌面端专业卸载与系统清理工具，**纯 
 
 ## 4. 构建与质量门禁
 
-**当前状态**：仓库尚无 `Cargo.toml`，以下命令在 M1 引入工作区后才有意义。命令与阈值**逐字引用** `docs/ARCHITECTURE.md` §15.3/§15.4 与 `docs/QA-PLAN.md` §3.2/§3.3，不得自创或私自放宽。
+**当前状态**：Rust 三 crate 工作区已落盘（根 `Cargo.toml`/`Cargo.lock` 与 `crates/`），以下命令可在仓库直接执行；本机缺 Windows SDK 时 `cargo test --workspace` 与需链接的构建不可执行，暂以 `cargo test -p uninstaller-core` 与 `cargo check --workspace --all-targets` 验证（`docs/STATE.md` §3 第 1 条）。命令与阈值**逐字引用** `docs/ARCHITECTURE.md` §15.3/§15.4 与 `docs/QA-PLAN.md` §3.2/§3.3，不得自创或私自放宽。
 
 ### 4.1 本地提交前（`docs/QA-PLAN.md` §3.1，非阻断，建议接入 pre-commit）
 
@@ -202,7 +202,7 @@ cargo build -p uninstaller-app --features manifest-installed,manifest-portable
 | `revert` | 回滚 |
 
 - `description` 用简体中文，**≤50 字符**，小写动词短语开头、句尾不加句号；正文每行 ≤72 字符。
-- **版本号**：每次修改（含纯文档）至少升一个 **patch**（新功能升 minor、破坏性变更升 major），并同步 `VERSION`、`README.md` 的版本徽章与页脚、`CHANGELOG.md`；提交正文或页脚须注明新版本号（例：`docs: 同步示例与贡献指南并更新版本至 v0.1.1`）。当前基线版本为 `0.1.0`、build `2612301639`，由发布/主理人统一变更。**M0 文档基线期内，版本号与 build 号由主理人统一决定（当前 `0.1.0` / `2612301639`），不逐次升 patch；进入 M1 引入源码后按本节执行。**
+- **版本号**：每次修改（含纯文档）至少升一个 **patch**（新功能升 minor、破坏性变更升 major），并同步 `VERSION`、`README.md` 的版本徽章与页脚、`CHANGELOG.md`；提交正文或页脚须注明新版本号（例：`docs: 同步示例与贡献指南并更新版本至 v0.1.1`）。当前基线版本为 `0.1.0`、build `2612301639`，由发布/主理人统一变更。**M0 文档基线期内，版本号与 build 号由主理人统一决定（当前 `0.1.0` / `2612301639`），不逐次升 patch；进入 M1 引入源码后按本节执行。**M1 首批落码轮（2026-12-31）仍保持 `0.1.0` / `V0.1.0· build 2612301639` 不升版**，待 T16「M1 出口门禁」通过时统一升 `0.2.0`，并同步 `VERSION`、`README.md` 徽章与页脚、`CHANGELOG.md` 版本小节、各文档信息表与 `Cargo.toml` 的 `[workspace.package].version`（见 `docs/STATE.md`、`CHANGELOG.md` `[Unreleased]`）。**
 - **文件头版本注释**：源码文件头若带 `// path vX.Y.Z` 注释，只更新本次实际改动文件，**禁止全仓库批量刷写**。
 - `CHANGELOG.md` 必须同步：新增条目写在 `[Unreleased]` 或当前版本小节，按 Keep a Changelog 的类目（新增 / 变更 / 修正 / 移除 / 安全 / 构建 / 文档 / 质量保证）归位。
 - 不写 `TODO` / `TBD` 占位；不提交未在 `docs/` 登记的新功能或未在 `docs/ARCHITECTURE.md` §15.1 登记的新依赖。
@@ -233,7 +233,7 @@ cargo build -p uninstaller-app --features manifest-installed,manifest-portable
   - 「回退」用于语言 / i18n 与降级链，「回滚」用于版本发布回退，两者不互换。
   - 第三方参考产品写作 CrystalIDEA Uninstall Tool v3.8.2。
   - 新增术语先写入 `docs/PRD.md` 术语表，再在其他文档使用。
-- **文档计数事实**：`docs/` 文档数、全仓库 Markdown 数等计数以当前工作树为准，引用前先核对（当前 `docs/` 16 份、全仓库 Markdown 20 份，含本轮新增的 `docs/IMPLEMENTATION-SPEC.md`）；新增或删除文档须同步 `README.md` 的文档索引与仓库结构树，并在 `CHANGELOG.md` 记账。
+- **文档计数事实**：`docs/` 文档数、全仓库 Markdown 数等计数以当前工作树为准，引用前先核对（当前 `docs/` 16 份、全仓库 Markdown 20 份；工作树共 89 个文件 = 文档侧 23 + M1 首批工程落码 66，口径为 `git ls-files --cached --others --exclude-standard` 实测，`README.md`「仓库结构」为逐文件清单）；新增或删除文档须同步 `README.md` 的文档索引与仓库结构树，并在 `CHANGELOG.md` 记账。
 - 变更文档须同步 `CHANGELOG.md`（在 `[Unreleased]` 的「文档」类目补记）；跨文档引用（章节号、文件名）必须逐字核对，文件名统一为 `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md`、`docs/PROJECT-KICKOFF.md`、`docs/IMPLEMENTATION-SPEC.md`、`docs/TASKS.md`、`docs/STATE.md`（`PROMPT.md` 由主理人维护、非产品文档，引用时写 `PROMPT.md`）。
 - **禁止占位**：不写 `TODO`、`TBD`、`待补充` 或空表格；不确定的内容写明「存疑 + 验证方法」。
 - 繁体中文使用**台湾用语**（設定 / 搜尋 / 網格 / 檔案 / 複製 / 匯入 / 資訊 / 網路），三语词条键集一致（`docs/UI-UX-SPEC.md` §8.1、§8.2）。
@@ -261,7 +261,7 @@ cargo build -p uninstaller-app --features manifest-installed,manifest-portable
 
 - **clean-room**：不复制、反编译或引用参考产品的二进制、资源、文案、图标、私有格式与驱动；提交前自查命名与视觉是否与第三方近似（`docs/PRD.md` §1.4；`docs/RISKS.md` R-08）。
 - **第三方依赖**：新增依赖必须为宽松许可证（MIT / Apache-2.0 / BSD 等），并同步 `docs/ARCHITECTURE.md` §15.1 与 SBOM（`cargo cyclonedx`）；`deny.toml` 管理许可证与公告策略（`docs/ARCHITECTURE.md` ADR-007、§15.3）。
-- **许可状态**：项目以 **Apache License 2.0** 发布（用户裁决 **D4**，`README.md`「许可」）；仓库根 `LICENSE` 与 `Cargo.toml` 的 `license = "Apache-2.0"` 由工程师随 M1 工程骨架落盘，落盘前请勿假定可自由再分发，相关疑问先询问维护者。
+- **许可状态**：项目以 **Apache License 2.0** 发布（用户裁决 **D4**，`README.md`「许可」）；仓库根 `LICENSE`（Apache-2.0 全文，版权行 `Copyright 2026 Sut`）与根及三 crate 的 `license = "Apache-2.0"` 已随 M1 工程骨架落盘（T03，`docs/TASKS.md:57`）；第三方依赖许可证白名单由 `deny.toml` 管理（含 `OFL-1.1`、`Ubuntu-font-1.0`），相关疑问先询问维护者。
 - **禁止提交**：许可证密钥、Token、密码、真实用户配置（`%APPDATA%`/`%LOCALAPPDATA%` 下的真实 `config.json`）、含个人信息的日志与导出文件、任何来源不明的二进制或驱动。
 - **零遥测**：本项目不采集、不上传用户软件清单或使用数据（`AppConfig.telemetry.enabled` 恒为 `false`）；请勿加入任何网络上报逻辑。
 

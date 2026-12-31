@@ -5,7 +5,7 @@
 | 文档路径 | `docs/API-REFERENCE.md` |
 | 产品版本 | `0.1.0`（修订 1） |
 | 版本展示 | `V0.1.0· build 2612301639` |
-| 文档状态 | 已交付（设计期参考）：仓库当前**无源码**，M1 起以 `cargo doc --workspace --no-deps` 生成的 rustdoc 为权威，本文随之同步 |
+| 文档状态 | 已交付（设计期参考）：M1 首批源码已落盘（T07/T08），接口仍以本文与 `docs/ARCHITECTURE.md` §7.1 为权威；`cargo doc --workspace --no-deps` 生成的 rustdoc 随 M1 完整实现同步 |
 | 责任人 | 高见远（架构师） |
 | 读者 | 维护者、未来平台移植实现者、QA（契约/集成测试作者） |
 | 设计依据 | `docs/ARCHITECTURE.md` §2（分层）、§3（模块清单）、§4.1（crate 成员）、§5（并发）、§7（trait 与类图）、§8（策略网关）、§9（子系统）、§10（时序）、§15.6（错误码）；`docs/DATA-MODEL.md` §2（核心类型）、§3（规则）、§6（存储） |

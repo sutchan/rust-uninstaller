@@ -5,7 +5,7 @@
 | 文档路径 | `docs/DATA-MODEL.md` |
 | 产品版本 | `0.1.0` |
 | 版本展示 | `V0.1.0· build 2612301639` |
-| 文档状态 | 基线已确认，待开发实施（M0 阶段，仅文档） |
+| 文档状态 | 基线已确认，待开发实施（M0 文档基线已交付；M1 首批落码进行中，见 `docs/STATE.md`） |
 | 责任人 | 高见远（架构师） |
 | 需求来源 | `docs/PRD.md`（FR-01~FR-14、NFR-01~NFR-08） |
 | 关联文档 | `docs/ARCHITECTURE.md`（§5 并发、§8 策略、§9 子系统）、`docs/UI-UX-SPEC.md` |
@@ -737,8 +737,8 @@ pub struct ExportSummary { pub total: u32, pub by_group: Vec<(String, u32)>, pub
 
 ```text
 # 1) 归一化各段（不依赖 locale；实现见 norm()）
-norm(s) = NFKC 归一化 → 删除 U+200B..U+200D 与 U+FEFF → 全角转半角
-          → 删除控制字符（含 U+001F）→ 折叠连续空白为单个 U+0020 → trim → to_lowercase()
+norm(s) = 去零宽字符(U+200B..U+200D, U+FEFF) → 全角转半角 → 去控制字符（含 U+001F）
+          → 折叠连续空白为单个 U+0020 → trim → to_lowercase()   # 完整 NFKC 本轮不做，裁定见 docs/ARCHITECTURE.md:1543
 
 # 2) 拼接 canonical_string（分隔符为单元分隔符 U+001F，字段数固定为 3）
 canonical = norm(display_name) + U+001F + norm(publisher 或 "") + U+001F + anchor
@@ -756,7 +756,7 @@ AppId = hex_lower(b[0..4]) "-" hex_lower(b[4..6]) "-" hex_lower(b[6..8]) "-"
 ```
 
    - **空字段处理**：`publisher` 缺失时用空串占位（不写 `unknown`、不省略字段），保证字段数恒为 3，避免不同记录拼接出相同串。
-   - **单测基准用例**（必须全部通过）：① `("Example Studio 2026", "Example Corp", pc:{GUID})` 与 `("  example   STUDIO 2026 ", "example corp", pc:{同一 GUID})` 产生**相同** `AppId`；② 同名称同发布者但一个有 ProductCode、一个只有安装路径 → **不同** `AppId`；③ 中文名 + 空发布者不 panic 且产出合法 UUID；④ 输入含 `U+200B`、全角空格、`U+001F` 时不产生分隔符注入（结果与清理后输入一致）。
+   - **单测基准用例**（必须全部通过）：① `("Example Studio 2026", "Example Corp", pc:{GUID})` 与 `("  example   STUDIO 2026 ", "example corp", pc:{同一 GUID})` 产生**相同** `AppId`；② 同名称同发布者但一个有 ProductCode、一个只有安装路径 → **不同** `AppId`；③ 中文名 + 空发布者不 panic 且产出合法 UUID；④ 输入含 `U+200B`、全角空格、`U+001F` 时不产生分隔符注入（结果与清理后输入一致）。**基准用例按 §15.4 裁定口径（非完整 NFKC）执行**：连字（ﬁ）、带圈数字（①）、半角片假名等需兼容分解的字符不在覆盖范围（`docs/ARCHITECTURE.md:1543`）。
    - 其余 ID（`CleanupId`/`SessionId`/`TraceSessionId`/`RecordId`）为随机 v4：`BCryptGenRandom(16 字节)` → 同样置 `b[6]`/`b[8]` 位 → 同一格式化函数输出。
 6. **派生哈希（截断位数写死）**：
 

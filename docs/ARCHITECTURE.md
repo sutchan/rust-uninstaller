@@ -5,7 +5,7 @@
 | 文档路径 | `docs/ARCHITECTURE.md` |
 | 产品版本 | `0.1.0` |
 | 版本展示 | `V0.1.0· build 2612301639` |
-| 文档状态 | 基线已确认，待开发实施（M0 阶段，仅文档） |
+| 文档状态 | 基线已确认，待开发实施（M0 文档基线已交付；M1 首批落码进行中，见 `docs/STATE.md`） |
 | 责任人 | 高见远（架构师） |
 | 需求来源 | `docs/PRD.md`（FR-01~FR-14、NFR-01~NFR-08，唯一需求来源） |
 | 关联文档 | `docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/ROADMAP.md`、`docs/RISKS.md` |
@@ -803,7 +803,7 @@ classDiagram
 
 - `locked == true` 的项属「禁止级」：不可勾选、不可执行，只能查看原因（`docs/UI-UX-SPEC.md` §5.2），因此**不存在**「`critical && locked` 走等级 3 确认」这条路。
 - 等级 3（输入名称精确匹配）适用于 `critical && !locked`、删除服务/驱动/系统级 COM、驱动需重启；等级 2 适用于 `caution` 勾选与批量强制删除；等级 1 适用于一般卸载与单个启动项删除（PRD NFR-04、`docs/UI-UX-SPEC.md` §5.2）。
-- `partial_path` 条目（`resolved=false`）不进入默认勾选集合，按 D7 生成 `CleanupItem{selected:false}` 且 `risk >= caution`，人工勾选后走等级 2/3 确认（§9.4、`docs/DATA-MODEL.md` §4.2）。
+- `partial_path` 条目（`resolved=false`）不进入默认勾选集合，按 D7 生成 `CleanupItem{selected:false}` 且 `risk >= caution`，人工勾选后走等级 2/3 确认（§9.4、`docs/DATA-MODEL.md` §4.2）。**落位裁定（2026-12-31）**：该 `risk >= caution` 与默认 `selected:false` 由扫描/记录解析阶段写入（T09/T10 构造 `CleanupItem` 时），**不在 T08 的 core 规则基座补字段**；对应 TC 待 QA 在 `docs/QA-PLAN.md` §6 登记（`docs/IMPLEMENTATION-SPEC.md` §9.1、`docs/TASKS.md:78-79`）。
 
 ### 8.2 保护白名单 / 黑名单（`policy/protected.rs`）
 
@@ -1339,6 +1339,8 @@ sequenceDiagram
 
 ### 15.1 最终依赖清单（M1 落地的 `Cargo.toml` 依据）
 
+**M1 首批落码的依赖落地记录（工程师执行，架构师复核，2026-12-31）**：`egui_kittest` 的 feature 实际记为 **`["eframe"]`**（`egui_kittest 0.38.1` 无 `accesskit` feature，见下表末行）；工作区依赖按**精确小版本**写入（`eframe 0.38.1`、`windows 0.101.0`、`winreg 0.56.0`、`rusqlite 0.44.0`、`muda 0.22.3`、`sha2 0.10.9`），语义与下表大版本范围兼容并由 `Cargo.lock` 锁定；`Cargo.toml` 用 `edition = "2021"` + `resolver = "2"`；`deny.toml` 许可证白名单补 **`OFL-1.1`** 与 **`Ubuntu-font-1.0`**（`epaint_default_fonts` 内嵌字体）。差异记录见 `docs/STATE.md` §3 第 4 条。
+
 **工作区公共依赖（`[workspace.dependencies]`）**
 
 | crate | 版本 | features | 用于 | 备注 |
@@ -1366,7 +1368,7 @@ sequenceDiagram
 | `crossbeam-channel` | `0.5` | 默认 | app | 事件流 |
 | `parking_lot` | `0.12` | 默认 | 全部 | 轻量锁 |
 | `embed-resource` | `3` | 默认（`[build-dependencies]`） | app | 嵌入 `.rc` 与 manifest |
-| `egui_kittest` | `0.38` | `["accesskit"]`（**dev-dependency**） | app tests | **已由 `docs/QA-PLAN.md` §3.6 确认**：纳入为 `uninstaller-app` 的 dev-dependency（`features = ["accesskit"]`）；M1~M2 在 CI 中**非阻断**，M3 里程碑评审后决定是否升级为阻断；**仅测试用途，不得进入发布产物**（不引入 `wgpu`）；只做语义 id 可达性、交互后状态变化、快捷键作用域焦点判定三类查询型断言，**不做像素级 diff 阻断** |
+| `egui_kittest` | `0.38` | `["accesskit"]`（**dev-dependency**） | app tests | **已由 `docs/QA-PLAN.md` §3.6 确认**：纳入为 `uninstaller-app` 的 dev-dependency（`features = ["accesskit"]`）（M1 落地实测：`egui_kittest 0.38.1` 无 `accesskit` feature，实际记为 `features = ["eframe"]`，2026-12-31 复核确认）；M1~M2 在 CI 中**非阻断**，M3 里程碑评审后决定是否升级为阻断；**仅测试用途，不得进入发布产物**（不引入 `wgpu`）；只做语义 id 可达性、交互后状态变化、快捷键作用域焦点判定三类查询型断言，**不做像素级 diff 阻断** |
 
 **`windows 0.101` feature 全集**（按能力分组，M1 落地时 `cargo check` 校验）
 
@@ -1474,7 +1476,7 @@ cargo llvm-cov -p uninstaller-platform --fail-under-lines 60   # GATE-05 趋势�
 cargo llvm-cov -p uninstaller-app      --fail-under-lines 40   # GATE-05 趋势：应用 ≥40%，只统计不阻断
 ```
 
-  > **工具链缺失时的降级（D3 裁决，不得静默跳过）**：`cargo llvm-cov` / `cargo deny` / `cargo audit` / `cargo cyclonedx` 在构建机上缺失时，先「尝试安装（`cargo install <tool>`）；安装失败则按 `docs/QA-PLAN.md` §3.2 的书面降级路径」处理，当轮 PR 必须写明缺失工具、已执行的替代检查与降级结论，并回写 `docs/QA-PLAN.md` §3.2 与本节的工具可用性记录。**架构师实测（2026-12-30）**：`rustc/cargo 1.99.0`；已装目标含 `x86_64-pc-windows-msvc`/`x86_64-pc-windows-gnu`，**缺 `i686-pc-windows-msvc`**；`cargo llvm-cov`/`deny`/`audit`/`cyclonedx` **均未安装**；`crates.io` 可达；本机有 VS 18 MSVC 14.52 的 `link.exe` 但**缺 Windows SDK**（`kernel32.lib`、`rc.exe` 不存在），故 `x86_64-pc-windows-msvc` 链接会失败。工程师首次落地须先 `rustup target add i686-pc-windows-msvc` 并安装 Windows SDK；未补齐前 GATE-01/02/03 仅能跑 `uninstaller-core`（不依赖链接，见本节第 8 条），已记入 `docs/STATE.md` 已知坑。
+  > **工具链缺失时的降级（D3 裁决，不得静默跳过）**：`cargo llvm-cov` / `cargo deny` / `cargo audit` / `cargo cyclonedx` 在构建机上缺失时，先「尝试安装（`cargo install <tool>`）；安装失败则按 `docs/QA-PLAN.md` §3.2 的书面降级路径」处理，当轮 PR 必须写明缺失工具、已执行的替代检查与降级结论，并回写 `docs/QA-PLAN.md` §3.2 与本节的工具可用性记录。**架构师实测（2026-12-30）**：`rustc/cargo 1.99.0`；已装目标含 `x86_64-pc-windows-msvc`/`x86_64-pc-windows-gnu`，**缺 `i686-pc-windows-msvc`**；`cargo llvm-cov`/`deny`/`audit`/`cyclonedx` **均未安装**；`crates.io` 可达；本机 MSVC 工具集两套——VS 2022 BuildTools `14.44.35207`（`C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\`）与 VS 18 Community `14.52.37025`（`E:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\`），均含 `link.exe`；但**缺 Windows SDK**：`Windows Kits` 下无 `10`，`8.1` 仅有 `References`（无 `Lib`/`bin`），故 `kernel32.lib`、`rc.exe`/`mt.exe` 均不存在，PATH 上亦无 `dlltool.exe`，`x86_64-pc-windows-msvc` 链接会失败。工程师首次落地须先 `rustup target add i686-pc-windows-msvc` 并安装 Windows SDK；未补齐前 GATE-01/02/03 仅能跑 `uninstaller-core`（不依赖链接，见本节第 8 条），已记入 `docs/STATE.md` 已知坑。 **工程师实测（2026-12-31）**：`i686-pc-windows-msvc` 目标已随 T01 安装（仅 std，无 32 位 host 链接器）；`cargo install --locked cargo-llvm-cov cargo-deny cargo-audit` 失败（`error calling dlltool 'dlltool.exe': program not found` → `could not compile windows-sys (lib)`，退出码 101），改由 GitHub Release 预编译二进制装入 `~/.cargo/bin`：cargo-llvm-cov 0.9.4 / cargo-deny 0.22.3 / cargo-audit 0.23.0 / cargo-cyclonedx 0.5.10 四条 `--version` 均返回版本号；`cargo deny --offline check`（advisory 缓存 `2aa72f0`，2026-12-14）退出 0、`cargo audit --no-fetch` 退出 0（4 条 unmaintained、无漏洞）；`cargo llvm-cov -p uninstaller-core` 报 `error[E0463]: can't find crate for profiler_builtins`（`x86_64-pc-windows-gnu` 的 std 不带 profiler_builtins、`x86_64-pc-windows-msvc` 缺 SDK 不可链接），覆盖率按本节第 5 条降级顺序 ③ 处理；B1~B4 仍因缺 Windows SDK（`kernel32.lib`/`rc.exe`）无法链接。 **架构师复核（2026-12-31，默认环境 `1.99-x86_64-pc-windows-gnu`）**：`cargo check --workspace` 退出 0（`build.rs` 仅打印资源编译跳过 warning）；失败集中在需要 `dlltool`/`link` 的环节——`cargo test --workspace` 在编译 `windows-result`/`windows-strings`/`windows-core` 时报 `error calling dlltool 'dlltool.exe': program not found`（退出 101），`cargo build -p uninstaller-app` 同样退出 101。**覆盖率判据受阻未验证，不得记为通过**（`docs/QA-PLAN.md` §3.2 降级顺序 ③，与 `docs/STATE.md` §3、`docs/IMPLEMENTATION-SPEC.md` §6.5、`docs/TASKS.md` T08 行同口径）。
 
   **覆盖率口径**（已由 `docs/QA-PLAN.md` §3.7 确认；其 §3.2 的 GATE-04/05 为执行口径来源）：
 
@@ -1529,7 +1531,7 @@ cargo build --release -p uninstaller-app --no-default-features --features manife
 
 ```text
 canonical = norm(display_name) + "\u{1F}" + norm(publisher) + "\u{1F}" + anchor
-norm(s)   = NFKC 归一化 → 去零宽字符(U+200B..U+200D, U+FEFF) → 全角转半角 → 折叠连续空白为单个空格 → trim → to_lowercase()
+norm(s)   = 去零宽字符(U+200B..U+200D, U+FEFF) → 全角转半角 → 去控制字符（含 U+001F）→ 折叠连续空白为单个 U+0020 → trim → to_lowercase()   # 完整 NFKC 本轮不做，裁定见本节 :1543
 publisher 缺失 → 空串（不写 "unknown"）
 anchor    = "pc:" + upper(ProductCode)            若存在 ProductCode / Appx PackageFamilyName
           | "loc:" + normalize_path_for_compare(InstallLocation)  若存在安装路径
@@ -1538,7 +1540,7 @@ anchor    = "pc:" + upper(ProductCode)            若存在 ProductCode / Appx P
 
 - 分隔符固定为 `U+001F`（单元分隔符），**不得**出现在 `norm()` 结果中（`norm()` 已剥离控制字符；若输入含 `U+001F` 则在 `norm()` 中删除）。
 - 空字段处理写死为**空串占位**（不省略字段），保证「字段数量变化」不会与别的记录产生相同拼接串。
-- 单测用例至少覆盖：中文名 + 空发布者、`Example Studio 2026` 与 `example  studio 2026`（折叠空白后相同）、带 ProductCode 与无 ProductCode 的同名条目（得到不同 `AppId`）、含零宽字符名称。
+- 单测用例至少覆盖：中文名 + 空发布者、`Example Studio 2026` 与 `example  studio 2026`（折叠空白后相同）、带 ProductCode 与无 ProductCode 的同名条目（得到不同 `AppId`）、含零宽字符名称。 **`norm()` 落地边界（架构师裁定，2026-12-31，不新增依赖）**：本轮**不做完整 NFKC**，实现固定为「去零宽字符 → 全角转半角 → 去控制字符（含 `U+001F`）→ 折叠连续空白 → trim → 小写」（顺序与上式等价，见 `crates/uninstaller-core/src/search/normalize.rs` 文件头注释）；连字（ﬁ）、带圈数字（①）、半角片假名等需 NFKC 兼容分解的字符**不覆盖**，依据是 §15.1 依赖表未列 `unicode-normalization`（新增依赖须先过 GATE-06 并回写本节）。已覆盖的用例：中文名 + 空发布者、空白折叠等价、ProductCode 有/无、零宽字符（`docs/STATE.md` §3 第 5 条）。
 
 ### 15.5 Windows 最低 API 级别 / 能力探测清单（`capabilities.rs` 输入规格）
 
