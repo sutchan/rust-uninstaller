@@ -8,7 +8,6 @@ pub mod gdi;
 
 use std::path::{Path, PathBuf};
 
-use image::GenericImageView;
 use uninstaller_core::provider::records::{IconData, IconSpec};
 use uninstaller_core::search::dedup::icon_cache_key;
 use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;

@@ -67,11 +67,7 @@ impl ScanPipeline {
 
     /// 阶段 A：枚举结果归一化、去重、分组；Store 降级只记 Warn 不中断。
     #[must_use]
-    pub fn stage_a(
-        &self,
-        records: &[RawAppRecord],
-        store: &StoreScanOutcome,
-    ) -> ScanResult {
+    pub fn stage_a(&self, records: &[RawAppRecord], store: &StoreScanOutcome) -> ScanResult {
         let mut result = ScanResult {
             completed: true,
             total_raw: records.len() + store.records.len(),
@@ -113,7 +109,8 @@ impl ScanPipeline {
             result.total_raw += extra_records.len();
         }
         if self.config.estimate_sizes {
-            let degradations = apply_estimated_sizes(&mut result.apps, &SizeBudget::default(), estimator);
+            let degradations =
+                apply_estimated_sizes(&mut result.apps, &SizeBudget::default(), estimator);
             result.degradations.extend(degradations);
         }
         result.cleanup_items = self.build_cleanup_items(&result.apps, traces, ctx);
@@ -133,18 +130,12 @@ impl ScanPipeline {
                 result.apps.push(app);
             }
         }
-        super::dedup::sort_apps(&mut result.apps);
+        super::dedup_merge::sort_apps(&mut result.apps);
         result.groups = group_counts(&result.apps);
     }
 
     /// 记录一条 Warn 降级并保持扫描继续。
-    pub fn degrade(
-        &self,
-        result: &mut ScanResult,
-        code: ErrorCode,
-        target: &str,
-        message: &str,
-    ) {
+    pub fn degrade(&self, result: &mut ScanResult, code: ErrorCode, target: &str, message: &str) {
         warn_degradation(code, target, message);
         result.degradations.push(ScanDegradation {
             code,

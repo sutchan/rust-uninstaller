@@ -4,6 +4,7 @@
 //! core 不依赖 `rusqlite`；本模块独占 `rusqlite::Connection`，实现 `apps_cache`
 //! 的幂等 UPSERT（`ON CONFLICT(id) DO UPDATE`）与 `source_fingerprint TEXT NOT NULL`。
 
+pub mod error;
 pub mod schema;
 
 use std::path::Path;
@@ -13,6 +14,8 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use uninstaller_core::db::{DbReply, DbRequest, DbSink, ReplySender};
 use uninstaller_core::errors::{CoreError, ErrorCode};
 use uninstaller_core::types::app::InstalledApp;
+
+use self::error::{db_error, group_name};
 
 /// SQLite 缓存存储（实现 core 的 `DbSink`）。
 pub struct SqliteStore {
@@ -38,8 +41,8 @@ impl SqliteStore {
 
     /// 内存数据库（用于契约测试与无盘降级）。
     pub fn open_in_memory() -> Result<Self, CoreError> {
-        let conn = Connection::open_in_memory()
-            .map_err(|e| db_error("open_in_memory", ":memory:", &e))?;
+        let conn =
+            Connection::open_in_memory().map_err(|e| db_error("open_in_memory", ":memory:", &e))?;
         let store = Self {
             conn: Mutex::new(conn),
         };
@@ -73,29 +76,32 @@ impl SqliteStore {
             .transaction()
             .map_err(|e| db_error("begin_transaction", "apps_cache", &e))?;
         for app in apps {
-            let payload = serde_json::to_string(app)
-                .map_err(|e| db_error("serialize", &app.id, &e))?;
-            tx.execute(schema::UPSERT_APP, rusqlite::params![
-                app.id,
-                group_name(app.group),
-                app.display_name,
-                app.display_name_norm,
-                app.publisher_norm,
-                app.display_version,
-                app.size_bytes.map(|v| v as i64),
-                i64::from(app.size_is_estimated),
-                app.install_date,
-                app.install_location,
-                i64::from(app.traced),
-                i64::from(app.recent_install),
-                i64::from(app.system_component),
-                i64::from(app.hidden),
-                i64::from(app.limited_access),
-                app.icon_cache_key,
-                app.scanned_at,
-                source_fingerprint,
-                payload,
-            ])
+            let payload =
+                serde_json::to_string(app).map_err(|e| db_error("serialize", &app.id, &e))?;
+            tx.execute(
+                schema::UPSERT_APP,
+                rusqlite::params![
+                    app.id,
+                    group_name(app.group),
+                    app.display_name,
+                    app.display_name_norm,
+                    app.publisher_norm,
+                    app.display_version,
+                    app.size_bytes.map(|v| v as i64),
+                    i64::from(app.size_is_estimated),
+                    app.install_date,
+                    app.install_location,
+                    i64::from(app.traced),
+                    i64::from(app.recent_install),
+                    i64::from(app.system_component),
+                    i64::from(app.hidden),
+                    i64::from(app.limited_access),
+                    app.icon_cache_key,
+                    app.scanned_at,
+                    source_fingerprint,
+                    payload,
+                ],
+            )
             .map_err(|e| db_error("upsert_app", &app.id, &e))?;
         }
         tx.commit()
@@ -125,10 +131,12 @@ impl SqliteStore {
     /// 读取当前缓存的来源指纹（无缓存时为空串）。
     pub fn current_fingerprint(&self) -> Result<String, CoreError> {
         let conn = self.lock_conn()?;
-        conn.query_row(schema::SELECT_FINGERPRINT, [], |row| row.get::<_, String>(0))
-            .optional()
-            .map(|v| v.unwrap_or_default())
-            .map_err(|e| db_error("query_fingerprint", "apps_cache", &e))
+        conn.query_row(schema::SELECT_FINGERPRINT, [], |row| {
+            row.get::<_, String>(0)
+        })
+        .optional()
+        .map(|v| v.unwrap_or_default())
+        .map_err(|e| db_error("query_fingerprint", "apps_cache", &e))
     }
 
     fn lock_conn(&self) -> Result<std::sync::MutexGuard<'_, Connection>, CoreError> {
@@ -182,27 +190,4 @@ fn send_reply(reply: Option<ReplySender>, msg: DbReply) {
     if let Some(tx) = reply {
         let _ = tx.send(msg);
     }
-}
-
-fn group_name(group: uninstaller_core::types::group::AppGroup) -> &'static str {
-    match group {
-        uninstaller_core::types::group::AppGroup::Apps => "apps",
-        uninstaller_core::types::group::AppGroup::System => "system",
-        uninstaller_core::types::group::AppGroup::Hidden => "hidden",
-        uninstaller_core::types::group::AppGroup::Store => "store",
-    }
-}
-
-fn db_error(op: &'static str, target: &str, err: &rusqlite::Error) -> CoreError {
-    let raw = match err {
-        rusqlite::Error::SqliteFailure(e, _) => e.extended_code,
-        _ => 0,
-    };
-    CoreError::new(
-        ErrorCode::new("op.error", raw),
-        op,
-        target,
-        "hint.refresh_list",
-        format!("SQLite 操作失败: {err}"),
-    )
 }

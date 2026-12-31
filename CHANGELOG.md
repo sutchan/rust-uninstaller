@@ -11,6 +11,23 @@
 
 ## [Unreleased]
 
+### 新增（T09 platform 数据源与能力层 / T10 扫描与去重）
+
+- 实现 `uninstaller-platform` 的 Windows 应用数据源（T09）：三视图卸载键枚举（`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`、`HKLM\SOFTWARE\WOW6432Node\...\Uninstall`、`HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`，以 `KEY_READ | KEY_WOW64_64KEY` / `KEY_WOW64_32KEY` 显式隔离 WOW64 重定向），读取 `DisplayName`/`Publisher`/`DisplayVersion`/`UninstallString`/`QuietUninstallString`/`ModifyPath`/`InstallLocation`/`InstallDate`/`ProductCode`/`URLInfoAbout`/`URLUpdateInfo`/`URLHelpLink` 与 `SystemComponent`/`NoRemove`/`NoModify`/`WindowsInstaller`/`EstimatedSize`，逐条标注来源视图标签；损坏键与不可读字段只记 `scan.source_degraded` 降级不中断扫描（AC-01-4）。MSI 产品用 `MsiEnumProductsW` + `MsiGetProductInfoW` 枚举、不可用时返回带降级原因的空结果；Store 包按 `StoreScanOutcome` 返回（WinRT `RoInitialize`/`RoUninitialize` 配对，`REGDB_E_CLASSNOTREG` 记 `unsupported`，其它记 `degraded`，遵循 Q-04「维持仅 Store Apps」）。
+- 实现 `IconProvider`：图标缓存目录取 `data_root.join("icons")`（不硬编码系统路径），`.png`/`.ico` 经 `image` 解码缩放，其余走 `ExtractIconExW`/`SHGetFileInfoW` 并经 `GetIconInfo` + `GetObjectW` + `GetDIBits` 转 RGBA8；失败记 `scan.icon_failed` 并返回 `None`。
+- 按 ADR-010 把 `capabilities()` 改为运行时探测（不比较 Windows 版本号字符串）：卸载键可读、MSI 枚举可用、Store 激活、`StartupApproved` 键存在、ETW `StartTraceW`+`ControlTraceW(STOP)`、任务计划 COM 连接、Restart Manager 会话、Job Object `KILL_ON_JOB_CLOSE`、`GetDpiForWindow` 导出存在、当前进程提权共 12 项逐项置位。
+- 新增 core 侧 L2 契约共享断言 `crates/uninstaller-core/src/provider/contract_tests.rs`（`assert_app_source_contract` / `assert_icon_provider_contract` / `assert_icon_data_contract` / `assert_platform_contract` / `assert_group_contract`），core 用 `FakePlatformProvider` 跑通同一套断言；platform 侧 `crates/uninstaller-platform/src/contract_tests.rs` 用 `WindowsProvider` 跑同一套断言（代码就位，运行受环境阻断）。
+- 新增 `uninstaller-core` 的 `scan` 模块（T10，13 个源文件 1702 行，全部 ≤200 行）：阶段 A（缓存预热 / 快速扫描）与阶段 B（补充来源 + 大小估算 + 清理项构造）、四类分组（`Apps`/`System`/`Hidden`/`Store`，判定顺序 Store → Hidden → System → Apps）、去重回退来源标签聚合（复用 `DedupKey` 既有指纹，未改动 `search::dedup` 冻结的黄金向量算法）、大小估算预算（深度 8 / 条目 50 000 / 时间 2000ms）与「估算」标记、最近安装排序；AC-01-2 用例断言 HKLM 64 位与 `Wow6432Node` 同应用仅 1 行、来源标签 2 个、四类分组计数之和 = 去重后条目总数；AC-01-4 用例断言 Store 不可用与大小不可读只记 Warn + 降级且扫描完成率 100%。
+- 落地 D7 `partial_path` 处置：扫描阶段构造 `CleanupItem` 时对 `resolved=false` 记录把 `risk` 抬到 `>= caution`（不降级更高的 `critical`/`locked`）且 `selected = false`，单测断言其不计入 `totals.selected`（`scan::tests_d7` 四个用例）。
+- 新增 `apps_cache` 的 SQLite 端（B-04，`uninstaller-platform` 的 `db` 模块，`#[cfg(all(windows, feature = "sqlite"))]`）：DDL 含 `source_fingerprint TEXT NOT NULL`，写入为 `INSERT ... ON CONFLICT(id) DO UPDATE`，实现 `DbSink`（事务内写入）与错误归一（保留 `SQLITE` 扩展错误码）。
+- 阶段 A 万级条目纯逻辑性能回归单测（10 000 条合成 `RawAppRecord`，5 轮采样取 P95）：实测 `STAGE_A_10K_P95_MS=1326`（预算 3000ms）。
+
+### 变更
+
+- `crates/uninstaller-platform/Cargo.toml`：`rusqlite` 改为可选依赖并新增 feature `sqlite = ["dep:rusqlite"]`（默认关闭；本机缺 `cl.exe` 与 Windows SDK 头文件，`libsqlite3-sys` 的 bundled 构建不可用，关闭以免阻断 T09 的 `--target x86_64-pc-windows-msvc` 类型检查）；新增 `tracing` 依赖（降级日志）；新增 `[dev-dependencies] uninstaller-core`（`features = ["test-support"]`）供契约测试复用共享断言。
+- `crates/uninstaller-app/Cargo.toml` 以 `muda = { workspace = true }` 精确引用根 `Cargo.toml` 已锁定的 `muda = "0.22.3"`（pin 验收点，防版本漂移）；根 `Cargo.toml` 的 `windows` feature 增列 `Win32_System_LibraryLoader`、`Win32_UI_HiDpi`（`GetProcAddress` 与 DPI 探测）。
+- `docs/TASKS.md`：T09/T10 状态改「受阻」并写明卡点与已完成项（L2 契约测试 platform 端与 `apps_cache` SQLite 端受环境阻断；`cargo check -p uninstaller-platform --target x86_64-pc-windows-msvc` 退出 0）；`docs/STATE.md` 重写为工程师轮（2026-12-31）。产品版本 `0.1.0` 与 build `2612301639` 不变（M1 未发版）。
+
 ### 文档
 
 - 新增 `docs/PROJECT-KICKOFF.md`：项目启动规格书，汇编产品、架构、QA 三维度审查结论，覆盖项目目标与核心功能范围、目标用户与使用场景、关键需求与验收标准、交付物及其优先级、技术约束与限制条件、阶段划分与里程碑时间预期、探索性任务与风险点、输出要求与可交付完成度；如实列出 M1 开工前的 P0 阻塞 B-01~B-10、新发现技术矛盾 N-01~N-07 与待裁决项（Q-11 权限模型两案并列、便携零注册表例外、partial_path 处置、超时默认动作、Q-04/06/07/08）。产品版本 `0.1.0` 与 build `2612301639` 不变，属 M0 文档基线内补记。

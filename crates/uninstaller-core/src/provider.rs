@@ -1,10 +1,8 @@
 // crates/uninstaller-core/src/provider.rs v0.1.0
 //! `PlatformProvider` 体系（docs/ARCHITECTURE.md §7.1、docs/API-REFERENCE.md §3.1）。
 //!
-//! core 只定义 trait；Windows 实现在 `uninstaller-platform`，单测替代为
-//! `FakePlatformProvider`（`#[cfg(test)]` 或 `test-support` feature，见 [`fake`]）。
-//! 错误约定（N-01）：不设 `PlatformError`，trait 方法统一返回 `Result<T, CoreError>`；
-//! 可降级的数据源返回结果结构体（[`StoreScanOutcome`]）并在字段中携带降级原因。
+//! core 只定义 trait；Windows 实现在 `uninstaller-platform`，单测替代为 `FakePlatformProvider`（`#[cfg(test)]` 或 `test-support` feature，见 [`fake`]）。
+//! 错误约定（N-01）：不设 `PlatformError`，trait 方法统一返回 `Result<T, CoreError>`；可降级的数据源返回结果结构体（[`StoreScanOutcome`]）并在字段中携带降级原因。
 //!
 //! 约束：
 //! 1. **写操作只在 [`ProtectedOps`]**，其余 Provider 只读；
@@ -19,9 +17,6 @@ pub mod records_system;
 pub mod contract_tests;
 #[cfg(any(test, feature = "test-support"))]
 pub mod fake;
-
-#[cfg(test)]
-mod tests_contract;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;

@@ -34,9 +34,7 @@ impl Default for SizeBudget {
 /// 判断当前遍历是否仍在预算内；超限返回 `false` 触发「估算」标记。
 #[must_use]
 pub fn within_budget(budget: &SizeBudget, depth: u8, visited: u32, elapsed_ms: u64) -> bool {
-    depth <= budget.max_depth
-        && visited <= budget.max_entries
-        && elapsed_ms <= budget.budget_ms
+    depth <= budget.max_depth && visited <= budget.max_entries && elapsed_ms <= budget.budget_ms
 }
 
 /// 对尚无大小的应用调用估算回调；失败仅记 Warn + 降级标记。
@@ -52,7 +50,11 @@ pub fn apply_estimated_sizes(
         if app.size_bytes.is_some() {
             continue;
         }
-        let Some(path) = app.install_location.as_deref().filter(|p| !p.trim().is_empty()) else {
+        let Some(path) = app
+            .install_location
+            .as_deref()
+            .filter(|p| !p.trim().is_empty())
+        else {
             continue;
         };
         // 预算对象随估算回调一并交给平台侧实现；此处校验非零预算防御退化配置

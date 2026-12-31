@@ -119,7 +119,12 @@ fn is_microsoft_publisher(publisher: &str) -> bool {
 fn is_system_component_name(display_name: &str) -> bool {
     let norm = normalize_name(display_name);
     norm.starts_with("microsoft windows")
-        || ["update for", "hotfix for", "security update for", "windows defender"]
-            .iter()
-            .any(|prefix| norm.starts_with(prefix))
+        || [
+            "update for",
+            "hotfix for",
+            "security update for",
+            "windows defender",
+        ]
+        .iter()
+        .any(|prefix| norm.starts_with(prefix))
 }

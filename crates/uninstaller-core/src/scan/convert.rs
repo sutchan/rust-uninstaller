@@ -5,13 +5,15 @@
 //! 脱敏卸载命令摘要与大小单位换算；不做任何 I/O。
 
 use crate::provider::records::RawAppRecord;
-use crate::scan::{ScanConfig, ScanPipeline};
+use crate::scan::ScanConfig;
 use crate::search::dedup::{DedupAnchor, DedupKey};
 use crate::search::normalize::{normalize_name, normalize_path_for_compare};
 use crate::types::app::{InstalledApp, SizeUnavailable};
 use crate::types::group::{AppSource, AppSourceKind};
 
 use super::group::{classify_group, GroupInput};
+
+pub use super::convert_date::{non_empty, parse_install_date, sanitize_command};
 
 /// 由原始记录构造 `InstalledApp`（尚未聚合来源）。
 #[must_use]
@@ -113,7 +115,11 @@ pub fn to_installed_app(rec: &RawAppRecord, config: &ScanConfig) -> InstalledApp
 #[must_use]
 pub fn source_from_record(rec: &RawAppRecord) -> AppSource {
     rec.source.clone().unwrap_or_else(|| {
-        AppSource::new(default_kind(rec), format!("HKLM\\Uninstall\\{}", rec.display_name), false)
+        AppSource::new(
+            default_kind(rec),
+            format!("HKLM\\Uninstall\\{}", rec.display_name),
+            false,
+        )
     })
 }
 
@@ -129,81 +135,6 @@ pub fn default_kind(rec: &RawAppRecord) -> AppSourceKind {
     }
 }
 
-/// 解析 `InstallDate`（`YYYYMMDD`）为 UTC Unix 秒；非法值返回 `None`。
-#[must_use]
-pub fn parse_install_date(raw: &str) -> Option<i64> {
-    let s = raw.trim();
-    if s.len() != 8 || !s.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let year = i32::from(s[0..4].parse::<u16>().ok()?);
-    let month = u32::from(s[4..6].parse::<u8>().ok()?);
-    let day = u32::from(s[6..8].parse::<u8>().ok()?);
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    let days_from_civil = days_from_civil(year, month, day)?;
-    Some(days_from_civil.saturating_mul(86_400))
-}
-
-/// Howard Hinnant 的公历日数算法（UTC，无外部依赖）。
-fn days_from_civil(year: i32, month: u32, day: u32) -> Option<i64> {
-    let y = i64::from(year) - i64::from(month <= 2);
-    let era = if y >= 0 { y } else { y - 399 } / 400;
-    let yoe = y - era * 400;
-    let m = i64::from(month);
-    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + i64::from(day) - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    Some(era * 146_097 + doe - 719_468)
-}
-
-/// 仅保留可执行文件名与 MSI GUID 参数，避免泄漏完整命令行。
-#[must_use]
-pub fn sanitize_command(cmd: &str) -> Option<String> {
-    let trimmed = cmd.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    let exe = trimmed
-        .split_once(" /x ")
-        .map_or(trimmed, |(head, _)| head.trim());
-    let exe = exe.trim_start_matches('"').trim();
-    let name = exe.rsplit(['\\', '/']).next().unwrap_or(exe);
-    let name = name.split_whitespace().next().unwrap_or("uninstaller");
-    if trimmed.contains(" /x ") {
-        let guid = trimmed
-            .split_once(" /x ")
-            .map(|(_, tail)| tail.trim().split_whitespace().next().unwrap_or(""))
-            .unwrap_or("");
-        if !guid.is_empty() {
-            return Some(format!("{name} /x {guid}"));
-        }
-    }
-    Some(name.to_string())
-}
-
-/// 空串归一化为 `None`。
-#[must_use]
-pub fn non_empty(s: &str) -> Option<String> {
-    let trimmed = s.trim();
-    if trimmed.is_empty() {
-        None
-    } else {
-        Some(trimmed.to_string())
-    }
-}
-
-/// 记录架构（视图推断，非精确 PE 解析）。
-fn architecture_of(rec: &RawAppRecord) -> Option<crate::types::app::AppArch> {
-    use crate::types::app::AppArch;
-    match rec.source.as_ref().map(|s| s.kind) {
-        Some(crate::types::group::AppSourceKind::RegistryUninstall32) => Some(AppArch::X86),
-        Some(crate::types::group::AppSourceKind::RegistryUninstall64) => Some(AppArch::X64),
-        Some(crate::types::group::AppSourceKind::AppxPackage) => Some(AppArch::Neutral),
-        _ => None,
-    }
-}
-
 /// 由 `InstalledApp` 还原 `DedupKey`（增量合并使用，哈希算法不变）。
 #[must_use]
 pub fn dedup_key_of(app: &InstalledApp) -> DedupKey {
@@ -214,8 +145,13 @@ pub fn dedup_key_of(app: &InstalledApp) -> DedupKey {
     )
 }
 
-/// 当前扫描时刻（秒），供同批记录共用。
-#[must_use]
-pub fn now_seconds(config: &ScanConfig) -> i64 {
-    ScanPipeline::now_seconds(config)
+/// 记录架构（视图推断，非精确 PE 解析）。
+fn architecture_of(rec: &RawAppRecord) -> Option<crate::types::app::AppArch> {
+    use crate::types::app::AppArch;
+    match rec.source.as_ref().map(|s| s.kind) {
+        Some(AppSourceKind::RegistryUninstall32) => Some(AppArch::X86),
+        Some(AppSourceKind::RegistryUninstall64) => Some(AppArch::X64),
+        Some(AppSourceKind::AppxPackage) => Some(AppArch::Neutral),
+        _ => None,
+    }
 }

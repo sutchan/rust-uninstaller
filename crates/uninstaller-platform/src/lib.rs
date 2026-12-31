@@ -12,7 +12,7 @@
 pub mod appx;
 #[cfg(windows)]
 pub mod capabilities;
-#[cfg(windows)]
+#[cfg(all(windows, feature = "sqlite"))]
 pub mod db;
 #[cfg(windows)]
 pub mod icons;
@@ -51,7 +51,7 @@ pub fn map_win32_error(raw: u32) -> uninstaller_core::errors::ErrorCode {
 #[cfg(feature = "test-support")]
 pub use uninstaller_core::provider::FakePlatformProvider;
 
-#[cfg(test)]
-mod tests;
 #[cfg(all(test, windows))]
 mod contract_tests;
+#[cfg(test)]
+mod tests;

@@ -3,28 +3,29 @@
 
 use std::ffi::c_void;
 
-use windows::Win32::Foundation::{CloseHandle, GetCurrentProcess, HANDLE};
-use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
-use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_LOCAL_SERVER, COINIT_MULTITHREADED};
+use windows::Management::Deployment::PackageManager;
+use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, HANDLE};
+use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
+use windows::Win32::System::ApplicationInstallationAndServicing::MsiEnumProductsW;
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CLSCTX_LOCAL_SERVER, COINIT_MULTITHREADED,
+};
 use windows::Win32::System::Diagnostics::Etw::{
-    ControlTraceW, StartTraceW, CONTROLTRACE_HANDLE, EVENT_TRACE_PROPERTIES,
-    EVENT_TRACE_CONTROL_STOP, EVENT_TRACE_REAL_TIME_MODE,
+    ControlTraceW, StartTraceW, CONTROLTRACE_HANDLE, EVENT_TRACE_CONTROL_STOP,
+    EVENT_TRACE_PROPERTIES, EVENT_TRACE_REAL_TIME_MODE,
 };
 use windows::Win32::System::JobObjects::{
-    CreateJobObjectW, SetInformationJobObject, JOBOBJECT_BASIC_LIMIT_INFORMATION,
+    CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-    JobObjectExtendedLimitInformation,
 };
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::Win32::System::RestartManager::{RmEndSession, RmStartSession};
 use windows::Win32::System::TaskScheduler::{ITaskService, TaskScheduler};
-use windows::Win32::System::Threading::OpenProcessToken;
+use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::Win32::System::Variant::VARIANT;
-use windows::Win32::System::ApplicationInstallationAndServicing::MsiEnumProductsW;
-use windows::Management::Deployment::PackageManager;
 use windows_core::{GUID, HSTRING, PCSTR, PCWSTR, PWSTR};
-use winreg::enums::{KEY_READ, KEY_WOW64_64KEY};
-use winreg::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RegKey};
+use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY};
+use winreg::RegKey;
 
 use crate::win::to_wide;
 
@@ -84,7 +85,7 @@ pub fn etw_start_trace_available() -> (bool, bool) {
     let mut handle = CONTROLTRACE_HANDLE::default();
     // SAFETY: handle 与 props 均为可写输出，会话名与 LoggerNameOffset 匹配
     let status = unsafe { StartTraceW(&mut handle, PCWSTR::from_raw(name_wide.as_ptr()), props) };
-    if status != 0 {
+    if status != ERROR_SUCCESS {
         return (false, false);
     }
     // SAFETY: 刚才由本函数成功启动的会话，立即停止避免残留
@@ -108,6 +109,7 @@ pub fn task_scheduler_connectable() -> bool {
     let svc: windows_core::Result<ITaskService> =
         unsafe { CoCreateInstance(&TaskScheduler, None, CLSCTX_LOCAL_SERVER) };
     let empty = VARIANT::default();
+    // SAFETY: svc 为刚创建成功的 ITaskService 接口指针，四个 VARIANT 均为空参数
     svc.and_then(|s| unsafe { s.Connect(&empty, &empty, &empty, &empty) })
         .is_ok()
 }
@@ -119,7 +121,7 @@ pub fn restart_manager_session_available() -> bool {
     let mut handle = 0u32;
     // SAFETY: key 为可写 UTF-16 缓冲区（RmStartSession 会写入会话键），handle 输出有效
     let status = unsafe { RmStartSession(&mut handle, None, PWSTR::from_raw(key.as_mut_ptr())) };
-    if status != 0 {
+    if status != ERROR_SUCCESS {
         return false;
     }
     // SAFETY: handle 由刚成功的 RmStartSession 返回
@@ -131,7 +133,7 @@ pub fn restart_manager_session_available() -> bool {
 #[must_use]
 pub fn job_object_available() -> bool {
     // SAFETY: 无安全属性、无名称，创建匿名 Job Object
-    let Ok(job) = (unsafe { CreateJobObjectW(None, HSTRING::from("")) }) else {
+    let Ok(job) = (unsafe { CreateJobObjectW(None, PCWSTR::null()) }) else {
         return false;
     };
     let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
@@ -153,13 +155,14 @@ pub fn job_object_available() -> bool {
 /// `GetDpiForWindow` 导出存在性探测（Win10+，避免 Win7 加载期缺导出）。
 #[must_use]
 pub fn per_monitor_dpi_export_present() -> bool {
-    // SAFETY: user32.dll 为系统 DLL， GetModuleHandleW 不增加引用计数
-    let Ok(module) = (unsafe { GetModuleHandleW(HSTRING::from("user32.dll")) }) else {
+    let dll = HSTRING::from("user32.dll");
+    // SAFETY: user32.dll 为系统 DLL，GetModuleHandleW 不增加引用计数
+    let Ok(module) = (unsafe { GetModuleHandleW(&dll) }) else {
         return false;
     };
-    let name = PCSTR::from_raw(b"GetDpiForWindow\0".as_ptr());
+    let name = PCSTR::from_raw(c"GetDpiForWindow".as_ptr().cast::<u8>());
     // SAFETY: module 为已加载模块句柄，name 为 NUL 结尾 ASCII 导出名
-    !unsafe { GetProcAddress(module, name) }.is_null()
+    unsafe { GetProcAddress(module, name) }.is_some()
 }
 
 /// 当前进程是否已提权（TokenElevation）。

@@ -8,7 +8,8 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use uninstaller_core::provider::records::{
-    IconData, IconSpec, PlatformCapabilities, RawAppRecord, StoreScanOutcome, SystemPaths, Timestamp,
+    IconData, IconSpec, PlatformCapabilities, RawAppRecord, StoreScanOutcome, SystemPaths,
+    Timestamp,
 };
 use uninstaller_core::provider::{AppSourceProvider, Clock, IconProvider, PlatformProvider};
 

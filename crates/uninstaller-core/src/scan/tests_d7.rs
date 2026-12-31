@@ -77,7 +77,11 @@ fn trace(record_id: &str, path: &str, resolved: bool) -> TraceRecord {
 fn partial_path_item_is_caution_and_not_selected_by_default() {
     let owner = owner_app();
     let partial = trace("rec-partial", "C:\\Users\\??\\rel\\leftover.dll", false);
-    let exact = trace("rec-exact", "C:\\Program Files\\D7 Sample App\\leftover.dll", true);
+    let exact = trace(
+        "rec-exact",
+        "C:\\Program Files\\D7 Sample App\\leftover.dll",
+        true,
+    );
     let ctx = RiskContext {
         in_target_install_path: true,
         exact_identity: true,
@@ -87,9 +91,15 @@ fn partial_path_item_is_caution_and_not_selected_by_default() {
     let item_exact = cleanup_item_from_trace(&exact, &owner, &ctx);
 
     assert_eq!(item_partial.origin, CleanupOrigin::Traced);
-    assert!(item_partial.risk >= RiskLevel::Caution, "partial_path 须 risk >= caution");
+    assert!(
+        item_partial.risk >= RiskLevel::Caution,
+        "partial_path 须 risk >= caution"
+    );
     assert!(!item_partial.selected, "partial_path 默认不勾选");
-    assert!(!item_partial.locked, "partial_path 允许人工勾选并走等级 2 确认");
+    assert!(
+        !item_partial.locked,
+        "partial_path 允许人工勾选并走等级 2 确认"
+    );
     assert_eq!(item_partial.rule_id, "risk.partial-path");
     assert_eq!(item_exact.risk, RiskLevel::Safe, "已还原精确命中仍为 safe");
     assert!(item_exact.selected, "safe 项默认勾选");

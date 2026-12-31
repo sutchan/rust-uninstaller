@@ -2,8 +2,8 @@
 //! `HICON` → RGBA8 位图（GetIconInfo + GetObjectW + GetDIBits；docs/ARCHITECTURE.md §6.1）。
 
 use windows::Win32::Graphics::Gdi::{
-    DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
-    DIB_RGB_COLORS,
+    DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER,
+    BI_RGB, DIB_RGB_COLORS,
 };
 use windows::Win32::UI::WindowsAndMessaging::{GetIconInfo, HICON, ICONINFO};
 
@@ -45,21 +45,26 @@ pub fn icon_to_rgba(hicon: HICON, target_size: u32) -> Option<(u32, u32, Vec<u8>
         cleanup_bitmaps(&info);
         return None;
     }
-    let mut bmi = BITMAPINFO::default();
-    bmi.bmiHeader = BITMAPINFOHEADER {
-        biSize: u32::try_from(std::mem::size_of::<BITMAPINFOHEADER>()).unwrap_or(40),
-        biWidth: i32::try_from(width).unwrap_or(0),
-        biHeight: -i32::try_from(height).unwrap_or(0), // 顶行优先
-        biPlanes: 1,
-        biBitCount: 32,
-        biCompression: BI_RGB.0,
-        ..BITMAPINFOHEADER::default()
+    let mut bmi = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: u32::try_from(std::mem::size_of::<BITMAPINFOHEADER>()).unwrap_or(40),
+            biWidth: i32::try_from(width).unwrap_or(0),
+            biHeight: -i32::try_from(height).unwrap_or(0), // 顶行优先
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..BITMAPINFOHEADER::default()
+        },
+        ..BITMAPINFO::default()
     };
-    let mut bgra = vec![0u8; usize::try_from(width).unwrap_or(0) * usize::try_from(height).unwrap_or(0) * 4];
-    // SAFETY: bgra 容量与 width*height*4 一致；bmi 为合法 32bpp BITMAPINFO；NULL HDC 可用于 DIB_RGB_COLORS
+    let mut bgra =
+        vec![0u8; usize::try_from(width).unwrap_or(0) * usize::try_from(height).unwrap_or(0) * 4];
+    // SAFETY: GetDC(None) 返回屏幕 DC，用于读取 DDB 位图；调用后配对 ReleaseDC
+    let screen_dc = unsafe { GetDC(None) };
+    // SAFETY: bgra 容量与 width*height*4 一致；bmi 为合法 32bpp BITMAPINFO；screen_dc 为有效 DC
     let rows = unsafe {
         GetDIBits(
-            None,
+            screen_dc,
             bitmap,
             0,
             height,
@@ -68,12 +73,14 @@ pub fn icon_to_rgba(hicon: HICON, target_size: u32) -> Option<(u32, u32, Vec<u8>
             DIB_RGB_COLORS,
         )
     };
+    // SAFETY: screen_dc 由本函数刚获取且尚未释放
+    let _ = unsafe { ReleaseDC(None, screen_dc) };
     cleanup_bitmaps(&info);
     if rows <= 0 {
         return None;
     }
     // BGRA → RGBA
-    for px in bgra.chunks_exact_mut(4) {
+    for px in bgra.as_chunks_mut::<4>().0 {
         px.swap(0, 2);
     }
     // 缩放到目标尺寸（最近邻，避免额外 GDI 依赖）
@@ -87,7 +94,8 @@ pub fn icon_to_rgba(hicon: HICON, target_size: u32) -> Option<(u32, u32, Vec<u8>
 
 /// 最近邻缩放到 `size × size` RGBA8。
 fn resize_nearest(src: &[u8], width: u32, height: u32, size: u32) -> (u32, u32, Vec<u8>) {
-    let mut dst = vec![0u8; usize::try_from(size).unwrap_or(0) * usize::try_from(size).unwrap_or(0) * 4];
+    let mut dst =
+        vec![0u8; usize::try_from(size).unwrap_or(0) * usize::try_from(size).unwrap_or(0) * 4];
     for y in 0..size {
         let sy = (y * height) / size.max(1);
         for x in 0..size {

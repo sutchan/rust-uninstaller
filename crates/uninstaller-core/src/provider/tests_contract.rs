@@ -10,8 +10,8 @@ use crate::provider::contract_tests::{
     assert_app_source_contract, assert_group_contract, assert_icon_data_contract,
     assert_icon_provider_contract, assert_platform_contract,
 };
-use crate::provider::records::{IconData, PlatformCapabilities, RawAppRecord, SystemPaths};
 use crate::provider::fake::FakePlatformProvider;
+use crate::provider::records::{IconData, PlatformCapabilities, RawAppRecord, SystemPaths};
 use crate::provider::{AppSourceProvider, IconProvider};
 use crate::search::dedup::icon_cache_key;
 use crate::types::group::{AppGroup, AppSource, AppSourceKind};
@@ -43,32 +43,37 @@ fn fixture(kind: AppSourceKind, key: &str) -> RawAppRecord {
 
 #[test]
 fn fake_provider_satisfies_full_l2_source_icon_and_platform_contracts() {
-    let mut fake = FakePlatformProvider::default();
-    fake.capabilities = PlatformCapabilities {
-        registry_uninstall: true,
-        ..PlatformCapabilities::default()
+    let mut fake = FakePlatformProvider {
+        capabilities: PlatformCapabilities {
+            registry_uninstall: true,
+            ..PlatformCapabilities::default()
+        },
+        paths: SystemPaths {
+            windows_dir: PathBuf::from(r"C:\Windows"),
+            system_drive: PathBuf::from(r"C:\"),
+            ..SystemPaths::default()
+        },
+        now: 1_700_000_000_000,
+        registry_records: vec![
+            fixture(
+                AppSourceKind::RegistryUninstall64,
+                r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A}",
+            ),
+            fixture(
+                AppSourceKind::RegistryUninstall32,
+                r"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{A}",
+            ),
+        ],
+        cache_dir: PathBuf::from(r"C:\ProgramData\rust-uninstaller\icons"),
+        ..FakePlatformProvider::default()
     };
-    fake.paths = SystemPaths {
-        windows_dir: PathBuf::from(r"C:\Windows"),
-        system_drive: PathBuf::from(r"C:\"),
-        ..SystemPaths::default()
-    };
-    fake.now = 1_700_000_000_000;
-    fake.registry_records = vec![
-        fixture(
-            AppSourceKind::RegistryUninstall64,
-            r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A}",
-        ),
-        fixture(
-            AppSourceKind::RegistryUninstall32,
-            r"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{A}",
-        ),
-    ];
-    let mut msi = fixture(AppSourceKind::MsiProduct, "{11111111-1111-4111-8111-111111111111}");
+    let mut msi = fixture(
+        AppSourceKind::MsiProduct,
+        "{11111111-1111-4111-8111-111111111111}",
+    );
     msi.product_code = "{11111111-1111-4111-8111-111111111111}".to_string();
     fake.msi_records = vec![msi];
     fake.store_outcome.unsupported = true;
-    fake.cache_dir = PathBuf::from(r"C:\ProgramData\rust-uninstaller\icons");
 
     let icon = IconData {
         cache_key: icon_cache_key("exe", r"C:\app.exe", 0, 32),

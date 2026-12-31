@@ -127,12 +127,14 @@ fn decode_reg_string(vtype: &RegType, bytes: &[u8]) -> Option<String> {
     if !matches!(vtype, RegType::REG_SZ | RegType::REG_EXPAND_SZ) {
         return None;
     }
-    if bytes.len() < 2 || bytes.len() % 2 != 0 {
+    if bytes.len() < 2 || !bytes.len().is_multiple_of(2) {
         return None;
     }
     let units: Vec<u16> = bytes
-        .chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u16::from_le_bytes(*pair))
         .collect();
     let text = crate::win::from_wide_buf(&units);
     if text.trim().is_empty() {

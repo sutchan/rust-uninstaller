@@ -46,7 +46,11 @@ pub fn io_error_tag(err: &std::io::Error) -> String {
 /// 合并两个路径片段为 Windows 反斜杠分隔字符串。
 #[must_use]
 pub fn join_reg_path(base: &str, leaf: &str) -> String {
-    format!("{}\\{}", base.trim_end_matches('\\'), leaf.trim_start_matches('\\'))
+    format!(
+        "{}\\{}",
+        base.trim_end_matches('\\'),
+        leaf.trim_start_matches('\\')
+    )
 }
 
 #[cfg(test)]

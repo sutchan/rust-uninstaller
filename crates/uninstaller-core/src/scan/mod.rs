@@ -8,7 +8,9 @@
 
 pub mod cleanup;
 pub mod convert;
+pub mod convert_date;
 pub mod dedup;
+pub mod dedup_merge;
 pub mod group;
 pub mod pipeline;
 pub mod size;
@@ -20,7 +22,10 @@ use crate::provider::records::Timestamp;
 use crate::types::cleanup::CleanupItem;
 use crate::types::group::AppGroup;
 
-pub use cleanup::{cleanup_item_from_trace, cleanup_items_from_traces, escalate_partial_path, RiskContext, SelectionTotals};
+pub use cleanup::{
+    cleanup_item_from_trace, cleanup_items_from_traces, escalate_partial_path, RiskContext,
+    SelectionTotals,
+};
 pub use group::{group_counts, GroupInput};
 pub use pipeline::ScanPipeline;
 pub use size::{apply_estimated_sizes, SizeBudget};
@@ -29,6 +34,8 @@ pub use size::{apply_estimated_sizes, SizeBudget};
 mod tests;
 #[cfg(test)]
 mod tests_d7;
+#[cfg(test)]
+mod tests_group;
 #[cfg(test)]
 mod tests_perf;
 

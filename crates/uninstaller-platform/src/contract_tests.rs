@@ -6,15 +6,20 @@
 
 #![allow(clippy::unwrap_used)]
 
+#[cfg(feature = "sqlite")]
 use uninstaller_core::db::{DbReply, DbRequest, DbSink};
 use uninstaller_core::provider::contract_tests::{
     assert_app_source_contract, assert_icon_provider_contract, assert_platform_contract,
 };
 use uninstaller_core::provider::{AppSourceProvider, IconProvider, PlatformProvider};
+#[cfg(feature = "sqlite")]
 use uninstaller_core::scan::source_fingerprint;
+#[cfg(feature = "sqlite")]
 use uninstaller_core::types::app::{AppArch, InstalledApp};
+#[cfg(feature = "sqlite")]
 use uninstaller_core::types::group::{AppGroup, AppSource, AppSourceKind};
 
+#[cfg(feature = "sqlite")]
 use crate::db::SqliteStore;
 use crate::WindowsProvider;
 
@@ -31,6 +36,7 @@ fn windows_provider_satisfies_shared_l2_icon_and_platform_contract() {
     assert_platform_contract(&provider as &dyn PlatformProvider, true);
 }
 
+#[cfg(feature = "sqlite")]
 #[test]
 fn apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent() {
     let store = SqliteStore::open_in_memory().unwrap();
@@ -72,7 +78,9 @@ fn apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent() {
             r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A}",
             false,
         )],
-        source_keys: vec![r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A}".to_string()],
+        source_keys: vec![
+            r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A}".to_string(),
+        ],
         is_appx: false,
         architecture: Some(AppArch::X64),
         scanned_at: 0,
@@ -84,9 +92,7 @@ fn apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent() {
     assert_eq!(store.current_fingerprint().unwrap(), fp);
 
     let (tx, rx) = std::sync::mpsc::channel::<DbReply>();
-    store
-        .enqueue(DbRequest::LoadApps { reply: tx })
-        .unwrap();
+    store.enqueue(DbRequest::LoadApps { reply: tx }).unwrap();
     assert!(matches!(rx.recv().unwrap(), DbReply::Apps(v) if v.len() == 1));
     assert!(store.flush().is_ok());
 }

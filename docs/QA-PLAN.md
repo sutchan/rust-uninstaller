@@ -370,7 +370,7 @@ tests/fixtures/
 | SEARCH | 搜索、筛选与排序 | FR-02 | 6 |
 | DETAIL | 详情与跳转 | FR-03 | 7 |
 | UNINSTALL | 卸载向导 | FR-04 | 9 |
-| LEFTOVER | 残留清理与延迟删除 | FR-05 | 12 |
+| LEFTOVER | 残留清理与延迟删除 | FR-05 | 13 |
 | FORCE | 强制卸载 | FR-06 | 7 |
 | BATCH | 批量操作 | FR-07 | 7 |
 | EXPORT | 导出 | FR-08 | 7 |
@@ -390,7 +390,7 @@ tests/fixtures/
 
 **图例**：`核心` = 可在 `uninstaller-core` 单测（L1）；`平台` = L2；`UI` = L3；`VM` = L4/L6（仅在快照虚拟机执行）；「关联」列格式为「需求 / 风险 / 里程碑」。
 
-**用例总量 183 条**（21 个域，见上表）；56 条验收标准的逐条映射见 §6.22，需求/风险维度的映射见 §9。
+**用例总量 184 条**（21 个域，见上表；其中 TC-LEFTOVER-013 为 2026-12-31 登记的 D7 `partial_path` 用例）；56 条验收标准的逐条映射见 §6.22，需求/风险维度的映射见 §9。
 
 ### 6.1 SCAN 应用列表与扫描（FR-01）
 
@@ -460,6 +460,7 @@ tests/fixtures/
 | TC-LEFTOVER-010 | 便携模式（数据根在 U 盘），目标文件在系统盘（跨卷） | 开启隔离区并清理 | 跨卷时回退「复制 + 校验 + 删除源」，日志记 `quarantine.cross_volume_copy`；复制失败则不删除该文件（保守失败） | 平台+VM / FR-05 规则 7、ARCHITECTURE §8.4 / R-01、R-04 / M2 |
 | TC-LEFTOVER-011 | 占用文件 1 个 + 占用目录 1 个（`ru-qa-locks`） | 清理 → 重启 → 查看 `pending-delete-panel` | 文件：`MoveFileExW(MOVEFILE_DELAY_UNTIL_REBOOT)` 已调用（`native_registered=true`）；目录：仅入 `pending_deletes`（`native_registered=false`，`kind=directory`）；重启后兜底任务按 `depth` 降序删除并逐条写回执（`state`、`attempts`、`last_error`）；面板展示可查 | 平台+VM / AC-05-4、FR-05 规则 5、Q-01 / R-04 / M2 |
 | TC-LEFTOVER-012 | 已存在 7 天前的隔离会话目录 + 已有 10 份会话 | 再产生第 11 份会话 | 到期项与超量会话被清理；清理前记 Info 日志；`pending_deletes` 中 `state=done` 超 30 天清除、`failed` 保留并提示 | 平台 / AC-05-5、DATA-MODEL §7 / R-04 / M2~M3 |
+| TC-LEFTOVER-013 | 构造 1 条 `resolved=false` 的 `TraceRecord`（`partial_path`，如 `C:\Users\??\rel\leftover.dll`）+ 1 条同应用 `resolved=true` 精确命中记录（`C:\Program Files\<App>\leftover.dll`）；风险上下文 `in_target_install_path=true`、`exact_identity=true`；再构造 1 条 `resolved=false` 且命中受保护路径的同类记录（`protected_hit=true`）（D7 落位在扫描/记录解析阶段构造 `CleanupItem` 时写入，见 `docs/TASKS.md:79` T10 行；口径见 `docs/DATA-MODEL.md` §4.2、§3.4） | 以两条正常记录跑「扫描阶段构造清理项 + 勾选汇总统计」（core：`scan::cleanup::cleanup_item_from_trace` / `selection_totals`，对应单测 `scan::tests_d7`），再对受保护路径那条单跑一次 | `partial_path` 项 `origin=traced`、`risk >= caution`（默认 `caution`，`rule_id=risk.partial-path`）、`selected=false`、`locked=false`（可人工勾选并走等级 2/3 确认，未勾选不删除）；同批的已还原精确命中项仍为 `safe` 且默认勾选；`totals.items = 2`（core 侧字段 `SelectionTotals.total`）、`totals.selected = 1`（`partial_path` **计入** `totals.items` 但**不计入** `totals.selected`）；受保护路径的 `partial_path` 项保持 `critical` 且 `locked=true`、`selected=false`（更高风险不被降级） | 核心 / AC-10-3、AC-05-1、AC-05-2、AC-05-3 / R-01 / M2 |
 
 ### 6.6 FORCE 强制卸载（FR-06）
 
@@ -726,7 +727,7 @@ tests/fixtures/
 | AC-09-4 | TC-THEME-003 | TC-THEME-001、TC-UI-008 | M5 |
 | AC-10-1 | TC-TRACE-001 | TC-TRACE-007 | M4 |
 | AC-10-2 | TC-TRACE-007、TC-TRACE-008 | — | M4 |
-| AC-10-3 | TC-TRACE-003、TC-TRACE-004、TC-TRACE-005 | TC-TRACE-006、TC-TRACE-010 | M4 |
+| AC-10-3 | TC-TRACE-003、TC-TRACE-004、TC-TRACE-005 | TC-TRACE-006、TC-TRACE-010、TC-LEFTOVER-013 | M4 |
 | AC-10-4 | TC-CLI-004 | TC-STARTUP-005 | M4~M5 |
 | AC-11-1 | TC-STARTUP-002（Win8+）、TC-STARTUP-004（Win7） | TC-STARTUP-003 | M4 |
 | AC-11-2 | TC-STARTUP-007 | TC-STARTUP-010 | M4 |

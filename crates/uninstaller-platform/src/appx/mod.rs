@@ -17,6 +17,7 @@ const REGDB_E_CLASSNOTREG: HRESULT = HRESULT(0x8004_0154u32 as _);
 /// 扫描 Store 包；不可用/失败时如实携带降级原因。
 #[must_use]
 pub fn scan_store_packages() -> StoreScanOutcome {
+    // SAFETY: RoInitialize 为 WinRT 线程初始化调用；成功后由本函数配对 RoUninitialize
     let init = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
     let owns_init = init.is_ok();
     if let Err(err) = init {
@@ -61,7 +62,7 @@ fn collect_packages() -> StoreScanOutcome {
     };
     let mut records = Vec::new();
     for package in iterable {
-        if let Ok(rec) = package_to_record(&package) {
+        if let Some(rec) = package_to_record(&package) {
             records.push(rec);
         }
     }

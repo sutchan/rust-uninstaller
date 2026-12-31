@@ -5,6 +5,10 @@
 //! 跑通，保证两者的输出不变量一致：来源标签合法、降级语义真实、字段不含控制字符、
 //! 图标缓存目录与像素数据合法。本模块仅在测试或 `test-support` feature 下编译。
 
+#[cfg(test)]
+#[path = "tests_contract.rs"]
+mod tests_contract;
+
 use crate::provider::records::{IconData, IconSpec};
 use crate::provider::{AppSourceProvider, IconProvider, PlatformProvider};
 use crate::types::group::{AppGroup, AppSourceKind};
@@ -38,7 +42,10 @@ pub fn assert_app_source_contract(provider: &dyn AppSourceProvider, expect_regis
             "注册表来源键应以 HKLM/HKCU 开头: {}",
             source.source_key
         );
-        assert!(!normalize_name(&rec.display_name).is_empty(), "显示名不得为空");
+        assert!(
+            !normalize_name(&rec.display_name).is_empty(),
+            "显示名不得为空"
+        );
         assert_no_control_chars(&rec.display_name, "DisplayName");
         assert_no_control_chars(&rec.publisher, "Publisher");
         assert_no_control_chars(&rec.install_location, "InstallLocation");
@@ -63,8 +70,14 @@ pub fn assert_app_source_contract(provider: &dyn AppSourceProvider, expect_regis
             "MSI 来源标签不合法: {:?}",
             source.kind
         );
-        assert!(!rec.product_code.trim().is_empty(), "MSI 记录须有 ProductCode");
-        assert!(!normalize_name(&rec.display_name).is_empty(), "MSI 显示名不得为空");
+        assert!(
+            !rec.product_code.trim().is_empty(),
+            "MSI 记录须有 ProductCode"
+        );
+        assert!(
+            !normalize_name(&rec.display_name).is_empty(),
+            "MSI 显示名不得为空"
+        );
     }
 
     let store = provider.scan_store_packages();
@@ -82,7 +95,10 @@ pub fn assert_app_source_contract(provider: &dyn AppSourceProvider, expect_regis
         assert_eq!(source.kind, AppSourceKind::AppxPackage);
         assert!(!source.source_key.trim().is_empty(), "Store 来源键不得为空");
         assert!(rec.is_appx, "Store 记录 is_appx 必须为 true");
-        assert!(!rec.product_code.trim().is_empty(), "Store 记录须有 FamilyName");
+        assert!(
+            !rec.product_code.trim().is_empty(),
+            "Store 记录须有 FamilyName"
+        );
     }
 }
 
@@ -113,25 +129,41 @@ pub fn assert_icon_data_contract(icon: &IconData) {
             .saturating_mul(4),
         "RGBA8 像素数须等于 width * height * 4"
     );
-    assert!(icon.cache_key.starts_with("sha256:"), "缓存键须为 sha256 前缀");
+    assert!(
+        icon.cache_key.starts_with("sha256:"),
+        "缓存键须为 sha256 前缀"
+    );
 }
 
 /// 断言 `PlatformProvider` 的能力、时钟与路径不变量（ADR-010）。
 pub fn assert_platform_contract(provider: &dyn PlatformProvider, expect_windows_paths: bool) {
     let caps = provider.capabilities();
-    assert!(caps.registry_uninstall, "受支持系统须具备注册表卸载键读取能力");
-    assert!(!caps.read_only || caps.registry_uninstall, "只读形态仍可读取注册表");
+    assert!(
+        caps.registry_uninstall,
+        "受支持系统须具备注册表卸载键读取能力"
+    );
+    assert!(
+        !caps.read_only || caps.registry_uninstall,
+        "只读形态仍可读取注册表"
+    );
     if expect_windows_paths {
         let paths = provider.paths();
         assert!(paths.windows_dir.is_absolute(), "WINDIR 应为绝对路径");
         assert!(paths.system_drive.is_absolute(), "SystemDrive 应为绝对路径");
-        assert!(provider.clock().now_utc() > 0, "系统时钟应返回正的 UTC 毫秒");
+        assert!(
+            provider.clock().now_utc() > 0,
+            "系统时钟应返回正的 UTC 毫秒"
+        );
     }
 }
 
 /// 断言分组枚举与去重键的公共约定（供平台侧复核）。
 pub fn assert_group_contract(group: AppGroup, is_appx: bool) {
-    assert_eq!(group == AppGroup::Store, is_appx, "Store 分组与 is_appx 必须等价");
+    assert_eq!(
+        group == AppGroup::Store,
+        is_appx,
+        "Store 分组与 is_appx 必须等价"
+    );
 }
 
 /// 校验字符串不含 NUL 或其他控制字符（正常显示字段）。

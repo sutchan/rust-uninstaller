@@ -6,8 +6,10 @@
 
 use uninstaller_core::types::app::AppArch;
 use uninstaller_core::types::group::AppSourceKind;
-use winreg::enums::{KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY};
-use winreg::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RegKey};
+use winreg::enums::{
+    HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY,
+};
+use winreg::RegKey;
 
 use crate::registry::read::build_record;
 use crate::registry::{RegistryDegradation, RegistryOutcome};
@@ -136,7 +138,8 @@ fn scan_view(root: &RegKey, view: RegistryView, outcome: &mut RegistryOutcome) {
             }
         };
         let source_key = crate::win::join_reg_path(view.key_prefix(), &name);
-        let (rec, mut degr) = build_record(&sub, &source_key, view.source_kind(), view.architecture());
+        let (rec, mut degr) =
+            build_record(&sub, &source_key, view.source_kind(), view.architecture());
         if !rec.display_name.trim().is_empty() {
             outcome.records.push(rec);
         }

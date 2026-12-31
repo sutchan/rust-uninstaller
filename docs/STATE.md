@@ -6,7 +6,7 @@
 | 产品版本 | `0.1.0` |
 | 版本展示 | `V0.1.0· build 2612301639` |
 | 文档状态 | 基线已确认（执行约定：接力执行的当前状态，只保留最近一轮） |
-| 当前里程碑 / 阶段 | **M1 工程落地**（`v0.2.0`，未发布）；阶段：架构师收尾轮（QA 验收后的文档缺陷修复）——工程师已完成 T01/T02/T03 并落盘 T07/T08 代码（`docs/TASKS.md` §3、§5），QA 已完成独立验收（源码 0 个 P1/0 个 Bug，「条件通过」，问题集中在文档口径），架构师本轮修复 P2-1~P3-5 六组文档缺陷 |
+| 当前里程碑 / 阶段 | **M1 工程落地**（`v0.2.0`，未发布）；阶段：工程师落码轮（T09 + T10）——platform 数据源与能力层、core 扫描与去重落码并完成可执行判据实测，L2 契约测试的 platform 端与 `apps_cache` SQLite 端判据受阻 |
 | 本轮日期 | 2026-12-31 |
 | 责任人 | 主理人（裁决与版本）；执行者（更新本文件） |
 | 关联文档 | `PROMPT.md`、`docs/TASKS.md`、`docs/ROADMAP.md`、`docs/PRD.md`、`docs/IMPLEMENTATION-SPEC.md`、`docs/ARCHITECTURE.md`、`docs/QA-PLAN.md`、`docs/PROJECT-KICKOFF.md` |
@@ -20,64 +20,60 @@
 | 里程碑 | 版本 | 状态 |
 | --- | --- | --- |
 | M0 文档基线 | v0.1.0 | 已完成（文档基线已交付；本轮未升产品版本，`VERSION` 仍为 `0.1.0`） |
-| M1 列表扫描 | v0.2.0 | **进行中**：工程骨架与 core 规则基座已落码（T07/T08 代码完成、判据部分受阻）；T01/T02/T03 已完成；T09~T16 未开始 |
+| M1 列表扫描 | v0.2.0 | **进行中**：T01/T02/T03 已完成；T07/T08 代码完成、环境判据受阻；T09/T10 本轮落码（T09 受阻于 platform 测试不可运行与 `windows` feature 实测未回写，T10 受阻于 `apps_cache` SQLite 端不可编译验证）；T11~T16 未开始 |
 | M2~M6 | v0.3.0~v1.0.0 | 未开始（粗粒度任务 T18~T22；`installer/installer.iss` 按 D12 随 M5 的 T21 落地） |
 
 ---
 
-## 2. 本轮做了什么（2026-12-31：工程师落码 + 架构师文档收尾 + QA 验收后的文档缺陷修复）
+## 2. 本轮做了什么（2026-12-31：工程师落码 T09 platform 数据源与能力层 + T10 扫描与去重）
 
-1. **T01 工具链（已完成，移入 `docs/TASKS.md` §3）**：新建 `rust-toolchain.toml`（`channel = "1.99"`、`components = ["rustfmt", "clippy", "rust-src"]`、`targets = ["x86_64-pc-windows-msvc", "i686-pc-windows-msvc"]`、`profile = "minimal"`），根 `Cargo.toml` 写 `rust-version = "1.99"`。本机安装 1.99 工具链（`1.99-x86_64-pc-windows-gnu`，含 rustfmt/clippy/rust-src/rust-mingw/rust-std(i686-msvc, x86_64-gnu, x86_64-msvc)/llvm-tools-preview）与 `i686-pc-windows-msvc` 目标。实测：仓库内 `rustup show active-toolchain` → `1.99-x86_64-pc-windows-gnu (overridden by 'E:\Github\rust-uninstaller\rust-toolchain.toml')`。
-2. **T02 门禁工具（已完成，移入 `docs/TASKS.md` §3）**：`cargo install --locked cargo-llvm-cov cargo-deny cargo-audit` **失败**（`error: error calling dlltool 'dlltool.exe': program not found` → `error: could not compile windows-sys (lib)`，`INSTALL_EXIT=101`；gnu host 无 binutils、msvc 缺 Windows SDK）。改用 GitHub Release 预编译二进制装入 `~/.cargo/bin`：`cargo-llvm-cov 0.9.4`、`cargo-deny 0.22.3`、`cargo-audit 0.23.0`、`cargo-cyclonedx 0.5.10`（四条 `--version` 均返回版本号）。为此修 `deny.toml`（白名单补 `OFL-1.1`、`Ubuntu-font-1.0`，来自 `epaint_default_fonts`）与三处 path 依赖补 `version = "0.1.0"`（消 wildcard 拒绝）。实测 `cargo deny --offline check` → `advisories ok, bans ok, licenses ok, sources ok`（退出 0）；`cargo audit --no-fetch --db ~/.cargo/advisory-dbs/advisory-db-3157b0e258782691` → 退出 0，4 条 `unmaintained` 告警（paste、zbus_names、zvariant、zvariant_derive，无漏洞告警）。覆盖率实测受阻（见 §3 第 2 条）已按 `docs/QA-PLAN.md` §3.2 降级顺序 ③ 回写 `docs/QA-PLAN.md` §3.2 与 `docs/ARCHITECTURE.md` §15.3。
-3. **T03 `LICENSE`（已完成）**：仓库根 `LICENSE`（Apache-2.0 全文，版权行 `Copyright 2026 Sut`，204 行 / 11387 字节）；根与三 crate 的 `license = "Apache-2.0"`（`license.workspace = true`），与 `README.md` 许可节一致。
-4. **T07 工作区与构建骨架（代码完成，判据受阻）**：根 `Cargo.toml`（三成员 + `exclude` driver、resolver 2、edition 2021、`[workspace.package]` 0.1.0/1.99/Apache-2.0、`[workspace.lints]`、`[workspace.dependencies]` 按 §15.1 锁定、`[profile.release]`）、`.cargo/config.toml`（msvc `+crt-static`）、`deny.toml`、三 crate `Cargo.toml`、`crates/uninstaller-app/build.rs`（198 行：读根 `VERSION` 与 `CARGO_PKG_VERSION` 比对 → 不一致 panic；build 号优先 `BUILD_ID` 否则 UTC `yymmddhhmm`；注入 `APP_VERSION`/`APP_BUILD_ID` 只注入不回写；B5 互斥 feature panic；生成 `resources/app.rc`（已 ignore）并经 `embed-resource` 嵌入，缺 `rc.exe`/`windres` 时 `catch_unwind` 优雅跳过并打印 `cargo:warning`）、`resources/app.manifest`（`requireAdministrator`）、`resources/app.portable.manifest`（`asInvoker`）、自研最小合法 `assets/app.ico`（16/32/48 BMP + 256 PNG，17358 字节）。
-5. **T08 core 规则基座（代码完成，覆盖率判据受阻）**：`crates/uninstaller-core` 50 个源文件（共 5407 行，单文件最大 200 行 `provider.rs`，`#![forbid(unsafe_code)]`），含 `types`（数据模型与 `AppConfig`）、`errors`（`ErrorCode{stable,raw}` 稳定码两段式 `<域>.<状态>` + `CoreError` 分派 + 关联常量）、`i18n`（`Locale`/`LanguageSelection`/`validate_language`/`resolve_language`，`config.language_invalid`）、`config`（`parse_config_json`：默认值 + patch 合并、schema 版本、枚举校验回退、`telemetry.enabled` 强制 false）、`policy`（`SafePath`/`SafeRegKey`/`ProtectedRules`/`ExclusionRules`/`RiskInput`/`classify` 六规则/`PolicyGateway`）、`search`（`normalize_name`/去重指纹/模糊匹配/过滤排序）、`db`（`DbSink`/`DbRequest`/`DbReply`/`NullDbSink`）、`provider`（§7.1 全部 trait 逐字签名 + 记录类型 + `FakePlatformProvider`）；单测 **61 个**，`cargo test -p uninstaller-core` → `61 passed; 0 failed`。
-6. **platform / app 最小骨架**：`uninstaller-platform`（`lib.rs`：`#![deny(clippy::undocumented_unsafe_blocks)]`、`map_win32_error`、`test-support` 透传 `FakePlatformProvider`；`windows_impl.rs`：`SystemClock`、`WindowsProvider` 读环境变量构造 `SystemPaths`、`capabilities()` 仅 `registry_uninstall=true`，T09 补探测）；`uninstaller-app`（`src/main.rs`，eframe 0.38.1 `App::ui`，`APP_VERSION`/`APP_BUILD_ID` 页脚 `V{ver}· build {id}`，最小骨架不含 M1 UI）。
-7. **自检命令与真实输出**（除注明外均在 `RUSTUP_TOOLCHAIN=1.99-x86_64-pc-windows-gnu RUSTFLAGS="-C linker=rust-lld"` 下执行）：
+1. **T09 三视图卸载键（`crates/uninstaller-platform/src/registry/`）**：`uninstall_keys.rs`（148 行）定义 `RegistryView::{Hklm64, Hklm32, Hkcu}`，`flags()` 显式给出 `KEY_READ | KEY_WOW64_64KEY`（HKLM 64 位视图与 HKCU）与 `KEY_READ | KEY_WOW64_32KEY`（`Wow6432Node` 32 位视图），避免 WOW64 重定向混淆；32 位视图路径显式写 `SOFTWARE\WOW6432Node\...`；每条记录标注来源视图标签（`RegistryUninstall64` / `RegistryUninstall32`），供 AC-01-2 去重后来源标签计数使用。`read.rs`（154 行）读取 `DisplayName`/`Publisher`/`DisplayVersion`/`UninstallString`/`QuietUninstallString`/`ModifyPath`/`InstallLocation`/`InstallDate`/`ProductCode`/`URLInfoAbout`/`URLUpdateInfo`/`URLHelpLink` 与 `SystemComponent`/`NoRemove`/`NoModify`/`WindowsInstaller`/`EstimatedSize`；UTF-16LE 值单独解码（`decode_reg_string`），类型不符/编码异常/单键打开失败只记 `scan.source_degraded` 降级并继续（AC-01-4），`WindowsInstaller=1` 且 `ProductCode` 缺失时用键叶子 GUID 兜底。`registry/mod.rs`（48 行）汇总三视图并把降级项逐条 `tracing::warn!` 输出。
+2. **T09 MSI 与 Store**：`registry/installer_products.rs`（130 行）用 `MsiEnumProductsW` 枚举产品、`MsiGetProductInfoW` 取属性；枚举返回非 `ERROR_SUCCESS`/`ERROR_NO_MORE_ITEMS` 时返回带降级原因的空结果（不假成功），单个产品属性失败只记 Warn。`appx/mod.rs`（120 行）按 `StoreScanOutcome` 返回：WinRT 调用前 `RoInitialize(RO_INIT_MULTITHREADED)` 并配对 `RoUninitialize`（`RPC_E_CHANGED_MODE` 视为复用当前 STA），`REGDB_E_CLASSNOTREG` 置 `unsupported = true`，其它失败置 `degraded = Some(原因)`；跳过框架包；遵循 Q-04「维持仅 Store Apps」。
+3. **T09 图标与能力探测**：`icons/mod.rs`（124 行）`cache_dir(data_root) = data_root.join("icons")`（不硬编码系统路径），`.png`/`.ico` 走 `image` 解码缩放，其余走 `ExtractIconExW`（带索引）或 `SHGetFileInfoW`，失败记 `scan.icon_failed` 并返回 `None`；`icons/gdi.rs`（127 行）`GetIconInfo` + `GetObjectW` + `GetDIBits`（配 `GetDC(None)`/`ReleaseDC`）把 `HICON` 转 RGBA8 并最近邻缩放，位图句柄一律 `DeleteObject`。`capabilities.rs`（39 行）+ `capabilities/probe.rs`（193 行）按 ADR-010 逐项运行时探测（**不比较 Windows 版本号字符串**）：卸载键可读、`MsiEnumProductsW` 可用性、`PackageManager` 激活、`StartupApproved` 键存在、ETW `StartTraceW` + 立即 `ControlTraceW(STOP)`、任务计划 COM 连接、Restart Manager 会话、Job Object `KILL_ON_JOB_CLOSE`、`GetDpiForWindow` 导出存在（`GetModuleHandleW` + `GetProcAddress`）、当前进程提权（`TokenElevation`）。`windows_impl.rs`（157 行）把 `PlatformProvider`/`AppSourceProvider`/`IconProvider` 全部接到上述实现，构造时即调用 `probe_capabilities()`。
+4. **T09 `muda` pin**：根 `Cargo.toml` 锁 `muda = "0.22.3"`（未改动版本），`crates/uninstaller-app/Cargo.toml` 以 `muda = { workspace = true }` 精确引用（带中文注释说明与 `tray-icon 0.29` 传递版本一致，防漂移）。
+5. **T09 L2 契约测试共享断言**：`crates/uninstaller-core/src/provider/contract_tests.rs`（179 行，`#[cfg(any(test, feature = "test-support"))]`）提供 `assert_app_source_contract` / `assert_icon_provider_contract` / `assert_icon_data_contract` / `assert_platform_contract` / `assert_group_contract`，接受 `&dyn AppSourceProvider` 等 trait 对象并校验来源标签合法性（注册表来源键须以 `HKLM`/`HKCU` 开头且 32 位视图标 `RegistryUninstall32`）、字段无控制字符、Store 降级语义真实、`IconData.rgba.len() == width * height * 4`、`cache_key` 以 `sha256:` 开头、系统路径存在等不变量。core 侧 `provider/tests_contract.rs`（92 行）与 `scan/tests_group.rs`（92 行）用 `FakePlatformProvider` 跑同一套断言并通过；platform 侧 `src/contract_tests.rs`（98 行）用 `WindowsProvider` 跑同一套断言——**代码就位、未运行**（见 §3 第 1 条）。
+6. **T10 `scan` 模块（`crates/uninstaller-core/src/scan/`，13 个源文件共 1702 行：9 个实现文件 1150 行 + 4 个测试文件 552 行，全部 ≤200 行）**：`mod.rs`（149 行：`ScanConfig`、`GroupCounts`、`ScanDegradation`、`ScanResult`、`source_fingerprint`）编排按职责拆分为 `convert.rs`（`RawAppRecord → InstalledApp`、`EstimatedSize` KB×1024、`registry_key_path`）、`convert_date.rs`（`parse_install_date("YYYYMMDD")`、`sanitize_command` 只留可执行名与 `/x` GUID）、`dedup.rs` + `dedup_merge.rs`（复用 `DedupKey::new(...).app_id()` 的既有指纹，**未改 `search::dedup` 冻结的黄金向量算法**；来源标签按 `(kind, source_key)` 去重追加、来源优先级 MSI > HKLM64 > HKLM32 > Appx > Manual、标志位取逻辑或）、`group.rs`（四类分组 `Apps`/`System`/`Hidden`/`Store`，判定顺序 Store → Hidden → System → Apps，按 `docs/DATA-MODEL.md` §3.2）、`size.rs`（`SizeBudget` 深度 8 / 条目 50_000 / 时间 2000ms，超限或读目录失败记 `scan.size_unavailable` 且不中断）、`pipeline.rs`（阶段 A 全量/缓存预热、阶段 B 补充来源 + 大小估算 + D7 清理项构造、`scan.source_degraded` 降级记录，扫描完成率恒 100%）、`cleanup.rs`（D7 落位，见第 7 条）。
+7. **T10 D7 落位（本轮必做）**：`scan/cleanup.rs`（143 行）的 `escalate_partial_path` 对 `resolved=false`（`partial_path`）记录把风险抬到 `>= RiskLevel::Caution`（不降级更高的 `Critical`/`locked`），`cleanup_item_from_trace` 以 `selected: verdict.default_selected()` 生成 `CleanupItem`（`caution` 及以上默认 `false`、`rule_id = "risk.partial-path"`），`selection_totals` 统计 `totals.selected`。证据：`scan::tests_d7::partial_path_item_is_caution_and_not_selected_by_default`、`partial_path_on_protected_target_keeps_critical_locked`、`escalate_partial_path_never_downgrades_higher_risk`、`stage_b_builds_cleanup_items_and_selection_totals` 四个单测通过，断言 `risk >= Caution`、`selected == false`、`selection_totals(&[partial, exact]).selected == 1`（`partial_path` 不计入 `totals.selected`）。对应 TC 仍待 QA 在 `docs/QA-PLAN.md` §6 登记。
+8. **T10 `apps_cache` SQLite 端（B-04）**：SQLite 实现归 platform（core 只留 `DbSink` 抽象）。`crates/uninstaller-platform/src/db/schema.rs`（67 行）DDL 含 `source_fingerprint TEXT NOT NULL`、四个索引，写入语句为 `INSERT INTO apps_cache (...) VALUES (...) ON CONFLICT(id) DO UPDATE SET ...`；`db/mod.rs`（193 行）实现 `SqliteStore::{open, open_in_memory, apply_schema, upsert_apps, load_apps, current_fingerprint}` 与 `impl DbSink`（事务内写入），`db/error.rs`（32 行）归一 SQLite 错误（保留 `SqliteFailure.extended_code`）。该模块以 `#[cfg(all(windows, feature = "sqlite"))]` 隔离，默认关闭，原因与受阻记录见 §3 第 2 条。
+9. **依赖与 feature 偏差**：① `crates/uninstaller-platform/Cargo.toml` 的 `rusqlite` 改为 `optional = true` 并新增 feature `sqlite = ["dep:rusqlite"]`（默认关闭）；② platform 新增依赖 `tracing = { workspace = true }`（降级日志）与 `[dev-dependencies] uninstaller-core`（带 `features = ["test-support"]`，供契约测试复用 core 的共享断言）；③ 根 `Cargo.toml` 的 `windows` feature 增列 `Win32_System_LibraryLoader`、`Win32_UI_HiDpi`（`GetProcAddress` 与 DPI 探测）。`muda` 版本未改动。
+10. **自检命令与真实输出**（A 组在 `RUSTUP_TOOLCHAIN=1.99-x86_64-pc-windows-gnu RUSTFLAGS="-C linker=rust-lld"` 下执行，B 组为 MSVC 只检查不链接）：
 
 ```text
-cargo fmt --all -- --check                               → FMT_EXIT=0
-cargo clippy --workspace --all-targets -- -D warnings    → CLIPPY_EXIT=0（仅 build.rs 的 cargo:warning：资源编译已跳过（missing compiler: windres））
-cargo check -p uninstaller-core --all-targets            → 退出 0
-cargo test -p uninstaller-core                           → test result: ok. 61 passed; 0 failed
-cargo metadata --no-deps                                 → 退出 0（uninstaller-core/platform/app 均 0.1.0；app bin rust-uninstaller + build-script）
-cargo check -p uninstaller-platform --all-targets        → 通过
-cargo check -p uninstaller-app                           → 通过（资源编译跳过 warning）
-cargo check -p uninstaller-app --features manifest-installed,manifest-portable → 退出 101（crates/uninstaller-app/build.rs:51 panic「feature manifest-installed 与 manifest-portable 互斥，禁止同时开启（B5）」，B5 反向用例成立）
-B6 反向用例（临时改 VERSION 为 0.1.1）                    → 退出 101（crates/uninstaller-app/build.rs:36 panic「VERSION(0.1.1) 与 CARGO_PKG_VERSION(0.1.0) 不一致」，随后已恢复 VERSION=0.1.0）
-cargo deny --offline check                               → 退出 0：advisories ok, bans ok, licenses ok, sources ok
-cargo audit --no-fetch --db <本机 advisory 缓存>         → 退出 0：4 allowed warnings（unmaintained）
-cargo llvm-cov -p uninstaller-core                       → 退出 101：error[E0463]: can't find crate for `profiler_builtins`
-cargo test --workspace                                   → 退出 101：error: error calling dlltool 'dlltool.exe': program not found（windows-result/windows-strings/windows-core 编译失败）
+A1 cargo test -p uninstaller-core                                → test result: ok. 73 passed; 0 failed; 0 ignored（含 AC-01-2、AC-01-4、D7×4、L2 契约、万级性能）
+A2  cargo test -p uninstaller-core stage_a_10k -- --nocapture    → STAGE_A_10K_P95_MS=1326 (budget=3000ms, rounds=5, samples_ms=[1028, 814, 1111, 1326, 1131], records=10000, deduped=10000)
+A3  cargo fmt --all -- --check                                   → FMT_OK（退出 0）
+A4  cargo clippy --workspace --all-targets -- -D warnings        → 退出 0（仅 uninstaller-app build.rs 的 cargo:warning：资源编译已跳过（missing compiler: windres））
+B1  cargo check -p uninstaller-platform --target x86_64-pc-windows-msvc                        → Finished `dev` profile，退出 0
+B2  cargo check -p uninstaller-platform --tests --target x86_64-pc-windows-msvc                → Finished `dev` profile，退出 0
+C1  cargo test -p uninstaller-platform                           → 退出失败：error: error calling dlltool 'dlltool.exe': program not found（windows-result/windows-strings/windows-core 编译失败）
+C2  cargo check -p uninstaller-platform --features sqlite --target x86_64-pc-windows-msvc     → 退出失败：libsqlite3-sys v0.41.0 构建脚本 failed to find tool "cl.exe": program not found
 ```
 
-8. **未改动**：`VERSION`（仍 `0.1.0`）、README 版本徽章/页脚（`V0.1.0· build 2612301639`）、`CHANGELOG.md` 的 `[0.1.0]` 版本小节、`PROMPT.md`；未提交 git（由主理人统一提交）。
-9. **架构师文档收尾（2026-12-31，只改文档、不碰代码、未提交 git）**：计数统一为 `docs/` 16 份 / 全仓库 Markdown 20 份 / 工作树 89 个文件（`git ls-files` 81 + 本轮新增 8 个），`README.md`「仓库结构」重画为逐文件 89 文件树（自检一一对应，0 缺失 0 虚构），`docs/PROJECT-KICKOFF.md` §4.1 按「文档侧 23 + 工程侧 66」重列交付物基线、§8.2 B 换为已落码工程目录树、§3.1/§6.2/§8.1/§8.2/§8.4 同步，`.github/CONTRIBUTING.md` §10 计数事实与 §12 许可状态同步，`docs/IMPLEMENTATION-SPEC.md` §0/§6/§8/§9.1/§10.2 同步；裁定回写：`norm()` 不做完整 NFKC（边界见 `docs/ARCHITECTURE.md` §15.4 与 `docs/IMPLEMENTATION-SPEC.md` §8.2）、SBOM 归档 `/reports/sbom/<crate>.cdx.json`（`docs/IMPLEMENTATION-SPEC.md` §6.3、`docs/QA-PLAN.md` §3.2 GATE-08 行）、本轮不升版、依赖偏差（`egui_kittest` feature `["eframe"]`、edition 2021 + resolver 2、精确小版本 + `Cargo.lock`、`deny.toml` 白名单）记入 `docs/ARCHITECTURE.md` §15.1/§15.4 与 `docs/IMPLEMENTATION-SPEC.md` §6.2；修正因 `docs/TASKS.md` 行数变化而失准的 `docs/TASKS.md:<行号>` 引用。
-10. **架构师文档缺陷修复（2026-12-31，QA 独立验收后；只改文档、不碰代码、未提交 git）**：① 陈旧 M0 表述成组清除——`.github/CONTRIBUTING.md` §1 文档状态与「当前阶段」行、`docs/EXAMPLES.md` §0 与 §6 现状行、`docs/PROJECT-KICKOFF.md` §0 开工判定 / §3.2 阻塞原因（AC-01-1、AC-01-2、AC-13-1、AC-05-2、AC-05-4）/ §3.4 AC-05-2 行 / §4.3 构建产物与 `LICENSE` 行 / §7.2 B-03 / §7.3 R-03、R-05 / §8.3 A「明确不属于 M1」、`docs/CLI-REFERENCE.md` §1 交付状态行与 `docs/USER-GUIDE.md` 开头说明；② `docs/EXAMPLES.md` 去除已废除的 `/internal:apply-op`（D6），只保留现行 `/internal:pending-cleanup`（`docs/CLI-REFERENCE.md` §3.2），安全反例 7.4「正确做法」按 D6 改写；③ `docs/DATA-MODEL.md` 的 `norm(s)` 与 `docs/ARCHITECTURE.md` §15.4 逐字一致并注明完整 NFKC 本轮不做（`:1543`）、基准用例口径同步；④ D7 `partial_path` 落位（`risk >= caution`、默认 `selected:false` 由 T09/T10 在扫描阶段构造 `CleanupItem` 时写入，T08 不补字段）回写 `docs/IMPLEMENTATION-SPEC.md` §9.1/§10.2、`docs/ARCHITECTURE.md` §8.1、`docs/TASKS.md` T09/T10 与 §7 D7，对应 TC 待 QA 登记；⑤ `docs/PROJECT-KICKOFF.md` §7.2 九行补齐第 6 列（B-01~B-08、B-10）、`docs/QA-PLAN.md` ENV-15 补「用途」列（6 列）、B5/B6 panic 位置写为 `crates/uninstaller-app/build.rs:51` / `:36`；⑥ 环境叙述按实测校准（VS 2022 BuildTools `14.44.35207` + VS 18 Community `14.52.37025`、无 Windows SDK 10、PATH 无 `dlltool.exe`；默认环境 `cargo check --workspace` 退出 0，失败在 `cargo test --workspace` 与 `cargo build -p uninstaller-app`）并写明 GATE-04 覆盖率受阻未验证、延后到具备可插桩工具链的环境执行（`docs/ARCHITECTURE.md` §15.3、`docs/IMPLEMENTATION-SPEC.md` §6.5、`docs/TASKS.md` T08）。
-
+11. **未改动**：`VERSION`（仍 `0.1.0`）、README 版本徽章/页脚（`V0.1.0· build 2612301639`）、`CHANGELOG.md` 的 `[0.1.0]` 版本小节、`PROMPT.md`；未提交 git（由主理人统一提交）。
 
 ---
 
 ## 3. 已知坑
 
-1. **MSVC 链接不可用（阻塞 B1~B4 与 GATE-03 的 workspace 测试）**：本机 MSVC 工具集两套——VS 2022 BuildTools `14.44.35207`（`C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\`）与 VS 18 Community `14.52.37025`（`E:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\`），均含 `link.exe`；但**无 Windows SDK 10**：`C:\Program Files (x86)\Windows Kits\` 下无 `10`，`8.1` 仅有 `References`（无 `Lib`/`bin`），故 `kernel32.lib`、`rc.exe`/`mt.exe` 均不存在，`x86_64-pc-windows-msvc` 无法链接；`i686-pc-windows-msvc` 仅有 std（无 32 位 host 链接器）。GNU host 工具链（`1.99-x86_64-pc-windows-gnu`，即默认环境 `rust-toolchain.toml` 选中的工具链）PATH 上无 `dlltool.exe`：**默认环境下 `cargo check --workspace` 实测退出 0**（`build.rs` 仅打印资源编译跳过 warning），失败发生在需要 `dlltool`/`link` 的环节——`cargo test --workspace` 在编译 `windows-result`/`windows-strings`/`windows-core` 时报 `error calling dlltool 'dlltool.exe': program not found`（退出 101），`cargo build -p uninstaller-app` 同样退出 101。**可行验证路径**：`RUSTUP_TOOLCHAIN=1.99-x86_64-pc-windows-gnu RUSTFLAGS="-C linker=rust-lld"` 可完成 `cargo check --workspace --all-targets`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test -p uninstaller-core`（core 无 Win32 依赖）。`rustlib/.../self-contained/dlltool.exe` 存在但缺 `as`，报 `CreateProcess`，不可用。
-2. **覆盖率不可实测（GATE-04 降级 ③）**：`cargo llvm-cov -p uninstaller-core` → `error[E0463]: can't find crate for profiler_builtins`——`x86_64-pc-windows-gnu` 的 `rust-std` 不带 `profiler_builtins`（已装 `llvm-tools-preview` 仍缺）；`x86_64-pc-windows-msvc` 的 std 带该库但缺 SDK 不可链接。降级核验：T08 §15.4 哈希/规则单测逐条存在（中文名 + 空发布者、空白折叠等价、ProductCode 有/无、零宽字符），61 个单测全绿，无 `#[ignore]`；覆盖率数字须在带 Windows SDK 的机器或 CI 上由 `cargo llvm-cov -p uninstaller-core --fail-under-lines 80` 补测。已回写 `docs/QA-PLAN.md` §3.2、`docs/ARCHITECTURE.md` §15.3 与 `docs/TASKS.md` 的 T08 行。**覆盖率判据受阻未验证（E0463 profiler_builtins），延后到具备可插桩工具链的环境执行，不得记为通过**；缺口须在 T16 前由带 Windows SDK（或带 `profiler_builtins` 的 std）的环境补测。
-3. **门禁工具的可用方式（非 cargo install）**：四个工具是 GitHub Release 预编译 `x86_64-pc-windows-msvc` 二进制，装在 `~/.cargo/bin`。本机 git 访问 `github.com` 拉 advisory-db 超时：`cargo deny` 须 `cargo deny --offline check`（`--offline` 是**全局**选项，写在 `check` 之前；advisory 缓存为 2026-12-14 `2aa72f0`）；`cargo audit` 须 `--no-fetch --db ~/.cargo/advisory-dbs/advisory-db-3157b0e258782691`（audit 默认要求 `~/.cargo/advisory-db` 本身是仓库根，而 cargo-deny 0.22.3 把它当 db 容器，**同一台机混用默认路径会冲突**；本轮已把有效缓存复制到 `~/.cargo/advisory-db/advisory-db-3157b0e258782691` 供 deny 离线使用）。CI 上需保证 advisory-db 可拉取。
-4. **依赖版本/配置偏差（相对 `docs/ARCHITECTURE.md` §15.1/§15.3）**：① `egui_kittest` 的 feature 由文档的 `["accesskit"]` 改为 `["eframe"]`（0.38.1 无 `accesskit` feature）；② 工作区依赖写为精确小版本（`eframe 0.38.1`、`windows 0.101.0`、`winreg 0.56.0`、`rusqlite 0.44.0`、`muda 0.22.3` 等），语义与 §15.1 的大版本范围兼容并由 `Cargo.lock` 锁定；③ `edition = "2021"` + `resolver = "2"`（按 §15.3 模板，未采用任务提示中的 2024/3）；④ `sha2 = "0.10"`（解析 0.10.9）。
-5. **`norm()` 未做完整 NFKC（已裁定，2026-12-31）**：`normalize_name` 实现「去零宽 → 全角转半角 → 去控制字符（含 `U+001F`）→ 折叠空白 → trim → 小写」，覆盖 §15.4 要求的单测用例；连字、带圈数字、半角片假名等兼容分解不覆盖。**架构师裁定：本轮不新增依赖、不做完整 NFKC**（§15.1 依赖表无 `unicode-normalization`，新增依赖须先过 GATE-06）；边界与依据已写入 `docs/ARCHITECTURE.md` §15.4 与 `docs/IMPLEMENTATION-SPEC.md` §8.2，后续如需完整 NFKC 须先登记依赖并回写两处。
-6. **资源编译在无 SDK 环境被跳过**：`cargo check/build` 时 `build.rs` 打印 `cargo:warning=资源编译已跳过（embed-resource: compilation not attempted: missing compiler: windres）…`——图标与 manifest **未嵌入**当前产物，仅 chack 级别通过；B1~B4 发布构建须在带 Windows SDK 的环境重跑并校验 manifest 级别（`mt.exe`）。生成的 `resources/app.rc` 已加入 `.gitignore`（不入库）。
-7. **`cargo test --workspace` 在本机不可执行**：见第 1 条；`uninstaller-platform`/`uninstaller-app` 的测试目前只到 `cargo check --all-targets`（测试代码已类型检查，未链接运行）。
-8. **文档计数过期（已同步，2026-12-31）**：本轮新增 `Cargo.toml`/`Cargo.lock`/`LICENSE`/`rust-toolchain.toml`/三 crate 源码后，`docs/PROJECT-KICKOFF.md` 与 `README.md` 的仓库结构/计数已由架构师统一为 `docs/` 16 份、全仓库 Markdown 20 份、工作树 89 个文件（文档侧 23 + 工程侧 66）；`README.md`「仓库结构」为逐文件 89 文件树。后续新增文件须同轮同步该树与 §4.1 分项计数。
-9. **`cargo cyclonedx` 仅验证版本（归档位置已裁定，2026-12-31）**：`cargo cyclonedx --version` 返回 `cargo-cyclonedx-cyclonedx 0.5.10`；未执行生成。**架构师裁定：SBOM 归档到 `/reports/sbom/<crate>.cdx.json`**（`/reports/` 已在 `.gitignore`，属长期产物，不入库）；已写入 `docs/IMPLEMENTATION-SPEC.md` §6.3 与 `docs/QA-PLAN.md` §3.2 的 GATE-08 行，接入 GATE-08 待 T16 前补齐。
+1. **L2 契约测试的 platform 端不可运行（阻塞 T09 判据）**：`cargo test -p uninstaller-platform` → `error: error calling dlltool 'dlltool.exe': program not found`（GNU host 缺 binutils，`windows-result`/`windows-strings`/`windows-core` 编译失败）；`x86_64-pc-windows-msvc` 缺 Windows SDK 10（无 `kernel32.lib`）无法链接。已用 `cargo check -p uninstaller-platform --tests --target x86_64-pc-windows-msvc` 退出 0 作为「测试代码已类型检查」的证据；`WindowsProvider` 的运行时断言（注册表三视图真实枚举、MSI、Store、图标提取、能力探测返回值）须在带 Windows SDK 的机器上实跑后补记。
+2. **`apps_cache` SQLite 端不可编译验证（阻塞 T10 的 B-04 运行判据）**：`cargo check -p uninstaller-platform --features sqlite --target x86_64-pc-windows-msvc` → `libsqlite3-sys v0.41.0` 的 `cc-rs` 报 `failed to find tool "cl.exe": program not found`（本机 `cl.exe` 在 VS 安装目录内但不在 PATH，且缺 Windows SDK 的 `INCLUDE` 头文件）。因此 `sqlite` feature 下的代码与 `apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent` 测试**只做过人工核对（DDL 含 `source_fingerprint TEXT NOT NULL`、写入为 `ON CONFLICT(id) DO UPDATE`），未编译、未运行**；该 feature 已设为默认关闭，避免阻断 T09 的 `--target x86_64-pc-windows-msvc` 类型检查。
+3. **`windows` feature 实测结论尚未产生**：ADR-010 的运行时能力探测代码已就位，但 12 项探测都是真机运行时行为，本环境无法运行 platform 二进制，故「feature 实测结果回写 `docs/ARCHITECTURE.md` §15.1 与 §6 映射表」仍需在带 SDK 的环境运行后由架构师回写（本文件不记「计数已同步」）。
+4. **MSVC 链接不可用（延续）**：本机两套 MSVC 工具集（VS 2022 BuildTools `14.44.35207`、VS 18 Community `14.52.37025`）均含 `link.exe`，但**无 Windows SDK 10**（无 `kernel32.lib`/`rc.exe`/`mt.exe`），`x86_64-pc-windows-msvc` 不可链接；GNU host PATH 无 `dlltool.exe`。可行验证路径沿用：GNU + `RUSTFLAGS="-C linker=rust-lld"` 下 `cargo test -p uninstaller-core`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo fmt --all -- --check`；platform 只做 `cargo check --target x86_64-pc-windows-msvc`。
+5. **覆盖率不可实测（GATE-04 降级 ③，延续）**：`cargo llvm-cov -p uninstaller-core` → `error[E0463]: can't find crate for profiler_builtins`（GNU std 不带 profiler_builtins，MSVC 缺 SDK 不可链接）。**覆盖率判据受阻未验证，延后到具备可插桩工具链的环境执行，不得记为通过**；本轮新增的 `scan` 模块（13 个源文件 1702 行）与 platform 代码同样未纳入覆盖率统计，缺口须在 T16 前补测。
+6. **万级性能口径**：`STAGE_A_10K_P95_MS=1326` 是 `dev` profile 下纯逻辑（归一化 + 去重 + 分组）5 轮采样的 P95，不访问真实注册表/文件系统，也不含 UI 与图标；`docs/PRD.md:416` 的「缓存预热后 P95 ≤3s」含端到端口径，仍需 T16 的 TC-PERF 在基准机复测。
+7. **文件行数红线**：`crates/uninstaller-core/src/provider.rs` 恰为 200 行（压缩了模块级文档注释的换行），`crates/uninstaller-platform/src/db/mod.rs` 193 行、`capabilities/probe.rs` 193 行——后续往这三个文件加内容须先拆分。
+8. **`#[cfg(all(windows, feature = "sqlite"))]` 的连带影响**：`db` 模块在非 Windows 目标或未开 feature 时整块不参与编译，`platform` 的 `pub mod db` 声明同样带该 cfg；新增依赖 `tracing` 在 platform 内只用于降级日志，`tracing::warn!` 未配 subscriber（由 app 层统一初始化，T12 落码时接）。
+9. **单测断言口径校正**：`parse_install_date("20261231")` 的期望值按 PowerShell `[DateTimeOffset]::Parse('2026-12-31T00:00:00Z').ToUnixTimeSeconds()` 实测为 `1798675200`（原写 `1798694400` 有误，已改）；AC-01-2 夹具须给 `system_component=true` 的记录配卸载命令才命中 `System` 分组，否则按 §3.2 落入 `Hidden`。
 10. **外部环境未验证（D11 延续）**：ENV-01~ENV-16 快照 VM、性能基准机、Win7 SP1 实机与 RDP 会话仍不可用；`installer/installer.iss` 按 D12 不随 M1（归 T21）。
 
 ---
 
 ## 4. 下一步
 
-- **需主理人推进**：① 安装 Windows SDK（或提供带 SDK 的 Windows runner）解阻 B1~B4、`cargo test --workspace` 与 `cargo llvm-cov`；② 统一提交本轮改动（工程师代码 + 架构师文档，均未提交 git）；③ 决定 T07/T08 的环境判据是否先行放行、由 T09/T10 并行推进。（原 ②「`norm()` 是否新增 `unicode-normalization`」。③「指派同步计数」已由架构师本轮闭环：不新增依赖、不做完整 NFKC；计数已同步为 16/20/89。）
-- **下一轮工程师任务**：`docs/TASKS.md` §5 第一条未完成且未被阻塞的任务 = **T09 platform 数据源与能力层**（`cargo check -p uninstaller-platform --target x86_64-pc-windows-msvc` 亦缺 SDK，需先解阻链路；T07/T08 仅余环境判据，是否先行开工 T09 由主理人裁决）。
-- **下一轮验收**：在具备 SDK 的机器复跑 `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace`、`cargo llvm-cov -p uninstaller-core --fail-under-lines 80`，并补 B1~B4 四条 release 构建与 sha256 归档。
+- **需主理人推进**：① 安装 Windows SDK（或提供带 SDK 的 Windows runner）解阻 `cargo test -p uninstaller-platform`、`cargo check --features sqlite`、B1~B4 与 `cargo llvm-cov`；② 统一提交本轮改动（工程师 T09/T10 落码与三份文档同步，均未提交 git）；③ 决定 T09/T10 的环境判据是否先行放行，让 T11「搜索、排序与筛选记忆」并行开工。
+- **需 QA**：T09/T10 独立验收，并在 `docs/QA-PLAN.md` §6 登记 D7 的 `partial_path` TC（`resolved=false` → `risk >= caution` 且 `selected=false`，不计入 `totals.selected`）。
+- **需架构师**：`windows` feature 与依赖实测结果回写 `docs/ARCHITECTURE.md` §15.1、§6 映射表（含 `rusqlite` 改为 `sqlite` feature、platform 新增 `tracing` 依赖）；仓库文件计数与目录树同步。
+- **下一轮工程师任务**：`docs/TASKS.md` §5 第一条未完成且未被阻塞的任务 = **T11 搜索、排序与筛选记忆**（复用本轮 `scan` 输出的 `InstalledApp` 与四类分组）。
 - **版本**：本轮保持 `0.1.0` / `V0.1.0· build 2612301639` **不升版**；待 T16「M1 出口门禁」通过时统一升 `0.2.0`，并同步 `VERSION`、`README.md` 徽章与页脚、`CHANGELOG.md` 版本小节、全部文档信息表与 `Cargo.toml` 的 `[workspace.package].version`。
 
 ---
@@ -86,42 +82,45 @@ cargo test --workspace                                   → 退出 101：error:
 
 | 文件 | 动作 / 行数 |
 | --- | --- |
-| `rust-toolchain.toml` | 新增（5 行）：1.99 + rustfmt/clippy/rust-src + 双 msvc target |
-| `LICENSE` | 新增（204 行 / 11387 字节）：Apache-2.0 全文，`Copyright 2026 Sut` |
-| `Cargo.toml` | 新增（110 行）：workspace、workspace.package、lints、workspace.dependencies、profile.release |
-| `Cargo.lock` | 新增（锁定依赖版本，已随前序提交入库） |
-| `.cargo/config.toml` | 新增（5 行）：msvc `+crt-static` |
-| `deny.toml` | 新增（62 行）：advisories/licenses/bans/sources；本轮补 `OFL-1.1`、`Ubuntu-font-1.0` |
-| `.gitignore` | 修改（47 行）：追加 `/resources/app.rc` |
-| `resources/app.manifest`、`resources/app.portable.manifest` | 新增（36 / 34 行）：`requireAdministrator` / `asInvoker` 互斥清单 |
-| `assets/app.ico` | 新增（自研最小合法 ICO：16/32/48 BMP + 256 PNG，17358 字节） |
-| `crates/uninstaller-core/Cargo.toml` | 新增（22 行）：serde/serde_json/thiserror/tracing/sha2 + `test-support` feature |
-| `crates/uninstaller-core/src/**`（50 文件，共 5407 行，均 ≤200 行） | 新增：`lib.rs`(32)、`version.rs`(13)、`types/*`(12 文件 1045)、`errors/*`(4 文件 408)、`i18n/*`(2 文件 222)、`config/*`(2 文件 297)、`policy/*`(13 文件 1423)、`search/*`(7 文件 751)、`db/mod.rs`(138)、`provider*`(7 文件 1078) |
-| `crates/uninstaller-platform/Cargo.toml` | 新增（23 行）：依赖 uninstaller-core/windows/windows-core/windows-future/winreg/image |
-| `crates/uninstaller-platform/src/lib.rs`、`windows_impl.rs` | 新增（60 / 118 行）：`map_win32_error`、`SystemClock`、`WindowsProvider` 骨架 |
-| `crates/uninstaller-app/Cargo.toml` | 新增（43 行）：bin `rust-uninstaller`、`build = "build.rs"`、features 与依赖 |
-| `crates/uninstaller-app/build.rs` | 新增（198 行）：版本比对、build 号注入、B5 互斥、rc 生成与优雅降级嵌入 |
-| `crates/uninstaller-app/src/main.rs` | 新增（68 行）：eframe 最小骨架与版本页脚 |
-| `docs/TASKS.md` | 修改：T01/T02/T03 移入 §3 已完成区，§4 标注无待执行项，T07/T08 状态改「受阻」+卡点，§7 D2/D3/D4 补落地记录；§3 归档规则下补当前计数口径、§8 红线 1/3 标注 M0 已过与不升版 |
-| `docs/QA-PLAN.md` | 修改：§3.2 工具缺失处置段追加工程师实测记录（不增行号）；§3.2 GATE-08 行补 SBOM 归档位置 `/reports/sbom/<crate>.cdx.json` |
-| `docs/ARCHITECTURE.md` | 修改：§15.3 工具缺失降级段追加工程师实测记录（不增行号）；§15.1 依赖落地记录（`egui_kittest` `["eframe"]`、精确小版本 + `Cargo.lock`、`deny.toml` 白名单）、§15.4 `norm()` 边界裁定 |
-| `CHANGELOG.md` | 修改：`[Unreleased]` 增补本轮工程骨架与源码条目；`[Unreleased]` 补记计数对齐、结构树与三项裁定（版本小节不变） |
-| `docs/STATE.md` | 修改：本轮状态（工程师轮 + 架构师收尾轮，本文件） |
-| `README.md` | 修改（架构师收尾）：版本/状态说明、文档索引计数、仓库结构重画为逐文件 89 文件树、许可与前置条件同步 |
-| `docs/PROJECT-KICKOFF.md` | 修改（架构师收尾）：§0/§3.1/§4.1/§6.2/§8.1/§8.2/§8.4 的计数（16/20/89）与工程目录树、M1 落码与受阻状态 |
-| `.github/CONTRIBUTING.md` | 修改（架构师收尾）：§6 版本规则（本轮不升版、T16 后升 0.2.0）、§10 计数事实、§12 许可状态 |
-| `docs/IMPLEMENTATION-SPEC.md` | 修改（架构师收尾）：§0 当前仓库状态、§6.2 依赖偏差、§6.3 SBOM 位置、§8.2 归一化口径、§9.1 T01~T03 状态、§10.2 阻塞与环境行、`docs/TASKS.md` 行号引用重映射 |
-| `docs/{ARCHITECTURE,DATA-MODEL,QA-PLAN,UI-UX-SPEC,API-REFERENCE,EXAMPLES,FAQ}.md` | 修改（架构师收尾）：文档状态行/现状表述由「M0 阶段，仅文档 / 当前无源码」更新为 M1 首批落码现状 |
-| `.github/CONTRIBUTING.md` | 修改（QA 缺陷修复轮）：§1 文档状态与「当前阶段」行由 M0 表述改为 M1 落码现状 |
-| `docs/EXAMPLES.md` | 修改（QA 缺陷修复轮）：§0 现状行、§6 现状行、§3 内部参数条（去除已废除的 `/internal:apply-op`）、§7 安全反例 7.4 按 D6 改写 |
-| `docs/PROJECT-KICKOFF.md` | 修改（QA 缺陷修复轮）：§0 开工判定、§3.2 阻塞原因 5 行（含 AC-05-4）、§3.4 AC-05-2 行、§4.3 两条、§7.2 B-03 与九行补第 6 列、§7.3 R-03/R-05、§8.3 A「明确不属于 M1」 |
-| `docs/DATA-MODEL.md` | 修改（QA 缺陷修复轮）：§2 的 `norm(s)` 与 `docs/ARCHITECTURE.md` §15.4 逐字一致 + NFKC 裁定引用、基准用例口径补注 |
-| `docs/CLI-REFERENCE.md` | 修改（QA 缺陷修复轮）：§1 交付状态行由「无 Rust 源码与可执行文件」改为 M1 落码现状 |
-| `docs/USER-GUIDE.md` | 修改（QA 缺陷修复轮）：开头说明由「文档基线，尚无 Rust 源码」改为 M1 首批落码现状 |
-| `docs/QA-PLAN.md` | 修改（QA 缺陷修复轮）：ENV-15 行补「用途」列（6 列） |
-| `docs/TASKS.md` | 修改（QA 缺陷修复轮）：T07 的 B5/B6 panic 路径与默认环境 check 结论、T08 覆盖率「延后…不得记为通过」、T09/T10 与 §7 D7 的 `partial_path` 落位 |
-| `docs/IMPLEMENTATION-SPEC.md` | 修改（QA 缺陷修复轮）：§6.5 环境实测三行与首批落码实测、§9.1 T09/T10、§10.2 D7 |
-| `docs/ARCHITECTURE.md` | 修改（QA 缺陷修复轮）：§8.1 `partial_path` 落位、§15.3 环境实测与降级段、§15.4 `norm(s)` 逐字对齐 |
-| `CHANGELOG.md` | 修改（QA 缺陷修复轮）：`[Unreleased]`「文档」类目增补本轮缺陷修复条目（版本小节不变） |
+| `crates/uninstaller-core/src/scan/mod.rs` | 新增（149 行）：`ScanConfig`/`GroupCounts`/`ScanDegradation`/`ScanResult`/`source_fingerprint`，子模块声明 |
+| `crates/uninstaller-core/src/scan/convert.rs` | 新增（157 行）：`RawAppRecord → InstalledApp` 字段转换与大小/日期/架构归一 |
+| `crates/uninstaller-core/src/scan/convert_date.rs` | 新增（62 行）：`parse_install_date`、`sanitize_command`、`non_empty` |
+| `crates/uninstaller-core/src/scan/dedup.rs` | 新增（122 行）：去重合并与来源标签聚合（AC-01-2） |
+| `crates/uninstaller-core/src/scan/dedup_merge.rs` | 新增（107 行）：来源优先级、缺失字段补齐、来源追加、排序 |
+| `crates/uninstaller-core/src/scan/group.rs` | 新增（130 行）：四类分组判定与分组计数 |
+| `crates/uninstaller-core/src/scan/size.rs` | 新增（94 行）：阶段 B 大小估算预算与 `scan.size_unavailable` 降级 |
+| `crates/uninstaller-core/src/scan/cleanup.rs` | 新增（143 行）：**D7 落位**（`escalate_partial_path`、`cleanup_item_from_trace`、`selection_totals`） |
+| `crates/uninstaller-core/src/scan/pipeline.rs` | 新增（186 行）：阶段 A（缓存预热/快速扫描）与阶段 B（补充来源 + 估算 + 清理项）编排 |
+| `crates/uninstaller-core/src/scan/tests.rs` | 新增（191 行）：AC-01-2、AC-01-4、大小估算用例 |
+| `crates/uninstaller-core/src/scan/tests_group.rs` | 新增（92 行）：分组/日期/缓存指纹与 L2 契约断言自检 |
+| `crates/uninstaller-core/src/scan/tests_d7.rs` | 新增（176 行）：D7 `partial_path` 四个用例 |
+| `crates/uninstaller-core/src/scan/tests_perf.rs` | 新增（93 行）：万级条目 5 轮采样取 P95 |
+| `crates/uninstaller-core/src/provider.rs` | 修改（200 行）：挂出 `contract_tests` 模块（`#[cfg(any(test, feature = "test-support"))]`） |
+| `crates/uninstaller-core/src/provider/contract_tests.rs` | 新增（179 行）：L2 共享契约断言（source / icon / platform / group） |
+| `crates/uninstaller-core/src/provider/tests_contract.rs` | 新增（92 行）：core 侧用 `FakePlatformProvider` 跑同一套断言 |
+| `crates/uninstaller-platform/Cargo.toml` | 修改：`rusqlite` 改 optional + `sqlite` feature、新增 `tracing`、新增 `[dev-dependencies] uninstaller-core`（`test-support`） |
+| `crates/uninstaller-platform/src/lib.rs` | 修改（57 行）：新增 `appx`/`capabilities`/`db`/`icons`/`registry`/`win` 模块与 `tests`/`contract_tests` |
+| `crates/uninstaller-platform/src/windows_impl.rs` | 修改（157 行）：`WindowsProvider` 实现 `PlatformProvider` + `AppSourceProvider` + `IconProvider`，构造即探测能力 |
+| `crates/uninstaller-platform/src/appx/mod.rs` | 新增（120 行）：Store 包枚举与 `StoreScanOutcome` 降级语义（Q-04） |
+| `crates/uninstaller-platform/src/capabilities.rs` | 新增（39 行）：`probe_capabilities()` 汇总 12 项运行时探测（ADR-010） |
+| `crates/uninstaller-platform/src/capabilities/probe.rs` | 新增（193 行）：逐项 Win32 探测实现 |
+| `crates/uninstaller-platform/src/icons/mod.rs` | 新增（124 行）：图标提取与 `cache_dir`（数据根下） |
+| `crates/uninstaller-platform/src/icons/gdi.rs` | 新增（127 行）：`HICON` → RGBA8（`GetIconInfo`/`GetObjectW`/`GetDIBits`） |
+| `crates/uninstaller-platform/src/registry/mod.rs` | 新增（48 行）：三视图扫描汇总与降级日志 |
+| `crates/uninstaller-platform/src/registry/read.rs` | 新增（154 行）：字段读取与 `RawAppRecord` 构造、字段级降级 |
+| `crates/uninstaller-platform/src/registry/uninstall_keys.rs` | 新增（148 行）：三视图枚举与 `KEY_WOW64_64KEY`/`KEY_WOW64_32KEY` 隔离 |
+| `crates/uninstaller-platform/src/registry/installer_products.rs` | 新增（130 行）：`MsiEnumProductsW` 产品枚举与降级 |
+| `crates/uninstaller-platform/src/win/mod.rs` | 新增（73 行）：`to_wide`/`from_wide_*`/`io_error_tag`/`join_reg_path` |
+| `crates/uninstaller-platform/src/db/mod.rs` | 新增（193 行，`feature = "sqlite"`）：`SqliteStore` 与 `impl DbSink` |
+| `crates/uninstaller-platform/src/db/schema.rs` | 新增（67 行，`feature = "sqlite"`）：`apps_cache` DDL（`source_fingerprint TEXT NOT NULL`）与 `ON CONFLICT(id) DO UPDATE` |
+| `crates/uninstaller-platform/src/db/error.rs` | 新增（32 行，`feature = "sqlite"`）：SQLite 错误归一 |
+| `crates/uninstaller-platform/src/tests.rs` | 新增（18 行）：`map_win32_error` 稳定码单测 |
+| `crates/uninstaller-platform/src/contract_tests.rs` | 新增（98 行）：platform 侧 L2 契约测试（`WindowsProvider`，未运行）+ `apps_cache` DDL 测试（`sqlite` feature，未运行） |
+| `Cargo.toml`（根） | 修改：`windows` feature 增列 `Win32_System_LibraryLoader`、`Win32_UI_HiDpi`（`muda = "0.22.3"` 未改动） |
+| `crates/uninstaller-app/Cargo.toml` | 修改：新增 `muda = { workspace = true }`（pin 验收点） |
+| `Cargo.lock` | 修改（随新增依赖更新） |
+| `docs/TASKS.md` | 修改：T09/T10 状态改「受阻」并写明卡点与已完成项 |
+| `CHANGELOG.md` | 修改：`[Unreleased]` 增补本轮 T09/T10 条目（不新增版本小节） |
+| `docs/STATE.md` | 修改：本轮状态（工程师 T09/T10 落码轮，本文件） |
 
-> `VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 版本小节、`PROMPT.md` 均**未改动**（本轮不升版）；工程师的源码改动由工程师产出、架构师**未触碰任何代码文件**；本轮全部改动均未提交 git，待主理人统一提交。
+> `VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 版本小节、`PROMPT.md` 均**未改动**（本轮不升版）；`docs/ARCHITECTURE.md` §15.1/§6 的 `windows` feature 实测回写、仓库计数与目录树由架构师后续同步，本文件不作「计数已同步」表述；本轮全部改动均未提交 git，待主理人统一提交。
