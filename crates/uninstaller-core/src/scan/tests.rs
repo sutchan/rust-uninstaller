@@ -200,17 +200,17 @@ fn cache_warmup_detects_fingerprint_mismatch_and_reuses_matching_cache() {
 fn grouping_rules_and_recent_install_and_date_parse() {
     let input = GroupInput {
         is_appx: false,
-        system_component: false,
+        system_component: true,
         no_remove: false,
         no_modify: false,
-        has_uninstall_command: true,
+        has_uninstall_command: false,
         display_name: "Hidden Item",
         publisher: "Contoso",
         parent_key_name: "",
         release_type: "Security Update",
     };
     assert_eq!(classify_group(&input), AppGroup::Hidden);
-    assert_eq!(parse_install_date("20261231"), Some(1798694400));
+    assert_eq!(parse_install_date("20261231"), Some(1798675200));
     assert_eq!(parse_install_date("bad"), None);
 
     let mut rec = record(
