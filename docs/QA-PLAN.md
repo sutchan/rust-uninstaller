@@ -644,6 +644,8 @@ tests/fixtures/
 | TC-PERF-008 | 滚动 10k 列表至 2000 个不同条目 | 图标内存累计（应用自报）与 LRU 淘汰行为 | 图标内存 ≤ 64MB（LRU 淘汰生效）；磁盘图标缓存 ≤ 50MB；未进入可视区的条目不触发图标提取 | VM / NFR-01、ARCHITECTURE §9.1 / R-09 / M1 |
 | TC-PERF-009 | 10k 数据集，阶段 B 进行中 | 滚动列表并操作详情 | 阶段 B 不阻塞列表滚动、筛选与详情切换；下一次 F5 可取消阶段 B，已完成部分仍可复用 | VM / NFR-01、ARCHITECTURE §9.1 / R-09 / M1 |
 
+> **M1 本机参考值（2027-01-01，工程自检；**非基准机 ENV-06，不作验收通过**）**：`cargo build --release` 产物 `rust-uninstaller-0.1.0.exe` 在开发机（Win10 x64、非固定数据集、真实注册表 470 原始条目 → 353 条去重后）上，进程启动到主窗口出现 3 轮采样 = `3111 / 1420 / 1800 ms`（首次 3111ms，中位 1800ms）；对应 TC-PERF-002 的「首次无缓存 ≤8s」在当前实现下余量充足，**但 `apps_cache`（SQLite）未启用**，TC-PERF-001 的「缓存命中 P95 ≤2s」无数据可测，故 AC-01-1 的性能口径仍判「外部环境未验证」。TC-PERF-003 的阶段 A 纯逻辑值见 `crates/uninstaller-core` 的 `STAGE_A_10K_P95_MS=1881`（预算 3000ms，`dev` profile）；TC-PERF-004 的搜索呈现见 `SEARCH_10K_PRESENT_MS=7.0`（预算 100ms）；TC-PERF-005~009 需基准机与 10k 数据集，未测。
+
 ### 6.19 COMPAT 兼容性矩阵（NFR-02、R-06、R-13）
 
 | 用例 ID | 前置条件 | 步骤 | 预期结果 | 关联 |

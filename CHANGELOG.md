@@ -45,6 +45,7 @@
 
 ### 变更
 
+- `docs/QA-PLAN.md` §6.18：补 M1 本机性能参考值（release 冷启动 3 轮 3111/1420/1800ms、阶段 A `STAGE_A_10K_P95_MS=1881`、搜索呈现 `SEARCH_10K_PRESENT_MS=7.0`），并标注「非基准机 ENV-06，不作验收通过」。
 - `docs/UI-UX-SPEC.md` §7.1：`border.strong` 色值按 TC-THEME-005 复核结果改为明 `#7F858F`、暗 `#7A8290`，并补复核结论与待裁决项；`docs/QA-PLAN.md` §6.11 记录逐 token 实测值与处置。
 - T16 门禁自检（2027-01-01，仅落可执行项）：GATE-01/02/03 全绿（app 42 / core 90 / platform 18）；GATE-06 licenses/bans/sources 离线全绿、advisories 因网络与本地缓存缺 `atk v0.19.0` 未跑；GATE-07 以本地 advisory-db 运行退出 0（无漏洞、4 条 `unmaintained` 为既有允许项）；GATE-08 归档 `reports/sbom/*.cdx.json` 与 `reports/artifact/`（exe + `Cargo.lock` + sha256）；B5 反向用例按预期失败、B6 版本一致；GATE-04/05 覆盖率、B1~B4 构建矩阵与 Win7 冒烟仍不可执行，不记为通过。
 - 文档回写：`docs/ARCHITECTURE.md` §3 模块表补 `platform::gl`、`app::i18n`、`app::ui::gl_error` 与 `state/{actions,config_io}`，§15.6 增规则 7（M1 只落 zh-CN 词条表）；`docs/API-REFERENCE.md` §8/§6.3 同步；根 `Cargo.toml` 移除重复的 `Win32_UI_Shell` feature 行。
