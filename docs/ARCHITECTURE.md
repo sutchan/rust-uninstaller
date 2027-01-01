@@ -214,6 +214,7 @@ flowchart TD
 | `state` | app | UI 状态容器与后台任务桥接（channel、取消令牌、进度节流）；`state/actions`（四项跳转判定与执行，`Jump` 枚举）、`state/config_io`（`config.json` 读写与 `ConfigIssue` 分级日志） | 视图模型 | NFR-01、AC-13-2 |
 | `i18n`（`src/i18n/*`） | app | 界面文案查表：`t()`/`tf()` 占位符替换、`[自身, zh-CN]` 回退链与日志口径、`keys.rs` 键常量、`catalog_zh_cn.rs` 词条表 | 界面字符串 | FR-09、NFR-06（T14） |
 | `ui/gl_error` | app | 渲染不可用（OpenGL < 2.0）独立错误界面：三项建议 +「保存日志」（`<data_root>/logs/gl-error.log`） | 独占窗口的错误页 | NFR-02、R-13（T15） |
+| `ui/theme` | app | 主题 color token 表（明/暗两套，`docs/UI-UX-SPEC.md` §7.1）与 `apply`（写入 egui 全局样式，仅色值） | `TOKENS`、`color`、`apply` | FR-09、NFR-05（T16 的 TC-THEME-005） |
 | `driver`（条件性） | driver | minifilter 文件监控 + 注册表回调增强，仅 P3 | 事件流 | FR-10、R-02 |
 
 ---

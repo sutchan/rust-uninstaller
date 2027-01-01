@@ -78,10 +78,10 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 
 ## 4. 下一步
 
-- **需主理人**：① 确认 T15 归档口径（当前按「代码完成、ENV 判据受阻」留在 §5 进行区，未移入 §3）；② 是否安装 Windows SDK 解阻 `--features sqlite`、`cargo llvm-cov` 与 MSVC 链接（D11）。
-- **需 QA**：T13/T14/T15 独立验收——`state/actions.rs` 5 个单测、`state/config_io.rs` 4 个单测、i18n 7 用例、`ui/gl_error.rs` 3 个单测、GL 早检在真机（GL ≥ 2.0）下不误触发、AC-03-1/03-2/03-3、AC-09-1、AC-13-2/13-3 与 R-13 口径。
-- **需架构师**：`docs/ARCHITECTURE.md` §15.1 补根 `Cargo.toml` 新增的 `Win32_UI_Shell` feature；§3/§9.1 模块表补 `platform::{shell,gl}`、`app::state::{actions,config_io}`、`app::i18n`、`app::ui::gl_error`；`docs/API-REFERENCE.md` 对应章节；§15.6 可补「M1 只落 zh-CN 词条表，繁中/英文随 M5」。
-- **下一轮工程师任务**：准备 T16 出口门禁自检清单（GATE-01~08 现状、B1~B4 可执行项、§6.18 性能基线、§6.19 冒烟中可在本机执行的部分），并把「外部环境未验证（D11）」逐格标注，**不得记为通过**。
+- **需主理人**：① 确认 T15 归档口径（当前按「代码完成、ENV 判据受阻」留在 §5 进行区，未移入 §3）；② 是否安装 Windows SDK 解阻 `--features sqlite`、`cargo llvm-cov` 与 MSVC 链接（D11）；③ 确认 §6.18 本机参考值是否可作为 M1 基线报告的首个参考点（当前标注"非基准机，不作验收"）。
+- **需 QA**：T13/T14/T15/T16 独立验收——`state/actions.rs` 5 个单测、`state/config_io.rs` 4 个单测、i18n 8 用例、`ui/gl_error.rs` 3 个单测、`ui/theme.rs` 对比度 5 用例、`ui/tests_ids.rs` 3 用例、GL 早检在真机（GL ≥ 2.0）下不误触发、AC-03-1/03-2/03-3、AC-09-1、AC-13-2/13-3 与 R-13 口径；**待裁决**：`border.default` 装饰性豁免是否接受（若要求行分隔线也达 3:1，需加深到约明 `#868B94`/暗 `#737B89`）。
+- **需架构师**：`docs/ARCHITECTURE.md` §3 模块表已补 `platform::gl`、`app::i18n`、`app::ui::gl_error`、`state/{actions,config_io}`，§15.6 已补规则 7，`docs/API-REFERENCE.md` §8/§6.3 已同步（本轮闭合）；**剩余**：§4.2 文件树补 `ui/{theme,gl_error,tests_*}.rs` 与 `platform/gl.rs`（§3 模块表已含 `ui/theme`）。
+- **下一轮工程师任务**：M1 剩余判据全部依赖外部环境（D11 的 ENV-01~16 快照 VM、Windows SDK、`profiler_builtins`），解阻前不再新增功能；解阻顺序建议为 ① Windows SDK（同时解 B1~B4、`--features sqlite`、GATE-04/05）→ ② Win7/ENV 冒烟 → ③ T16 出口门禁与 `0.2.0` 升版。
 - **版本**：保持 `0.1.0` / `V0.1.0· build 2612301639` **不升版**，T16 通过时统一升 `0.2.0`。
 
 ---
