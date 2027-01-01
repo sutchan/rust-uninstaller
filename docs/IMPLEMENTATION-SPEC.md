@@ -172,7 +172,7 @@ M1 / v0.2.0 覆盖 **FR-01、FR-02、FR-03、FR-13** 四项 P0 功能需求，�
 
 ### 5.1 D5 与 Q-11：UAC 权限模型（方案 A）
 
-**裁决结论**：安装版维持 `requireAdministrator`（AC-13-1 与 QA B1/TC-PERM-001 不变），用户拒绝 UAC 时 Windows 不启动进程、不进入只读模式；「拒绝 UAC 后只读」限定为 **asInvoker 形态**（便携版、非管理员组登录、策略禁止提权）。不做运行期降权（`docs/PRD.md:617`、`docs/TASKS.md:111`、`docs/QA-PLAN.md:598`、`docs/USER-GUIDE.md:122-125`）。
+**裁决结论**：安装版维持 `requireAdministrator`（AC-13-1 与 QA B1/TC-PERM-001 不变），用户拒绝 UAC 时 Windows 不启动进程、不进入只读模式；「拒绝 UAC 后只读」限定为 **asInvoker 形态**（便携版、非管理员组登录、策略禁止提权）。不做运行期降权（`docs/PRD.md:617`、`docs/TASKS.md:111`、`docs/QA-PLAN.md:599`、`docs/USER-GUIDE.md:122-125`）。
 
 - **只读功能清单**（asInvoker 形态 100% 可用）：浏览、搜索、排序、详情与跳转（注册表跳转除外）、HTML 导出（`docs/PRD.md:376`、`docs/PRD.md:382`、`docs/USER-GUIDE.md:219-221`）。
 - **写操作拦截清单**（asInvoker 形态 100% 拦截并给出明确提示与原因）：卸载、残留清理、强制删除、批量操作、启动项启停/增删、安装追踪、服务/计划任务与 HKLM/受保护目录写入、注册表跳转（`docs/PRD.md:376`、`docs/PRD.md:382`、`docs/FAQ.md:89-92`）。
@@ -206,9 +206,9 @@ M1 / v0.2.0 覆盖 **FR-01、FR-02、FR-03、FR-13** 四项 P0 功能需求，�
 | AC | 最终验收口径与证据 |
 | --- | --- |
 | AC-05-2 | **默认勾选集合严格等于 `safe && !locked` 集合**（受保护发布者与用户排除通过 `locked` 置位）；勾选 `caution`/`critical` 触发二次确认（`docs/PRD.md:227`、`docs/PRD.md:219-220`、`docs/QA-PLAN.md:451`、`docs/ROADMAP.md:141`） |
-| AC-13-1 | 标准安装版启动即请求管理员权限（清单 `requireAdministrator`）；用户拒绝 UAC 时 Windows 不启动进程，不进入只读模式（`docs/PRD.md:381`、`docs/QA-PLAN.md:598`） |
+| AC-13-1 | 标准安装版启动即请求管理员权限（清单 `requireAdministrator`）；用户拒绝 UAC 时 Windows 不启动进程，不进入只读模式（`docs/PRD.md:381`、`docs/QA-PLAN.md:599`） |
 | AC-13-2 | asInvoker 形态（便携版、非管理员组登录或策略禁止提权）下拒绝 UAC 或权限不足时进入只读模式：只读功能清单（浏览、搜索、排序、详情与跳转（注册表跳转除外）、HTML 导出）100% 可用；写操作拦截清单（卸载、残留清理、强制删除、批量操作、启动项启停/增删、安装追踪、服务/计划任务与 HKLM/受保护目录写入、注册表跳转）100% 拦截并有明确提示（`docs/PRD.md:382`、`docs/QA-PLAN.md:50`） |
-| AC-13-3 | 权限不足场景下无任何静默失败，日志含错误码；权限错误统一映射「操作 + 受影响对象 + 错误码 + 建议动作」（`docs/PRD.md:383`、`docs/PRD.md:377`、`docs/QA-PLAN.md:600`） |
+| AC-13-3 | 权限不足场景下无任何静默失败，日志含错误码；权限错误统一映射「操作 + 受影响对象 + 错误码 + 建议动作」（`docs/PRD.md:383`、`docs/PRD.md:377`、`docs/QA-PLAN.md:601`） |
 
 ### 5.6 D2 与 D4 裁决记录及回写责任
 
@@ -242,20 +242,20 @@ M1 / v0.2.0 覆盖 **FR-01、FR-02、FR-03、FR-13** 四项 P0 功能需求，�
 | --- | --- | --- | --- |
 | `eframe` | 0.38（实核 0.38.1） | app | `default-features = false`，`features = ["glow", "accesskit", "default_fonts", "links", "system_fonts"]`；**必须关闭默认 `wgpu`**（Win7 无 DX12/Vulkan 后端） |
 | `egui_extras` | 与 egui 同版本线 | app | 表格与虚拟滚动辅助 |
-| `windows` | 0.101（pin 并提交 `Cargo.lock`） | platform | 仅 platform 可依赖；feature 全集见 `docs/ARCHITECTURE.md` §15.1，缺 feature 按 `cargo check` 提示增删并回写 |
+| `windows` | 0.101（pin 并提交 `Cargo.lock`） | platform | 仅 platform 可依赖；feature 全集见 `docs/ARCHITECTURE.md` §15.1（T09 增列 `Win32_System_LibraryLoader`、`Win32_UI_HiDpi` 供 `GetProcAddress` 导出探测与 DPI 感知探测），缺 feature 按 `cargo check` 提示增删并回写 |
 | `winreg` | 0.56 | platform | 注册表读写封装 |
-| `rusqlite` | 0.44，`features = ["bundled"]` | **仅 app**（`DbActor`） | **core 不依赖 `rusqlite`**（B-10/E-12）：core 经 `DbSink` 发 `DbRequest` |
+| `rusqlite` | 0.44，`features = ["bundled"]` | **仅 app**（`DbActor`）；platform 可选依赖 + feature `sqlite = ["dep:rusqlite"]`（默认关闭） | **core 不依赖 `rusqlite`**（B-10/E-12）：core 经 `DbSink` 发 `DbRequest`；platform 侧 `apps_cache` SQLite 端（B-04）代码就位、运行待测，本机缺 `cl.exe`/Windows SDK 头文件时关闭以免阻断 `cargo check` |
 | `serde` / `serde_json` | 1 | core / app | 配置、追踪 JSONL、导出中间结构 |
 | `thiserror` | 2 | core | `CoreError` 唯一错误枚举（N-01，无 `PlatformError`） |
-| `tracing` | 0.1 | 全部 | 日志门面；**禁止 `println!`/`eprintln!` 作为日志** |
+| `tracing` | 0.1 | 全部（T09 起 platform 显式声明） | 日志门面；**禁止 `println!`/`eprintln!` 作为日志**，降级告警经 `tracing::warn!` 输出 |
 | `sha2` | 0.10 | core | `AppId`、`icon_cache_key`、备份文件名、`source_fingerprint` |
 | `crossbeam-channel` | 0.5 | **仅 app** | 线程间事件通道；core 不依赖（core 用标准库回调/闭包） |
 | `parking_lot` | 0.12 | app | 锁原语 |
-| `tray-icon` / `muda` | 见 `docs/ARCHITECTURE.md` §15.1 | app | M4 托盘与菜单；`muda` 版本需 pin |
+| `tray-icon` / `muda` | `tray-icon 0.29` / `muda 0.22.3`（精确 pin） | app（`muda = { workspace = true }`） | M4 托盘与菜单；根 `Cargo.toml` 锁定 `muda = "0.22.3"`（与 `tray-icon 0.29` 传递版本一致），app 以 workspace 继承引用防版本漂移 |
 | `embed-resource` | 3 | app（build-dependencies） | 嵌入 `.rc` 与双 manifest |
 | `egui_kittest` | 0.38 | app（**dev-dependency**） | 仅测试用途，不得进入发布产物；M1~M2 在 CI 非阻断（`docs/QA-PLAN.md` §3.6）；**落地实测 feature 为 `["eframe"]`**（0.38.1 无 `accesskit` feature，`docs/ARCHITECTURE.md` §15.1） |
 
-依赖红线：不引入 `tokio`/`async-std`、不引入任何 WebView 或 JS 运行时、不引入网络客户端、不引入 `unsafe` 封装他人代码的扩展 crate。新增依赖须先过 GATE-06（`cargo deny check`）与 GATE-07（`cargo audit`）。**M1 落地偏差（工程师执行，架构师复核）**：工作区依赖写成精确小版本（`eframe 0.38.1`、`windows 0.101.0`、`winreg 0.56.0`、`rusqlite 0.44.0`、`muda 0.22.3`、`sha2 0.10.9`）并由 `Cargo.lock` 锁定；`edition = "2021"` + `resolver = "2"`；`egui_kittest` 记为 `["eframe"]`；`deny.toml` 白名单补 `OFL-1.1` 与 `Ubuntu-font-1.0`（`epaint_default_fonts` 字体）；详见 `docs/ARCHITECTURE.md` §15.1 与 `docs/STATE.md` §3 第 4 条。
+依赖红线：不引入 `tokio`/`async-std`、不引入任何 WebView 或 JS 运行时、不引入网络客户端、不引入 `unsafe` 封装他人代码的扩展 crate。新增依赖须先过 GATE-06（`cargo deny check`）与 GATE-07（`cargo audit`）。**M1 落地偏差（工程师执行，架构师复核）**：工作区依赖写成精确小版本（`eframe 0.38.1`、`windows 0.101.0`、`winreg 0.56.0`、`rusqlite 0.44.0`、`muda 0.22.3`、`sha2 0.10.9`）并由 `Cargo.lock` 锁定；`edition = "2021"` + `resolver = "2"`；`egui_kittest` 记为 `["eframe"]`；`deny.toml` 白名单补 `OFL-1.1` 与 `Ubuntu-font-1.0`（`epaint_default_fonts` 字体）；详见 `docs/ARCHITECTURE.md` §15.1 与 `docs/STATE.md` §3 第 4 条。**T09 补充落地**：platform 新增 `[dev-dependencies] uninstaller-core`（`features = ["test-support"]`），供 L2 契约测试复用 core 共享断言；ADR-010 十二项运行时探测清单（`registry_uninstall`、`msi`、`store_apps`、`startup_approved`、`etw_modern`/`nt_kernel_logger`、`task_scheduler`、`restart_manager`、`nested_job`、`per_monitor_dpi`、`elevated`、`read_only`）与 `muda 0.22.3` pin 结论已同步 `docs/ARCHITECTURE.md` §15.1 与 §6 映射表，**探测代码就位、运行实测待补（带 Windows SDK 环境产生实测值，不得记为通过）**。
 
 ### 6.3 构建与打包工具
 
@@ -456,8 +456,8 @@ M1（v0.2.0）任务清单以 `docs/TASKS.md` §2 为准，下表给出实施视
 | T06 架构解阻 | `docs/ARCHITECTURE.md` §6.6/§7.1/§7.2/§8/§15、`docs/API-REFERENCE.md` §3/§4、`docs/DATA-MODEL.md` §3.3/§6.1 | 签名逐字一致、类图指向 `DbSink`、`apps_cache` 含 `source_fingerprint` 且 UPSERT、core 不依赖 `rusqlite`、无 `critical && locked` 等级 3 矛盾（**架构师已完成**） |
 | T07 工作区与构建骨架 | 根 `Cargo.toml`、三个 crate 的 `Cargo.toml`、`build.rs`、双 manifest、`assets/app.ico`、`deny.toml`、`.cargo/config.toml` | B1~B4 构建退出码 0；**B5 必须失败**；B6 版本一致性断言通过；（**代码完成、判据受阻**：B1~B4 待 Windows SDK，`docs/TASKS.md:76`、`docs/STATE.md` §3 第 1 条） |
 | T08 core 规则基座 | `types`、`errors`、`config`、`i18n`、`policy`、`search`、`db/mod.rs` | `cargo test -p uninstaller-core` 全绿；`cargo llvm-cov -p uninstaller-core --fail-under-lines 80` 达标；`crates/uninstaller-core/src` 无 `unsafe`；（**代码完成、GATE-04 受阻**：61 单测全绿，覆盖率待 SDK 环境补测，`docs/TASKS.md:77`） |
-| T09 platform 数据源与能力 | `registry`、`msi`、`appx`、`capabilities`、`win/*` | `cargo check -p uninstaller-platform --target x86_64-pc-windows-msvc` 退出码 0；feature 实测结果回写 `docs/ARCHITECTURE.md` §15.1；契约测试同一套断言跑 `WindowsProvider` 与 `FakePlatformProvider`；**并承接 D7 的 `partial_path` 落位**：`partial_path → risk >= caution`、默认 `selected:false` 的记录在扫描/记录解析阶段构造 `CleanupItem` 时写入（**不在 T08 core 规则基座补字段**），对应 TC 待 QA 在 `docs/QA-PLAN.md` §6 登记（`docs/TASKS.md:78-79`） |
-| T10 扫描与去重 | `services/scan.rs`、去重与 `AppId`、大小估算 | AC-01-2（四类分组计数之和 = 去重后条目总数；同应用跨视图仅 1 行且来源标签数正确）、AC-01-4（损坏键仅 Warn + 降级标记，扫描完成率 100%）；阶段 A 万级条目 P95 ≤3s；**D7 落位**：`partial_path` 项在扫描阶段按 `risk >= caution` 且 `selected:false` 生成 `CleanupItem`（落位归属 T09/T10，T08 不补字段），**待补 TC**：`resolved=false` 的记录产出 `risk >= caution`/`selected=false` 的 `CleanupItem` 且不计入 `totals.selected`（TC 编号待 QA 在 `docs/QA-PLAN.md` §6 登记） |
+| T09 platform 数据源与能力 | `registry`、`msi`、`appx`、`capabilities`、`win/*` | `cargo check -p uninstaller-platform --target x86_64-pc-windows-msvc` 退出码 0；feature 增列与依赖实测结论回写 `docs/ARCHITECTURE.md` §15.1/§15.2/§6 与本文 §6.2（ADR-010 十二项运行时探测代码就位、运行实测待补）；契约测试同一套断言跑 `WindowsProvider` 与 `FakePlatformProvider`（platform 端代码就位、未运行）；**并承接 D7 的 `partial_path` 落位**：`partial_path → risk >= caution`、默认 `selected:false` 的记录在扫描/记录解析阶段构造 `CleanupItem` 时写入（**不在 T08 core 规则基座补字段**），对应 TC 已由 QA 在 `docs/QA-PLAN.md` §6.5 登记为 `TC-LEFTOVER-013`（`docs/TASKS.md:78-79`） |
+| T10 扫描与去重 | `services/scan.rs`、去重与 `AppId`、大小估算 | AC-01-2（四类分组计数之和 = 去重后条目总数；同应用跨视图仅 1 行且来源标签数正确）、AC-01-4（损坏键仅 Warn + 降级标记，扫描完成率 100%）；阶段 A 万级条目 P95 ≤3s；**D7 落位**：`partial_path` 项在扫描阶段按 `risk >= caution` 且 `selected:false` 生成 `CleanupItem`（落位归属 T09/T10，T08 不补字段），**已登记 TC**：`resolved=false` 的记录产出 `risk >= caution`/`selected=false` 的 `CleanupItem` 且不计入 `totals.selected`（QA 已在 `docs/QA-PLAN.md` §6.5 登记为 `TC-LEFTOVER-013`） |
 | T11 搜索、排序与筛选记忆 | `search/*`、排序状态持久化 | AC-02-1~AC-02-4；搜索响应 ≤100ms |
 | T12 egui 骨架与列表 UI | `app.rs`、`ui/*`、`ui/ids.rs` | 首屏可交互；`ui/ids.rs` 覆盖 M1 相关语义 id 且 `app-version` 与 `app-version-footer` 不重复；kittest 查询型断言通过（非阻断） |
 | T13 详情、跳转与 UAC 框架 | `ui/app_detail.rs`、`permission-banner`、`ElevationProvider` 实现 | AC-03-1~AC-03-3；AC-13-1~AC-13-3 按 D5 口径通过；权限失败日志含稳定错误码 |
@@ -549,7 +549,7 @@ graph TD
 | D4 | **已裁决，文档已回写** | 立即发布 Apache-2.0 | **已落地（T03）**：根 `LICENSE` Apache-2.0 全文 + 根与三 crate `license = "Apache-2.0"`，`README.md` 许可节已同步（`docs/TASKS.md:57`） |
 | D5 / Q-11 | **已裁决（方案 A）** | 安装版 `requireAdministrator`；asInvoker 形态只做只读降级 | 架构/QA/UI/CLI 文档已全部改写；**工程师**按 §8.4 实现（T07 双 manifest、T13 权限框架） |
 | D6 | **已裁决** | 便携零例外，废除 `/internal:apply-op` | 架构/CLI/QA/UI/API 文档已改写；**工程师**不实现任何便携提权写路径（T13，QA 由 TC-SAFE-011 验证） |
-| D7 | **已裁决** | `partial_path` 以 `CleanupItem{selected:false}` 进清单；超时默认「暂停等待用户选择」 | 架构/DATA-MODEL/QA 已改写；**落位（架构师裁定，2026-12-31）**：`partial_path → risk >= caution` 与默认 `selected:false` 的构造在 **T09/T10** 的扫描/记录解析阶段写入（不在 T08 core 规则基座补字段），对应 TC 待 QA 在 `docs/QA-PLAN.md` §6 登记；超时默认动作在 M2 的卸载向导实现（T18 细化） |
+| D7 | **已裁决** | `partial_path` 以 `CleanupItem{selected:false}` 进清单；超时默认「暂停等待用户选择」 | 架构/DATA-MODEL/QA 已改写；**落位（架构师裁定，2026-12-31）**：`partial_path → risk >= caution` 与默认 `selected:false` 的构造在 **T09/T10** 的扫描/记录解析阶段写入（不在 T08 core 规则基座补字段），对应 TC 已由 QA 在 `docs/QA-PLAN.md` §6.5 登记为 `TC-LEFTOVER-013`；超时默认动作在 M2 的卸载向导实现（T18 细化） |
 | D8 / Q-06、Q-08 | **已裁决** | QA 门禁按 Q-04/06/07/08；M1~M5 未签名内部构建 + sha256；`VERSION` 唯一来源、build 号只注入不回写 | **工程师**在 `build.rs` 与 CI 落地（T07）；QA 按 Q-06 断言（B1） |
 | D11 | **已知坑（外部未验证）** | ENV-01~16 的快照 VM 与 Win7 实机当前不可用 | **QA**在门禁报告标注未验证格并记入 `docs/STATE.md`；不阻断 M1 的 L1~L2 门禁 |
 | D12 | **已裁决** | M1 不含 `installer/installer.iss` | 归入 M5 的 T21；M1 只交付可执行产物与构建校验值 |

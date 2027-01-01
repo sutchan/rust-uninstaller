@@ -474,26 +474,26 @@ crate 基线（2026-12-30 经工程师实机复核 `cargo` 解析结果；M1 首
 | `eframe` | 0.38（实核 0.38.1），MSRV 1.95 | `default-features = false`，`features = ["glow", "accesskit", "default_fonts", "links", "system_fonts"]` | 原生 GUI 与事件循环。**必须关闭默认 `wgpu`**（0.38 起 `glow` 不再默认）：wgpu 在 Windows 走 DX12/Vulkan，Win7 无可用后端，违反 ADR-001，详见 ADR-001 修订 | MIT/Apache-2.0 |
 | `egui` | 0.38 | 默认（由 `eframe` 传递，`accesskit` 经 feature 开启） | 控件库、AccessKit 树 | MIT/Apache-2.0 |
 | `egui_extras` | 0.38 | 默认 | 表格与虚拟滚动辅助 | MIT/Apache-2.0 |
-| `windows` | 0.101（pin，提交 `Cargo.lock`；MSRV 1.85） | 见 §15.1 feature 全集 | Win32 / WinRT 绑定 | MIT/Apache-2.0 |
+| `windows` | 0.101（pin，提交 `Cargo.lock`；MSRV 1.85） | 见 §15.1 feature 全集（含 T09 增列 `Win32_System_LibraryLoader`、`Win32_UI_HiDpi`） | Win32 / WinRT 绑定（ADR-010 十二项运行时探测；探测清单见 §15.1） | MIT/Apache-2.0 |
 | `windows-core` | 0.101（与 `windows` 同版本） | 默认 | 手写未公开接口 `IStartMenuPinnedList` 的 COM 接口与 `#[implement]` 宏 | MIT/Apache-2.0 |
 | `windows-future` | 0.101（与 `windows` 同版本） | 默认 | `IAsyncOperation`（`RemovePackageAsync` 的等待与取值） | MIT/Apache-2.0 |
 | `winreg` | 0.56 | 默认 | 注册表读写封装（内部调 advapi32） | MIT |
-| `rusqlite` | 0.44 | `bundled` | 本地缓存、会话、队列（内置 SQLite 源码，无外部依赖） | MIT |
+| `rusqlite` | 0.44 | `bundled` | **仅 app**（`DbActor` 独占连接）；platform 侧为可选依赖（feature `sqlite = ["dep:rusqlite"]`，默认关闭；本机缺 `cl.exe`/Windows SDK 头文件时关闭以免阻断 `cargo check`）；core 经 `DbSink` 抽象发请求、**不依赖 `rusqlite`**（B-10/E-12）；内置 SQLite 源码，无系统 DLL 依赖 | MIT |
 | `serde` / `serde_json` | 1.x | 派生宏 | 配置、JSONL 追踪、XML/JSON 中间结构 | MIT/Apache-2.0 |
 | `thiserror` | 2.x | 默认 | 错误分层 | MIT/Apache-2.0 |
-| `tracing` / `tracing-subscriber` / `tracing-appender` | 0.1 / 0.3 / 0.2 | 默认 | 结构化日志、级别过滤、轮转 | MIT |
+| `tracing` / `tracing-subscriber` / `tracing-appender` | 0.1 / 0.3 / 0.2 | 默认 | 结构化日志、级别过滤、轮转；platform（T09）新增 `tracing = { workspace = true }` 输出降级告警，禁止 `println!`/`eprintln!` | MIT |
 | `regex` | 1.x | 默认 | 启发式规则与命令脱敏模式 | MIT/Apache-2.0 |
 | `time` | 0.3 | 默认 | UTC 时间戳与本地化显示格式化 | MIT/Apache-2.0 |
 | `image` | 0.25 | `png`, `ico` | 图标 PNG 编解码、`.ico` 解码 | MIT/Apache-2.0 |
 | `tray-icon` | 0.29 | 默认 | 托盘图标与菜单（见 §6.8 集成约束） | MIT/Apache-2.0 |
-| `muda` | 与 `tray-icon 0.29` 传递版本一致（M1 锁版） | 默认 | 托盘菜单模型（`tray-icon` 菜单依赖；直接依赖仅用于显示菜单项状态） | MIT/Apache-2.0 |
+| `muda` | **0.22.3**（精确 pin，提交 `Cargo.lock`，与 `tray-icon 0.29` 传递版本一致） | 默认 | 托盘菜单模型（`tray-icon` 菜单依赖；`crates/uninstaller-app/Cargo.toml` 以 `muda = { workspace = true }` 精确引用根锁定版本，防版本漂移） | MIT/Apache-2.0 |
 | `sha2` | 0.10 | 默认 | `AppId`、`icon_cache_key`、备份文件名的哈希（算法见 §15.4） | MIT/Apache-2.0 |
 | `crossbeam-channel` | 0.5 | 默认 | 多生产者/消费者 channel 与 `select` | MIT/Apache-2.0 |
 | `parking_lot` | 0.12 | 默认 | 轻量互斥量与读写锁 | MIT/Apache-2.0 |
 | `embed-resource` | 3.x（构建依赖） | 默认 | `build.rs` 中嵌入 `.rc`（图标、版本信息）与 `app.manifest` | MIT |
 | `egui_kittest` | 0.38（**dev-dependency**，需 `accesskit`） | `accesskit` | UI 状态与交互测试。**已由 `docs/QA-PLAN.md` §3.6 确认**：纳入为 `uninstaller-app` 的 dev-dependency（`features = ["accesskit"]`）；M1~M2 在 CI 中**非阻断**，M3 里程碑评审后决定是否升级为阻断；**仅测试用途，不得进入发布产物**；只做三类查询型断言（语义 id 可达性、交互后状态变化、快捷键作用域焦点判定），**不做像素级 diff 阻断** | MIT/Apache-2.0 |
 
-不采用：`tauri`（违背无 WebView 边界）、`wmi`（COM 查询慢且需 WMI 服务，仅作降级备选，默认不启用）、`winapi`（已被 `windows` 取代）、`anyhow`（core 层要求可匹配的错误类型；仅 app 层边界可选用 `eyre` 风格包装，若引入须记入 SBOM）。
+**ADR-010 十二项运行时探测（T09 落码；代码就位、运行实测待补，实测值须在带 Windows SDK 环境产生，不得记为通过）**：`registry_uninstall`（卸载键可读）、`msi`（`MsiEnumProductsW`）、`store_apps`（`PackageManager` 激活）、`startup_approved`（键存在）、`etw_modern` / `nt_kernel_logger`（`StartTraceW`+`ControlTraceW(STOP)`）、`task_scheduler`（COM 连接）、`restart_manager`（会话）、`nested_job`（`KILL_ON_JOB_CLOSE`）、`per_monitor_dpi`（`GetDpiForWindow` 导出）、`elevated`（`TokenElevation`）、`read_only`（派生）——逐项置位入 `PlatformCapabilities`，**不比较版本号字符串**；完整判据与探测方法见 §15.1。不采用：`tauri`（违背无 WebView 边界）、`wmi`（COM 查询慢且需 WMI 服务，仅作降级备选，默认不启用）、`winapi`（已被 `windows` 取代）、`anyhow`（core 层要求可匹配的错误类型；仅 app 层边界可选用 `eyre` 风格包装，若引入须记入 SBOM）。
 
 ### 6.1 扫描数据源
 
@@ -803,7 +803,7 @@ classDiagram
 
 - `locked == true` 的项属「禁止级」：不可勾选、不可执行，只能查看原因（`docs/UI-UX-SPEC.md` §5.2），因此**不存在**「`critical && locked` 走等级 3 确认」这条路。
 - 等级 3（输入名称精确匹配）适用于 `critical && !locked`、删除服务/驱动/系统级 COM、驱动需重启；等级 2 适用于 `caution` 勾选与批量强制删除；等级 1 适用于一般卸载与单个启动项删除（PRD NFR-04、`docs/UI-UX-SPEC.md` §5.2）。
-- `partial_path` 条目（`resolved=false`）不进入默认勾选集合，按 D7 生成 `CleanupItem{selected:false}` 且 `risk >= caution`，人工勾选后走等级 2/3 确认（§9.4、`docs/DATA-MODEL.md` §4.2）。**落位裁定（2026-12-31）**：该 `risk >= caution` 与默认 `selected:false` 由扫描/记录解析阶段写入（T09/T10 构造 `CleanupItem` 时），**不在 T08 的 core 规则基座补字段**；对应 TC 待 QA 在 `docs/QA-PLAN.md` §6 登记（`docs/IMPLEMENTATION-SPEC.md` §9.1、`docs/TASKS.md:78-79`）。
+- `partial_path` 条目（`resolved=false`）不进入默认勾选集合，按 D7 生成 `CleanupItem{selected:false}` 且 `risk >= caution`，人工勾选后走等级 2/3 确认（§9.4、`docs/DATA-MODEL.md` §4.2）。**落位裁定（2026-12-31）**：该 `risk >= caution` 与默认 `selected:false` 由扫描/记录解析阶段写入（T09/T10 构造 `CleanupItem` 时），**不在 T08 的 core 规则基座补字段**；对应 TC 已由 QA 在 `docs/QA-PLAN.md` §6.5 登记为 `TC-LEFTOVER-013`（`docs/IMPLEMENTATION-SPEC.md` §9.1、`docs/TASKS.md:78-79`）。
 
 ### 8.2 保护白名单 / 黑名单（`policy/protected.rs`）
 
@@ -1339,7 +1339,7 @@ sequenceDiagram
 
 ### 15.1 最终依赖清单（M1 落地的 `Cargo.toml` 依据）
 
-**M1 首批落码的依赖落地记录（工程师执行，架构师复核，2026-12-31）**：`egui_kittest` 的 feature 实际记为 **`["eframe"]`**（`egui_kittest 0.38.1` 无 `accesskit` feature，见下表末行）；工作区依赖按**精确小版本**写入（`eframe 0.38.1`、`windows 0.101.0`、`winreg 0.56.0`、`rusqlite 0.44.0`、`muda 0.22.3`、`sha2 0.10.9`），语义与下表大版本范围兼容并由 `Cargo.lock` 锁定；`Cargo.toml` 用 `edition = "2021"` + `resolver = "2"`；`deny.toml` 许可证白名单补 **`OFL-1.1`** 与 **`Ubuntu-font-1.0`**（`epaint_default_fonts` 内嵌字体）。差异记录见 `docs/STATE.md` §3 第 4 条。
+**M1 首批落码的依赖落地记录（工程师执行，架构师复核，2026-12-31）**：`egui_kittest` 的 feature 实际记为 **`["eframe"]`**（`egui_kittest 0.38.1` 无 `accesskit` feature，见下表末行）；工作区依赖按**精确小版本**写入（`eframe 0.38.1`、`windows 0.101.0`、`winreg 0.56.0`、`rusqlite 0.44.0`、`muda 0.22.3`、`sha2 0.10.9`），语义与下表大版本范围兼容并由 `Cargo.lock` 锁定；`Cargo.toml` 用 `edition = "2021"` + `resolver = "2"`；`deny.toml` 许可证白名单补 **`OFL-1.1`** 与 **`Ubuntu-font-1.0`**（`epaint_default_fonts` 内嵌字体）。差异记录见 `docs/STATE.md` §3 第 4 条。**T09/T10 落码增补（2026-12-31，架构师回写）**：根 `Cargo.toml` 的 `windows` feature 增列 `Win32_System_LibraryLoader`（`GetProcAddress` 导出探测）与 `Win32_UI_HiDpi`（DPI 感知探测）；`crates/uninstaller-platform/Cargo.toml` 新增 `tracing = { workspace = true }`（降级日志）、`rusqlite = { workspace = true, optional = true }` + feature `sqlite = ["dep:rusqlite"]`（默认关闭；本机缺 `cl.exe`/Windows SDK 头文件致 `C1034: stdio.h: 不包括路径集` 时保证 `--target x86_64-pc-windows-msvc` 类型检查干净，B-04 `apps_cache` SQLite 端代码就位、运行待测）与 `[dev-dependencies] uninstaller-core`（`features = ["test-support"]`，供 L2 契约测试复用 core 共享断言）；`crates/uninstaller-app/Cargo.toml` 以 `muda = { workspace = true }` 精确引用根 `Cargo.toml` 已锁定的 `muda = "0.22.3"`（防版本漂移）。`cargo check -p uninstaller-platform --target x86_64-pc-windows-msvc` 与 `--tests` 均退出 0；L2 契约测试 platform 端与 `apps_cache` SQLite 端**代码就位、未运行**。
 
 **工作区公共依赖（`[workspace.dependencies]`）**
 
@@ -1352,18 +1352,18 @@ sequenceDiagram
 | `windows-core` | `0.101` | 默认 | platform | 手写 `IStartMenuPinnedList` COM 接口与 `#[implement]` |
 | `windows-future` | `0.101` | 默认 | platform | `RemovePackageAsync` 的 `IAsyncOperation` 等待 |
 | `winreg` | `0.56` | 默认 | platform | 注册表读写封装 |
-| `rusqlite` | `0.44` | `["bundled"]` | **仅 app**（`DbActor` 独占连接）；core 经 `DbSink` 抽象发请求，**不依赖 `rusqlite`**（B-10/E-12） | 内置 SQLite，无系统依赖 |
+| `rusqlite` | `0.44` | `["bundled"]` | **仅 app**（`DbActor` 独占连接）；platform 可选依赖 + feature `sqlite = ["dep:rusqlite"]`（默认关闭，`apps_cache` SQLite 端 B-04 代码就位、运行待测）；core 经 `DbSink` 抽象发请求，**不依赖 `rusqlite`**（B-10/E-12） | 内置 SQLite，无系统依赖；本机缺 `cl.exe`/Windows SDK 头文件时须关闭 `sqlite` feature |
 | `serde` | `1` | `["derive"]` | 全部 | 配置/数据模型 |
 | `serde_json` | `1` | 默认 | 全部 | JSONL 追踪、配置、导出中间结构 |
 | `thiserror` | `2` | 默认 | core | 错误层级 |
-| `tracing` | `0.1` | 默认 | 全部 | 日志门面 |
+| `tracing` | `0.1` | 默认 | 全部（T09 起 platform 显式声明） | 日志门面，降级告警经 `tracing::warn!` 输出 |
 | `tracing-subscriber` | `0.3` | 默认 | app | 过滤与格式化 |
 | `tracing-appender` | `0.2` | 默认 | app | 轮转落盘 |
 | `regex` | `1` | 默认 | core | 启发式规则、命令行脱敏 |
 | `time` | `0.3` | 默认 | core | UTC 时间与本地化格式 |
 | `image` | `0.25` | `["png", "ico"]` | platform | 图标解码与 PNG 缓存 |
 | `tray-icon` | `0.29` | 默认 | app | 托盘（约束见 §6.8） |
-| `muda` | 与 `tray-icon 0.29` 传递版本一致 | 默认 | app | 托盘菜单模型 |
+| `muda` | `0.22.3`（精确 pin，提交 `Cargo.lock`，与 `tray-icon 0.29` 传递版本一致） | 默认 | app（`muda = { workspace = true }`） | 托盘菜单模型；防版本漂移 |
 | `sha2` | `0.10` | 默认 | core | `AppId` / `icon_cache_key` / 备份名（§15.4） |
 | `crossbeam-channel` | `0.5` | 默认 | app | 事件流 |
 | `parking_lot` | `0.12` | 默认 | 全部 | 轻量锁 |
@@ -1375,7 +1375,7 @@ sequenceDiagram
 ```toml
 windows = { version = "0.101", features = [
   # 注册表与文件系统
-  "Win32_System_Registry", "Win32_Storage_FileSystem",
+  "Win32_System_Registry", "Win32_System_LibraryLoader", "Win32_Storage_FileSystem",
   # 进程、线程、句柄、Job、Restart Manager
   "Win32_System_Threading", "Win32_System_ProcessStatus",
   "Win32_System_JobObjects", "Win32_System_RestartManager",
@@ -1384,7 +1384,7 @@ windows = { version = "0.101", features = [
   "Win32_System_Services", "Win32_System_ApplicationInstallationAndServicing",
   "Win32_Devices_DeviceAndDriverInstallation",
   # Shell / 窗口 / GDI / 控件
-  "Win32_UI_Shell", "Win32_UI_Controls", "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Shell", "Win32_UI_Controls", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi",
   "Win32_Graphics_Gdi",
   # COM / 变体 / Ole / 安全
   "Win32_System_Com", "Win32_System_Variant", "Win32_System_Ole",
@@ -1400,7 +1400,7 @@ windows = { version = "0.101", features = [
 ]}
 ```
 
-> **最终 feature 以 `cargo check` 的缺失提示为准**：`windows` 的 feature 名称随版本可能微调，落地时若报「feature 不存在」或「方法/类型不在作用域」，按提示增删并**回写本节**（同时更新 §6 各表的 feature 列）。任何 `unsafe` 调用块必须标注对应的文档化 API 名称。
+> **最终 feature 以 `cargo check` 的缺失提示为准**：`windows` 的 feature 名称随版本可能微调，落地时若报「feature 不存在」或「方法/类型不在作用域」，按提示增删并**回写本节**（同时更新 §6 各表的 feature 列）。任何 `unsafe` 调用块必须标注对应的文档化 API 名称。**ADR-010 十二项运行时探测清单（T09 代码就位、运行实测待补，实测值须在带 Windows SDK 环境产生，不得记为通过）**：`PlatformCapabilities` 十二字段逐项置位——① `registry_uninstall`（`HKLM\...\Uninstall` `KEY_READ | KEY_WOW64_64KEY` 可读）、② `msi`（`MsiEnumProductsW` 首次返回 `ERROR_SUCCESS`/`ERROR_NO_MORE_ITEMS`）、③ `store_apps`（`PackageManager::new()` 激活）、④ `startup_approved`（`HKCU\...\StartupApproved\Run` 存在）、⑤ `etw_modern`（`StartTraceW` + `ControlTraceW(STOP)`）、⑥ `nt_kernel_logger`（ETW 探测同批派生，Win7 退化路径）、⑦ `task_scheduler`（`CoCreateInstance` + `ITaskService::Connect`）、⑧ `restart_manager`（`RmStartSession` + `RmEndSession`）、⑨ `nested_job`（`CreateJobObjectW` + `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`）、⑩ `per_monitor_dpi`（`GetModuleHandleW("user32.dll")` + `GetProcAddress("GetDpiForWindow")`，即 `Win32_System_LibraryLoader` 与 `Win32_UI_HiDpi` 用途）、⑪ `elevated`（`OpenProcessToken` + `TokenElevation`）、⑫ `read_only`（由 `elevated` 派生，asInvoker 只读降级）；实现见 `crates/uninstaller-platform/src/capabilities/{mod.rs,probe.rs}`，探测结果缓存供日志头部排障，**不以版本号字符串比较代替**（ADR-010）。
 
 ### 15.2 `rust-toolchain.toml`
 
@@ -1414,7 +1414,7 @@ profile = "minimal"
 
 - **MSRV 依据（D2 已裁决）**：`eframe 0.38.1` 要求 Rust 1.95、`windows 0.101` 要求 1.85，二者取高者为 1.95；用户裁决 **D2** 将本仓库 MSRV 上修至 **1.99**（本机实测 `rustc 1.99.0`，与 `cargo 1.99.0`），故 `channel = "1.99"` 且 `Cargo.toml` 写 `rust-version = "1.99"`。三处口径必须一致：本节、`.github/CONTRIBUTING.md` 前置条件、`docs/IMPLEMENTATION-SPEC.md` §6。
 - `rust-src` 用于 `cargo expand`/调试与内联源码阅读（非必需但有助于 Win32 绑定排障）。
-- 工具链固定后，CI 用 `rustup show`（或 `rust-toolchain.toml` 自动生效）保证一致性；不在 CI 中 `rustup update`。
+- 工具链固定后，CI 用 `rustup show`（或 `rust-toolchain.toml` 自动生效）保证一致性；不在 CI 中 `rustup update`。**T09 复跑记录（2026-12-31）**：工具链文件未改动；该工具链下 `cargo check -p uninstaller-platform --target x86_64-pc-windows-msvc` 与 `--tests` 均退出 0，feature 增列与依赖调整已按 §15.1 回写；`cargo test -p uninstaller-platform` 仍受 GNU 侧 `dlltool` 无配套 `as.exe`（无法生成 import library）与 MSVC 侧 `cl.exe` 不在 PATH、缺 UCRT/Windows SDK 头文件（`C1034: stdio.h: 不包括路径集`）阻断，能力探测运行实测待带 SDK 环境补录。
 
 ### 15.3 `Cargo.toml` 工作区最小模板与 CI 门禁约定
 

@@ -38,7 +38,10 @@ impl FieldReader for RegKeyReader<'_> {
                     bytes: bytes.to_vec(),
                 })
             }
-            Err(err) => Err(err.raw_os_error().unwrap_or(0)),
+            Err(err) => {
+                let code = err.raw_os_error().unwrap_or(0);
+                Err(u32::try_from(code).unwrap_or(0))
+            }
         }
     }
 }

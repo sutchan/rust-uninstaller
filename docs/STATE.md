@@ -49,7 +49,8 @@ C1  cargo test -p uninstaller-platform                           → 退出失�
 C2  cargo check -p uninstaller-platform --features sqlite --target x86_64-pc-windows-msvc     → 退出失败：libsqlite3-sys v0.41.0 构建脚本 failed to find tool "cl.exe": program not found
 ```
 
-11. **未改动**：`VERSION`（仍 `0.1.0`）、README 版本徽章/页脚（`V0.1.0· build 2612301639`）、`CHANGELOG.md` 的 `[0.1.0]` 版本小节、`PROMPT.md`；未提交 git（由主理人统一提交）。
+11. **未改动**：`VERSION`（仍 `0.1.0`）、README 版本徽章/页脚（`V0.1.0· build 2612301639`）、`CHANGELOG.md` 的 `[0.1.0]` 版本小节、`PROMPT.md`；本轮码已分次提交至 `30a72f5`（含 `6ea0ce5` 的重构拆分与 4 个新文件，以及 `30a72f5` 的 QA 缺陷修复与 platform 纯逻辑单测），当前工作树仅余 `crates/uninstaller-platform/src/registry/fields.rs` 的 `u32` 错误码转换修正待主理人统一提交。
+12. **QA 独立验收后的源码缺陷修复（2026-12-31，Commit `30a72f5`；仅改 `crates/**` 与 `docs/STATE.md`）**：P2-1 确认重构拆分已完整落盘且全部 `.rs` ≤200 行（`crates/uninstaller-core/src/provider.rs` 200 行、`scan` 13 文件 1702 行）；P2-2 新增 `registry/fields.rs`（`FieldReader` 抽象 + `decode_reg_string`/`decode_dword`）、`registry/tests.rs`（189 行，5 个纯逻辑单测覆盖 UTF-16LE/非 REG_SZ/奇数长度/空白值、字段级降级不中断、`ERROR_ACCESS_DENIED` 标记 `limited_access`、DWORD 标志与 `WindowsInstaller` 键叶子兜底）与 `registry/tests_views.rs`（57 行，1 个三视图 `flags()`/`relative_path()`/`key_prefix()`/`source_kind()` 断言用例）；P3-1 `icons/gdi.rs` 两处 `u32::try_from` 早退前先 `cleanup_bitmaps(&info)`；P3-2 `read.rs` 将「读取字段→产出 `RawAppRecord` + 降级列表」与 `RegKey` 解耦，对 `SystemComponent`/`NoRemove`/`NoModify`/`WindowsInstaller`/`EstimatedSize` 读类型异常补 `degrade(...)`；P3-3 `scan/size.rs` 零预算分支补 `warn_degradation`；P3-4 platform 中 `scan.source_degraded`/`scan.source_access_denied`/`scan.icon_failed` 字面量改用 `uninstaller_core::errors::codes::{...}.stable`；P3-5 删除 `registry::scan_all_sources` 重复聚合入口，由 `WindowsProvider` 统一调用 `log_degradations`；P3-6 `parse_install_date` 按月内天数 + 闰年校验 `day`，新增 `install_date_validates_month_days_and_source_priority_uses_highest` 单测；P3-7 `source_priority` 改为取 `app.sources` 中最高优先级（`priority_of_kind` 最大值），同测断言低优先级追加不拉低、MSI 追加升为 5。core 单测由 73 → **74 passed**。platform 新增纯逻辑单测在缺 `dlltool.exe` 环境仍**代码就位、未运行**（`cargo check --tests --target x86_64-pc-windows-msvc` 退出 0）。
 
 ---
 
@@ -70,7 +71,7 @@ C2  cargo check -p uninstaller-platform --features sqlite --target x86_64-pc-win
 
 ## 4. 下一步
 
-- **需主理人推进**：① 安装 Windows SDK（或提供带 SDK 的 Windows runner）解阻 `cargo test -p uninstaller-platform`、`cargo check --features sqlite`、B1~B4 与 `cargo llvm-cov`；② 统一提交本轮改动（工程师 T09/T10 落码与三份文档同步，均未提交 git）；③ 决定 T09/T10 的环境判据是否先行放行，让 T11「搜索、排序与筛选记忆」并行开工。
+- **需主理人推进**：① 安装 Windows SDK（或提供带 SDK 的 Windows runner）解阻 `cargo test -p uninstaller-platform`、`cargo check --features sqlite`、B1~B4 与 `cargo llvm-cov`；② 提交本轮剩余工作树改动（`crates/uninstaller-platform/src/registry/fields.rs` 的 `u32` 错误码转换修正；此前代码已分次提交至 `30a72f5`，QA 缺陷修复与文档同步均已入库）；③ 决定 T09/T10 的环境判据是否先行放行，让 T11「搜索、排序与筛选记忆」并行开工。
 - **需 QA**：T09/T10 独立验收，并在 `docs/QA-PLAN.md` §6 登记 D7 的 `partial_path` TC（`resolved=false` → `risk >= caution` 且 `selected=false`，不计入 `totals.selected`）。
 - **需架构师**：`windows` feature 与依赖实测结果回写 `docs/ARCHITECTURE.md` §15.1、§6 映射表（含 `rusqlite` 改为 `sqlite` feature、platform 新增 `tracing` 依赖）；仓库文件计数与目录树同步。
 - **下一轮工程师任务**：`docs/TASKS.md` §5 第一条未完成且未被阻塞的任务 = **T11 搜索、排序与筛选记忆**（复用本轮 `scan` 输出的 `InstalledApp` 与四类分组）。
@@ -123,4 +124,4 @@ C2  cargo check -p uninstaller-platform --features sqlite --target x86_64-pc-win
 | `CHANGELOG.md` | 修改：`[Unreleased]` 增补本轮 T09/T10 条目（不新增版本小节） |
 | `docs/STATE.md` | 修改：本轮状态（工程师 T09/T10 落码轮，本文件） |
 
-> `VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 版本小节、`PROMPT.md` 均**未改动**（本轮不升版）；`docs/ARCHITECTURE.md` §15.1/§6 的 `windows` feature 实测回写、仓库计数与目录树由架构师后续同步，本文件不作「计数已同步」表述；本轮全部改动均未提交 git，待主理人统一提交。
+> `VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 版本小节、`PROMPT.md` 均**未改动**（本轮不升版）；`docs/ARCHITECTURE.md` §15.1/§6 的 `windows` feature 实测回写、仓库计数与目录树由架构师后续同步，本文件不作「计数已同步」表述；本轮代码与文档已分次提交至 `30a72f5`（含 `6ea0ce5` 的重构拆分与 4 个新文件），仅 `crates/uninstaller-platform/src/registry/fields.rs` 的 `u32` 错误码转换修正留待主理人随下一提交纳入。
