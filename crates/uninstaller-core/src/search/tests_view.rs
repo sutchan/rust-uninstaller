@@ -30,8 +30,8 @@ fn sample_apps() -> Vec<crate::types::app::InstalledApp> {
 fn ac02_2_escape_clears_query_and_restores_group_list() {
     let apps = sample_apps();
     let mut view = ListView::new(AppGroup::Apps);
-    view.set_query("ru");
-    assert_eq!(view.rows(&apps).len(), 2);
+    view.set_query("studio");
+    assert_eq!(view.rows(&apps).len(), 1);
 
     assert!(view.clear_query(), "有搜索词时 Esc 应判定为已清空");
     assert_eq!(view.rows(&apps).len(), view.group_total(&apps));
@@ -45,7 +45,11 @@ fn tc_search_004_filters_and_group_switch_keep_query_and_sort() {
     let mut view = ListView::new(AppGroup::Apps);
     view.set_query("ru");
     view.set_traced_only(true);
-    assert_eq!(view.rows(&apps).len(), 1, "仅追踪筛选须排除无追踪记录的条目");
+    assert_eq!(
+        view.rows(&apps).len(),
+        1,
+        "仅追踪筛选须排除无追踪记录的条目"
+    );
     assert_eq!(view.rows(&apps)[0].id, "a-3");
     view.set_traced_only(false);
     view.set_recent_only(true);
@@ -92,7 +96,11 @@ fn ac02_3_sort_and_column_width_survive_config_roundtrip() {
 
     let json = serde_json::to_string(&config).expect("配置序列化");
     let parsed = parse_config_json(&json).expect("配置回解析");
-    assert!(parsed.issues.is_empty(), "持久化字段不应触发回退: {:?}", parsed.issues);
+    assert!(
+        parsed.issues.is_empty(),
+        "持久化字段不应触发回退: {:?}",
+        parsed.issues
+    );
     assert_eq!(parsed.config.sorting, view.sort());
     assert!((parsed.config.columns.name_px - 250.0).abs() < f32::EPSILON);
 
@@ -106,11 +114,17 @@ fn column_width_is_clamped_to_minimum_and_toggle_sort_switches_field() {
     let mut view = ListView::new(AppGroup::Apps);
     assert!((view.set_column_px(ColumnKind::Size, 10.0) - MIN_COLUMN_PX).abs() < f32::EPSILON);
     assert!((view.columns().size_px - MIN_COLUMN_PX).abs() < f32::EPSILON);
-    assert!((view.set_column_px(ColumnKind::Installed, f32::NAN) - MIN_COLUMN_PX).abs() < f32::EPSILON);
+    assert!(
+        (view.set_column_px(ColumnKind::Installed, f32::NAN) - MIN_COLUMN_PX).abs() < f32::EPSILON
+    );
 
     let state = view.toggle_sort(SortField::UpdateDate);
     assert_eq!(state.field, SortField::UpdateDate);
     assert_eq!(state.direction, SortDirection::Ascending, "跨列切换取升序");
     let state = view.toggle_sort(SortField::UpdateDate);
-    assert_eq!(state.direction, SortDirection::Descending, "同列再点翻转方向");
+    assert_eq!(
+        state.direction,
+        SortDirection::Descending,
+        "同列再点翻转方向"
+    );
 }

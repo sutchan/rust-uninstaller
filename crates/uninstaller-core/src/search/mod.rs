@@ -13,7 +13,7 @@ mod view_rows;
 
 pub use dedup::{app_id_for, backup_file_name, icon_cache_key, DedupAnchor, DedupKey};
 pub use filter::{filter_apps, passes, search, search_apps, Filter, SearchHit};
-pub use fuzzy::{fuzzy_match, fuzzy_match_fields};
+pub use fuzzy::{fuzzy_match, fuzzy_match_fields, Matcher};
 pub use normalize::{normalize_name, normalize_path_for_compare};
 pub use query::{Query, MAX_QUERY_CHARS};
 pub use sort::{compare_apps, sort_apps, sorted_indices};

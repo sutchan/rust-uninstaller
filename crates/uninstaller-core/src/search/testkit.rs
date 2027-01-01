@@ -41,7 +41,11 @@ pub(crate) fn make_app(id: &str, name: &str, group: AppGroup) -> InstalledApp {
         install_location_exists: false,
         homepage_url: None,
         help_url: None,
-        sources: vec![AppSource::new(AppSourceKind::RegistryUninstall64, id, false)],
+        sources: vec![AppSource::new(
+            AppSourceKind::RegistryUninstall64,
+            id,
+            false,
+        )],
         source_keys: vec![id.to_string()],
         is_appx: group == AppGroup::Store,
         architecture: None,

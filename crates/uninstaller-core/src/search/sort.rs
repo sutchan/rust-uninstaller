@@ -37,13 +37,21 @@ pub fn compare_apps(a: &InstalledApp, b: &InstalledApp, state: SortState) -> Ord
             a.display_name_norm.cmp(&b.display_name_norm),
             state.direction,
         ),
-        SortField::Size => cmp_optional(a.size_bytes.as_ref(), b.size_bytes.as_ref(), state.direction),
-        SortField::InstallDate => {
-            cmp_optional(a.install_date.as_ref(), b.install_date.as_ref(), state.direction)
-        }
-        SortField::UpdateDate => {
-            cmp_optional(a.update_date.as_ref(), b.update_date.as_ref(), state.direction)
-        }
+        SortField::Size => cmp_optional(
+            a.size_bytes.as_ref(),
+            b.size_bytes.as_ref(),
+            state.direction,
+        ),
+        SortField::InstallDate => cmp_optional(
+            a.install_date.as_ref(),
+            b.install_date.as_ref(),
+            state.direction,
+        ),
+        SortField::UpdateDate => cmp_optional(
+            a.update_date.as_ref(),
+            b.update_date.as_ref(),
+            state.direction,
+        ),
     };
     primary
         .then_with(|| a.display_name_norm.cmp(&b.display_name_norm))

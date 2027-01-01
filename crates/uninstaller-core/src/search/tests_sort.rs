@@ -42,11 +42,20 @@ fn date_sorts_use_none_last_and_respect_direction() {
     let unknown = make_app("a-unknown", "Unknown", AppGroup::Apps);
 
     let mut apps = vec![old, new, unknown];
-    sort_apps(&mut apps, state(SortField::InstallDate, SortDirection::Ascending));
+    sort_apps(
+        &mut apps,
+        state(SortField::InstallDate, SortDirection::Ascending),
+    );
     assert_eq!(ids_of(&apps), ["a-old", "a-new", "a-unknown"]);
-    sort_apps(&mut apps, state(SortField::InstallDate, SortDirection::Descending));
+    sort_apps(
+        &mut apps,
+        state(SortField::InstallDate, SortDirection::Descending),
+    );
     assert_eq!(ids_of(&apps), ["a-new", "a-old", "a-unknown"]);
-    sort_apps(&mut apps, state(SortField::UpdateDate, SortDirection::Descending));
+    sort_apps(
+        &mut apps,
+        state(SortField::UpdateDate, SortDirection::Descending),
+    );
     assert_eq!(ids_of(&apps), ["a-old", "a-new", "a-unknown"]);
 }
 
@@ -58,10 +67,7 @@ fn name_sort_is_case_insensitive_and_ties_break_by_id() {
         make_app("a-1", "Alpha", AppGroup::Apps),
     ];
     let ascending = sorted_indices(&apps, state(SortField::Name, SortDirection::Ascending));
-    let ordered: Vec<&str> = ascending
-        .iter()
-        .map(|idx| apps[*idx].id.as_str())
-        .collect();
+    let ordered: Vec<&str> = ascending.iter().map(|idx| apps[*idx].id.as_str()).collect();
     assert_eq!(ordered, ["a-1", "a-2", "a-3"]);
     // 同键兜底不受方向影响：同为 Alpha 时恒按 id 升序
     assert_eq!(
@@ -96,7 +102,11 @@ fn sorted_indices_matches_in_place_sort_for_all_fields() {
                 .collect();
             let mut in_place = apps.clone();
             sort_apps(&mut in_place, state(field, direction));
-            assert_eq!(ids_of(&in_place), expected, "{field:?}/{direction:?} 两入口须一致");
+            assert_eq!(
+                ids_of(&in_place),
+                expected,
+                "{field:?}/{direction:?} 两入口须一致"
+            );
         }
     }
 }

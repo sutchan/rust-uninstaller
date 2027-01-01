@@ -7,7 +7,7 @@
 use crate::types::group::AppGroup;
 use crate::types::InstalledApp;
 
-use super::fuzzy::fuzzy_match_fields;
+use super::fuzzy::Matcher;
 
 /// 筛选条件（分组 / 仅追踪 / 仅最近安装）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -58,19 +58,21 @@ pub fn filter_apps<'a>(apps: &'a [InstalledApp], filter: &Filter) -> Vec<&'a Ins
 /// 与 `docs/DATA-MODEL.md` 的列表字段一致；不搜索 `uninstall_command` 原文（脱敏红线）。
 #[must_use]
 pub fn search<'a>(apps: &'a [InstalledApp], filter: &Filter, query: &str) -> Vec<SearchHit<'a>> {
+    let matcher = Matcher::new(query);
     let mut hits: Vec<SearchHit<'a>> = Vec::new();
     for app in apps {
         if !passes(app, filter) {
             continue;
         }
-        let fields = [
-            app.display_name.as_str(),
-            app.display_name_norm.as_str(),
-            app.publisher.as_deref().unwrap_or(""),
+        let extras = [
+            app.publisher_norm
+                .as_deref()
+                .or(app.publisher.as_deref())
+                .unwrap_or(""),
             app.install_location.as_deref().unwrap_or(""),
             app.uninstall_command_sanitized.as_deref().unwrap_or(""),
         ];
-        if let Some(score) = fuzzy_match_fields(query, &fields) {
+        if let Some(score) = matcher.score(&app.display_name_norm, &extras) {
             hits.push(SearchHit { app, score });
         }
     }

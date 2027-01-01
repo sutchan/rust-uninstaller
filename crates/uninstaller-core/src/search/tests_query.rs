@@ -48,7 +48,11 @@ fn tc_search_006_publisher_and_path_are_searchable() {
     let mut view = ListView::new(AppGroup::Apps);
     for query in ["acme", "ru-qa-studio"] {
         view.set_query(query);
-        assert_eq!(view.rows(&apps).len(), 1, "查询 {query} 应命中发布者/安装路径");
+        assert_eq!(
+            view.rows(&apps).len(),
+            1,
+            "查询 {query} 应命中发布者/安装路径"
+        );
     }
 }
 
