@@ -127,7 +127,7 @@ mod tests {
         let mut state = AppState::with_apps(sample_apps());
         state.ensure_rows();
         let total = state.visible_len();
-        assert!(total >= 3);
+        assert_eq!(total, 2, "默认分组 Apps 含 2 条");
         state.set_query("zzz-not-exists");
         state.ensure_rows();
         assert_eq!(state.visible_len(), 0);

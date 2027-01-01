@@ -10,6 +10,7 @@ use uninstaller_core::types::group::{AppGroup, AppSource, AppSourceKind};
 
 /// 构造一条最小可用条目。
 pub fn app(id: &str, name: &str, group: AppGroup) -> InstalledApp {
+    let registry_key = format!(r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{id}");
     InstalledApp {
         id: id.to_string(),
         group,
@@ -41,9 +42,7 @@ pub fn app(id: &str, name: &str, group: AppGroup) -> InstalledApp {
         recent_install: false,
         forced_only: false,
         limited_access: false,
-        registry_key_path: Some(format!(
-            r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{id}"
-        )),
+        registry_key_path: Some(registry_key.clone()),
         install_location_exists: true,
         homepage_url: None,
         help_url: None,
@@ -52,7 +51,7 @@ pub fn app(id: &str, name: &str, group: AppGroup) -> InstalledApp {
             id,
             false,
         )],
-        source_keys: vec![id.to_string()],
+        source_keys: vec![registry_key],
         is_appx: group == AppGroup::Store,
         architecture: None,
         scanned_at: 0,

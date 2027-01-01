@@ -69,7 +69,7 @@ fn filter_combo(ui: &mut Ui, state: &mut AppState) {
         (false, false) => "全部",
     };
     let mut choice = current;
-    ComboBox::from_id_salt("filter-combo")
+    let combo = ComboBox::from_id_salt("filter-combo")
         .selected_text(choice)
         .show_ui(ui, |ui| {
             for option in ["全部", "Traced", "最近安装"] {
@@ -78,13 +78,17 @@ fn filter_combo(ui: &mut Ui, state: &mut AppState) {
                 }
             }
         });
+    // ComboBox 不自动带可访问名（kittest 无障碍检查会报缺名），显式补「筛选」。
+    combo
+        .response
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, "筛选"));
 }
 
 /// 排序下拉：字段切换保留当前方向（与表头点击互补）。
 fn sort_combo(ui: &mut Ui, state: &mut AppState) {
     let sort = state.view.sort();
     let current = sort_label(sort.field);
-    ComboBox::from_id_salt("sort-combo")
+    let combo = ComboBox::from_id_salt("sort-combo")
         .selected_text(current)
         .show_ui(ui, |ui| {
             for field in [
@@ -129,6 +133,9 @@ fn sort_combo(ui: &mut Ui, state: &mut AppState) {
                 state.rows_dirty = true;
             }
         });
+    combo
+        .response
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, "排序"));
 }
 
 /// 排序字段的中文标签。

@@ -14,7 +14,16 @@ use uninstaller_core::types::group::AppGroup;
 use crate::app::UiApp;
 use crate::test_fixture::{many_apps, sample_apps};
 
-/// 构造带上中文字体与夹具条目的无窗口 harness。
+/// egui/eframe 的字体图集与 accesskit 树按进程共享，多个 harness 并行会触发堆损坏
+/// （`STATUS_HEAP_CORRUPTION`），因此 kittest 用例在内部分串行执行。
+static HARNESS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// 取串行锁；前一个用例 panic 导致的毒化直接忽略。
+fn serialize() -> std::sync::MutexGuard<'static, ()> {
+    HARNESS_LOCK.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+/// 构造带上中文字体与夹具条目的无窗口 harness（调用方需先 `serialize()`）。
 fn harness(apps: Vec<InstalledApp>) -> Harness<'static, UiApp> {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1200.0, 800.0))
@@ -28,6 +37,7 @@ fn harness(apps: Vec<InstalledApp>) -> Harness<'static, UiApp> {
 
 #[test]
 fn first_screen_renders_shell_parts() {
+    let _guard = serialize();
     let mut harness = harness(sample_apps());
     harness.run();
     harness.get_by_label("Example Studio 2026");
@@ -42,6 +52,7 @@ fn first_screen_renders_shell_parts() {
 
 #[test]
 fn typing_in_search_box_filters_rows() {
+    let _guard = serialize();
     let mut harness = harness(sample_apps());
     harness.run();
     harness.get_by_role(Role::TextInput).focus();
@@ -57,6 +68,7 @@ fn typing_in_search_box_filters_rows() {
 
 #[test]
 fn escape_clears_query_and_restores_group_list() {
+    let _guard = serialize();
     let mut harness = harness(sample_apps());
     harness.run();
     harness.get_by_role(Role::TextInput).focus();
@@ -78,6 +90,7 @@ fn escape_clears_query_and_restores_group_list() {
 
 #[test]
 fn sort_header_click_toggles_direction() {
+    let _guard = serialize();
     let mut harness = harness(sample_apps());
     harness.run();
     assert_eq!(
@@ -98,6 +111,7 @@ fn sort_header_click_toggles_direction() {
 
 #[test]
 fn group_switcher_limits_rows_and_keeps_query() {
+    let _guard = serialize();
     let mut harness = harness(sample_apps());
     harness.run();
     harness
@@ -116,6 +130,7 @@ fn group_switcher_limits_rows_and_keeps_query() {
 
 #[test]
 fn selecting_row_updates_detail_panel() {
+    let _guard = serialize();
     let mut harness = harness(sample_apps());
     harness.run();
     harness.get_by_label("Example Studio 2026").click();
@@ -124,11 +139,13 @@ fn selecting_row_updates_detail_panel() {
     // 版本字段（`app-version`）与来源键字段同时出现。
     harness.get_by_label_contains("1.2.3");
     harness.get_by_label_contains("HKLM\\SOFTWARE");
-    assert!(!harness.query_all_by_label_contains("已选 1 项").count() == 0);
+    let selected_labels = harness.query_all_by_label_contains("已选 1 项").count();
+    assert!(selected_labels > 0, "状态栏与筛选栏应显示已选 1 项");
 }
 
 #[test]
 fn search_presentation_stays_within_budget() {
+    let _guard = serialize();
     let mut harness = harness(many_apps(10_000));
     harness.run();
     harness.get_by_role(Role::TextInput).focus();

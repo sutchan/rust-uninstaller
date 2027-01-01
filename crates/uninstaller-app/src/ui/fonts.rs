@@ -14,6 +14,9 @@ const CANDIDATES: [&str; 4] = [
     "C:\\Windows\\Fonts\\msyh.ttc",
 ];
 
+/// 符号回退字体：`▲ ▼ ● ≈ ✕` 等几何/符号字形（CJK 字体不保证覆盖）。
+const SYMBOL_FONT: &str = "C:\\Windows\\Fonts\\seguisym.ttf";
+
 /// 检测到的字体路径（`None` 表示系统无可用 CJK 单文件字体）。
 #[must_use]
 pub fn detect() -> Option<&'static str> {
@@ -23,7 +26,7 @@ pub fn detect() -> Option<&'static str> {
         .find(|path| std::path::Path::new(path).is_file())
 }
 
-/// 把中文字体作为首选族前置注入上下文（重复调用无副作用）。
+/// 把中文字体与符号回退字体注册进上下文（重复调用无副作用）。
 pub fn install(ctx: &egui::Context) {
     let Some(path) = detect() else {
         tracing::warn!("未找到系统中文字体，界面可能显示豆腐块");
@@ -38,12 +41,19 @@ pub fn install(ctx: &egui::Context) {
         "cjk".to_owned(),
         Arc::new(egui::FontData::from_owned(bytes)),
     );
+    let mut fallbacks = vec!["cjk".to_owned()];
+    if let Ok(symbols) = std::fs::read(SYMBOL_FONT) {
+        fonts.font_data.insert(
+            "symbols".to_owned(),
+            Arc::new(egui::FontData::from_owned(symbols)),
+        );
+        fallbacks.push("symbols".to_owned());
+    }
     for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
-        fonts
-            .families
-            .entry(family)
-            .or_default()
-            .insert(0, "cjk".to_owned());
+        let list = fonts.families.entry(family).or_default();
+        for (offset, name) in fallbacks.iter().enumerate() {
+            list.insert(offset, name.clone());
+        }
     }
     ctx.set_fonts(fonts);
 }
