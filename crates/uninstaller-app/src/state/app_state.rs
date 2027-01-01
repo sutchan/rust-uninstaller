@@ -7,7 +7,7 @@
 use uninstaller_core::provider::PlatformCapabilities;
 use uninstaller_core::search::ListView;
 use uninstaller_core::types::app::InstalledApp;
-use uninstaller_core::types::config::{AppConfig, ToolbarPosition};
+use uninstaller_core::types::config::AppConfig;
 use uninstaller_core::types::config_view::{SortField, SortState};
 use uninstaller_core::types::group::AppGroup;
 
@@ -75,6 +75,7 @@ impl AppState {
     }
 
     /// 离线/测试路径：直接给条目集，不触发真实扫描。
+    #[cfg(test)]
     #[must_use]
     pub fn with_apps(apps: Vec<InstalledApp>) -> Self {
         let mut state = Self::new(AppConfig::default(), PlatformCapabilities::default());
@@ -89,12 +90,6 @@ impl AppState {
         self.apps = apps;
         self.selection.clear();
         self.rows_dirty = true;
-    }
-
-    /// 工具栏位置是否为顶栏（配置可调，M1 只实现顶部）。
-    #[must_use]
-    pub fn toolbar_on_top(&self) -> bool {
-        self.config.toolbar_position == ToolbarPosition::Top
     }
 
     /// 搜索词变更：同步视图模型并标记行缓存失效。

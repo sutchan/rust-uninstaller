@@ -1,4 +1,4 @@
-// crates/uninstaller-app/src/ui/fonts.rs v0.1.0
+// crates/uninstaller-app/src/ui/fonts.rs v0.1.1
 //! 中文字形加载（T12 基线）：egui 内置字体不含 CJK，简中文案需要系统字体回退。
 //!
 //! 只从系统字体目录读取，不打包字体文件（许可证与体积原因，D9）；
@@ -34,9 +34,10 @@ pub fn install(ctx: &egui::Context) {
         return;
     };
     let mut fonts = egui::FontDefinitions::default();
-    fonts
-        .font_data
-        .insert("cjk".to_owned(), Arc::new(egui::FontData::from_owned(bytes)));
+    fonts.font_data.insert(
+        "cjk".to_owned(),
+        Arc::new(egui::FontData::from_owned(bytes)),
+    );
     for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
         fonts
             .families

@@ -1,4 +1,4 @@
-// crates/uninstaller-app/src/ui/toolbar.rs v0.1.0
+// crates/uninstaller-app/src/ui/toolbar.rs v0.1.1
 //! `toolbar-container`（T12）：搜索框、筛选/排序下拉、卸载/强制删除/刷新动作。
 //!
 //! 口径：卸载与强制删除依赖卸载向导（T13），此处按可用性禁用并给 hover 说明，
@@ -97,10 +97,12 @@ fn sort_combo(ui: &mut Ui, state: &mut AppState) {
                     .selectable_label(sort.field == field, sort_label(field))
                     .clicked()
                 {
-                    state.view.set_sort(uninstaller_core::types::config_view::SortState {
-                        field,
-                        direction: sort.direction,
-                    });
+                    state
+                        .view
+                        .set_sort(uninstaller_core::types::config_view::SortState {
+                            field,
+                            direction: sort.direction,
+                        });
                     state.view.persist_into(&mut state.config);
                     state.rows_dirty = true;
                 }
@@ -117,10 +119,12 @@ fn sort_combo(ui: &mut Ui, state: &mut AppState) {
                 })
                 .clicked()
             {
-                state.view.set_sort(uninstaller_core::types::config_view::SortState {
-                    field: sort.field,
-                    direction: flipped,
-                });
+                state
+                    .view
+                    .set_sort(uninstaller_core::types::config_view::SortState {
+                        field: sort.field,
+                        direction: flipped,
+                    });
                 state.view.persist_into(&mut state.config);
                 state.rows_dirty = true;
             }

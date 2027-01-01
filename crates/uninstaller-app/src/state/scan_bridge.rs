@@ -1,4 +1,4 @@
-// crates/uninstaller-app/src/state/scan_bridge.rs v0.1.0
+// crates/uninstaller-app/src/state/scan_bridge.rs v0.1.1
 //! 扫描桥（T12）：把 `uninstaller-platform` 的真实枚举结果送进 core 扫描管线。
 //!
 //! 职责边界：只做「平台枚举 → `ScanPipeline::stage_a` → `Vec<InstalledApp>`」的接线，
@@ -6,7 +6,7 @@
 
 use std::time::Instant;
 
-use uninstaller_core::provider::{AppSourceProvider, Clock, PlatformProvider, StoreScanOutcome};
+use uninstaller_core::provider::{AppSourceProvider, PlatformProvider, StoreScanOutcome};
 use uninstaller_core::scan::{ScanConfig, ScanPipeline};
 use uninstaller_core::types::app::InstalledApp;
 use uninstaller_core::types::config::AppConfig;
@@ -63,8 +63,13 @@ impl AppState {
         self.last_scan_ms = outcome.elapsed_ms;
         self.set_apps(outcome.apps);
         self.scanned = true;
+        let phase = if outcome.completed {
+            "扫描完成"
+        } else {
+            "扫描未完成"
+        };
         self.status = format!(
-            "扫描完成：{} 条（原始记录 {} 条，降级 {} 条，耗时 {:.0} ms）",
+            "{phase}：{} 条（原始记录 {} 条，降级 {} 条，耗时 {:.0} ms）",
             self.apps.len(),
             outcome.total_raw,
             outcome.degradations,
@@ -75,6 +80,8 @@ impl AppState {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::scan;
     use uninstaller_core::types::config::AppConfig;
 
@@ -88,10 +95,7 @@ mod tests {
             "真实注册表应至少有 1 条卸载键记录，实际 {}",
             outcome.total_raw
         );
-        assert_eq!(
-            outcome.apps.len(),
-            outcome.apps.iter().map(|app| app.id.as_str()).count(),
-            "条目 id 必须唯一"
-        );
+        let unique_ids: HashSet<&str> = outcome.apps.iter().map(|app| app.id.as_str()).collect();
+        assert_eq!(outcome.apps.len(), unique_ids.len(), "条目 id 必须唯一");
     }
 }

@@ -27,6 +27,7 @@ impl UiApp {
     }
 
     /// 离线入口（测试/夹具）：不访问注册表。
+    #[cfg(test)]
     #[must_use]
     pub fn offline(apps: Vec<uninstaller_core::types::app::InstalledApp>) -> Self {
         Self {

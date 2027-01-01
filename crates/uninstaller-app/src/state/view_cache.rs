@@ -1,4 +1,4 @@
-// crates/uninstaller-app/src/state/view_cache.rs v0.1.0
+// crates/uninstaller-app/src/state/view_cache.rs v0.1.1
 //! 可见行缓存与派生统计（T12）。
 //!
 //! 搜索/排序只在**输入或数据变化时**重算一次（`rows_dirty`），每帧绘制只读缓存，
@@ -6,7 +6,6 @@
 
 use std::time::Instant;
 
-use uninstaller_core::search::EmptyState;
 use uninstaller_core::types::app::InstalledApp;
 use uninstaller_core::types::group::AppGroup;
 
@@ -53,17 +52,9 @@ impl AppState {
     /// 第 `row` 行的条目引用。
     #[must_use]
     pub fn app_at(&self, row: usize) -> Option<&InstalledApp> {
-        self.visible.get(row).and_then(|index| self.apps.get(*index))
-    }
-
-    /// 空状态：有行时 `Entries`，否则 `NoMatch`。
-    #[must_use]
-    pub fn empty_state(&self) -> EmptyState {
-        if self.visible.is_empty() {
-            EmptyState::NoMatch
-        } else {
-            EmptyState::Entries
-        }
+        self.visible
+            .get(row)
+            .and_then(|index| self.apps.get(*index))
     }
 
     /// 空列表原因是否由搜索词造成（决定空态文案与按钮）。
@@ -144,7 +135,10 @@ mod tests {
         state.clear_query();
         state.set_group(AppGroup::Store);
         state.ensure_rows();
-        assert!(state.visible.iter().all(|i| state.apps[*i].group == AppGroup::Store));
+        assert!(state
+            .visible
+            .iter()
+            .all(|i| state.apps[*i].group == AppGroup::Store));
     }
 
     #[test]

@@ -1,10 +1,10 @@
-// crates/uninstaller-app/src/ui/list/app_list.rs v0.1.0
+// crates/uninstaller-app/src/ui/list/app_list.rs v0.1.1
 //! `app-list`（T12）：虚拟滚动行绘制、单/多选与空状态。
 //!
 //! 行内容严格按 `docs/UI-UX-SPEC.md` §2「列表列规范」：名称 + 大小（`≈` 估算前缀 / `—`）+
 //! 安装日期（`YYYY-MM-DD` / `—`）+ Traced 标记（实心 / `·`）。
 
-use egui::{Align2, Color32, FontId, Rect, Sense, Ui, pos2, vec2};
+use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Ui};
 
 use crate::{state::AppState, ui::format, ui::ids, ui::list::columns, ui::widgets::virtual_list};
 
@@ -51,7 +51,13 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 }
 
 /// 绘制单行，返回是否被点击。
-fn paint_row(ui: &mut Ui, height: f32, widths: [f32; 4], selected: bool, texts: &[String; 4]) -> bool {
+fn paint_row(
+    ui: &mut Ui,
+    height: f32,
+    widths: [f32; 4],
+    selected: bool,
+    texts: &[String; 4],
+) -> bool {
     let width = ui.available_width().max(widths.iter().sum());
     let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
     let visuals = ui.visuals().clone();
@@ -80,7 +86,11 @@ fn paint_row(ui: &mut Ui, height: f32, widths: [f32; 4], selected: bool, texts: 
     let mut left = rect.left();
     for (index, width) in widths.iter().enumerate() {
         let cell = Rect::from_min_size(pos2(left, rect.top()), vec2(*width, rect.height()));
-        let pad = if index == 0 { NAME_PAD_PX + 16.0 } else { CELL_PAD_PX };
+        let pad = if index == 0 {
+            NAME_PAD_PX + 16.0
+        } else {
+            CELL_PAD_PX
+        };
         ui.painter()
             .with_clip_rect(cell.shrink2(vec2(pad, 0.0)).intersect(rect))
             .text(
@@ -96,7 +106,8 @@ fn paint_row(ui: &mut Ui, height: f32, widths: [f32; 4], selected: bool, texts: 
                 pos2(cell.left() + NAME_PAD_PX, rect.center().y - 8.0),
                 vec2(16.0, 16.0),
             );
-            ui.painter().rect_filled(icon, 3.0, visuals.widgets.inactive.bg_fill);
+            ui.painter()
+                .rect_filled(icon, 3.0, visuals.widgets.inactive.bg_fill);
         }
         left += *width;
     }

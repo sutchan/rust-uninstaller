@@ -1,4 +1,4 @@
-// crates/uninstaller-app/src/test_fixture.rs v0.1.0
+// crates/uninstaller-app/src/test_fixture.rs v0.1.1
 //! 界面用例的条目夹具（仅测试编译）。
 //!
 //! core 侧的 `search::testkit` 是 `pub(crate)`，app crate 无法复用，故在此独立构造；
@@ -26,7 +26,9 @@ pub fn app(id: &str, name: &str, group: AppGroup) -> InstalledApp {
         install_location: Some(r"C:\Program Files\Example Studio".to_string()),
         uninstall_command: None,
         quiet_uninstall_command: None,
-        uninstall_command_sanitized: Some(r#""C:\Program Files\Example\uninst.exe" /S"#.to_string()),
+        uninstall_command_sanitized: Some(
+            r#""C:\Program Files\Example\uninst.exe" /S"#.to_string(),
+        ),
         modify_command: None,
         product_code: None,
         icon_cache_key: None,
@@ -39,11 +41,17 @@ pub fn app(id: &str, name: &str, group: AppGroup) -> InstalledApp {
         recent_install: false,
         forced_only: false,
         limited_access: false,
-        registry_key_path: Some(format!(r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{id}")),
+        registry_key_path: Some(format!(
+            r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{id}"
+        )),
         install_location_exists: true,
         homepage_url: None,
         help_url: None,
-        sources: vec![AppSource::new(AppSourceKind::RegistryUninstall64, id, false)],
+        sources: vec![AppSource::new(
+            AppSourceKind::RegistryUninstall64,
+            id,
+            false,
+        )],
         source_keys: vec![id.to_string()],
         is_appx: group == AppGroup::Store,
         architecture: None,

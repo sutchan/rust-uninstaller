@@ -17,18 +17,18 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
         menu_bar(ui, state);
         super::banner::show(ui, state);
 
-        egui::Panel::top("toolbar-panel").show_inside(ui, |ui| {
+        egui::Panel::top("toolbar-panel").show(ui, |ui| {
             super::toolbar::show(ui, state);
         });
-        egui::Panel::bottom("status-panel").show_inside(ui, |ui| {
+        egui::Panel::bottom("status-panel").show(ui, |ui| {
             super::status_bar::show(ui, state);
         });
-        egui::Panel::bottom("group-panel").show_inside(ui, |ui| {
+        egui::Panel::bottom("group-panel").show(ui, |ui| {
             super::group_switcher::show(ui, state);
         });
         super::detail_panel::show(ui, state);
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             super::filter_bar::show(ui, state);
             ui.push_id(ids::SORT_HEADER, |ui| columns::show(ui, state));
             app_list::show(ui, state);

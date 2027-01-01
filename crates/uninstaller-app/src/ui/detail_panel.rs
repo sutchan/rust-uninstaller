@@ -15,7 +15,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
     egui::Panel::right(ids::APP_DETAIL_PANEL)
         .resizable(false)
         .exact_size(width)
-        .show_inside(ui, |ui| {
+        .show(ui, |ui| {
             ui.push_id(ids::APP_DETAIL_PANEL, |ui| {
                 ui.add_space(6.0);
                 match state.selection.len() {

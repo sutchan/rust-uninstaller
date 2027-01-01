@@ -1,4 +1,4 @@
-// crates/uninstaller-app/src/ui/format.rs v0.1.0
+// crates/uninstaller-app/src/ui/format.rs v0.1.1
 //! 列表与详情的展示格式化（`docs/UI-UX-SPEC.md` §2「列表列规范」、§8.4「本地化格式」）。
 //!
 //! 纯函数、无 I/O：大小加 `≈` 估算前缀、不可用一律 `—`；日期固定 `YYYY-MM-DD`。
@@ -42,7 +42,8 @@ pub fn human_size(bytes: u64) -> String {
     if unit == 0 {
         return format!("{bytes} B");
     }
-    if value >= 10.0 {
+    // 三位以上整数省略小数（`256 MB`），否则保留一位（`12.4 GB`），见 §2 列规范示例。
+    if value >= 100.0 {
         format!("{value:.0} {}", UNITS[unit])
     } else {
         format!("{value:.1} {}", UNITS[unit])
@@ -65,7 +66,10 @@ pub fn date_text(ts: Option<i64>) -> String {
 /// 详情面板「版本」字段：`display_version` 缺失时 `—`。
 #[must_use]
 pub fn version_text(app: &InstalledApp) -> String {
-    app.display_version.as_deref().unwrap_or(UNKNOWN).to_string()
+    app.display_version
+        .as_deref()
+        .unwrap_or(UNKNOWN)
+        .to_string()
 }
 
 /// Traced 列标记（有追踪数据为实心标记）。

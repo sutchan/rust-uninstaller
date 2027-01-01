@@ -1,9 +1,11 @@
-// crates/uninstaller-app/src/ui/ids.rs v0.1.0
+// crates/uninstaller-app/src/ui/ids.rs v0.1.1
 //! 语义化 kebab-case id 常量表（`docs/UI-UX-SPEC.md` §10）。
 //!
 //! 全表 33 个 id 在此集中登记，自动化测试与无障碍标识复用同一字符串。
 //! `M1_IMPLEMENTED` 只列**本轮真实渲染**的 id，未落地的 id 仅在 `ALL` 中出现，
 //! 以避免"常量存在即视为已实现"的误解。
+//! 未使用常量是登记表的正常状态（后续任务逐条接线），故整模块放行 `dead_code`。
+#![allow(dead_code)]
 
 /// 主窗口根容器（布局骨架与快捷键作用域）。
 pub const APP_SHELL: &str = "app-shell";
@@ -138,7 +140,10 @@ mod tests {
                     .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'),
                 "id 必须是 kebab-case：{id}"
             );
-            assert!(!id.starts_with('-') && !id.ends_with('-'), "首尾不得有连字符：{id}");
+            assert!(
+                !id.starts_with('-') && !id.ends_with('-'),
+                "首尾不得有连字符：{id}"
+            );
             assert!(
                 !ALL[..i].contains(id),
                 "id 重复登记：{id}（同一字符串不得挂两个组件）"

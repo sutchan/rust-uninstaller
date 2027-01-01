@@ -1,10 +1,10 @@
-// crates/uninstaller-app/src/ui/list/columns.rs v0.1.0
+// crates/uninstaller-app/src/ui/list/columns.rs v0.1.1
 //! `sort-header`（T12）：四列表头、点击切换升降序、拖动分界线持久化列宽（AC-02-3）。
 //!
 //! 列宽口径：四列固定像素宽（来自 `AppConfig.columns`），拖动某条分界线时与**右侧相邻列**
 //! 交换宽度，总宽不变——这样拖动结果只依赖用户操作，不受窗口宽度波动影响。
 
-use egui::{Align2, Color32, CursorIcon, FontId, Rect, Sense, Ui, pos2, vec2};
+use egui::{pos2, vec2, Align2, Color32, CursorIcon, FontId, Rect, Sense, Ui};
 use uninstaller_core::search::{ColumnKind, ListView, MIN_COLUMN_PX};
 use uninstaller_core::types::config_view::{SortDirection, SortField};
 
@@ -57,12 +57,6 @@ pub fn widths(view: &ListView) -> [f32; 4] {
     ]
 }
 
-/// 表格总宽。
-#[must_use]
-pub fn total_width(view: &ListView) -> f32 {
-    widths(view).iter().sum()
-}
-
 /// 绘制表头并处理排序点击与列宽拖动。
 pub fn show(ui: &mut Ui, state: &mut AppState) {
     let available = ui.available_width().max(MIN_COLUMN_PX);
@@ -94,9 +88,8 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
             }
             let response = ui.interact(cell, header_id.with(index), Sense::click());
             let info = text.clone();
-            response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Button, true, info.clone())
-            });
+            response
+                .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, info.clone()));
             if response.clicked() {
                 state.toggle_sort(field);
             }
@@ -107,8 +100,13 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
         } else {
             ui.painter().rect_filled(cell, 0.0, Color32::TRANSPARENT);
         }
-        ui.painter()
-            .text(cell.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, text, font.clone(), color);
+        ui.painter().text(
+            cell.left_center() + vec2(8.0, 0.0),
+            Align2::LEFT_CENTER,
+            text,
+            font.clone(),
+            color,
+        );
 
         if index + 1 < COLUMNS.len() {
             let x = cell.right();
@@ -144,7 +142,10 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 
 /// 列在 [`COLUMNS`] 中的下标。
 fn index_of(kind: ColumnKind) -> usize {
-    COLUMNS.iter().position(|candidate| *candidate == kind).unwrap_or(0)
+    COLUMNS
+        .iter()
+        .position(|candidate| *candidate == kind)
+        .unwrap_or(0)
 }
 
 #[cfg(test)]
@@ -154,7 +155,10 @@ mod tests {
     #[test]
     fn sortable_columns_map_to_fields() {
         assert_eq!(sort_field(ColumnKind::Name), Some(SortField::Name));
-        assert_eq!(sort_field(ColumnKind::Installed), Some(SortField::InstallDate));
+        assert_eq!(
+            sort_field(ColumnKind::Installed),
+            Some(SortField::InstallDate)
+        );
         assert_eq!(sort_field(ColumnKind::Traced), None);
     }
 
@@ -162,7 +166,7 @@ mod tests {
     fn default_widths_match_spec() {
         let view = ListView::new(uninstaller_core::types::group::AppGroup::Apps);
         assert_eq!(widths(&view), [320.0, 110.0, 130.0, 72.0]);
-        assert_eq!(total_width(&view), 632.0);
+        assert_eq!(widths(&view).iter().sum::<f32>(), 632.0);
         assert_eq!(HEADER_HEIGHT, 30.0);
     }
 }

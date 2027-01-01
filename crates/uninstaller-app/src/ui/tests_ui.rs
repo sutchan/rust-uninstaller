@@ -1,4 +1,4 @@
-// crates/uninstaller-app/src/ui/tests_ui.rs v0.1.0
+// crates/uninstaller-app/src/ui/tests_ui.rs v0.1.1
 //! kittest 查询型断言（`docs/QA-PLAN.md` §3.6，非阻断判据；T12）。
 //!
 //! 用例只用语义标签（accesskit）操作界面，不读内部字段来"作弊"：
@@ -49,8 +49,8 @@ fn typing_in_search_box_filters_rows() {
     harness.get_by_role(Role::TextInput).type_text("notes");
     harness.run();
 
-    assert_eq!(harness.state().query_buffer, "notes");
-    assert_eq!(harness.state().visible_len(), 1);
+    assert_eq!(harness.state().state.query_buffer, "notes");
+    assert_eq!(harness.state().state.visible_len(), 1);
     assert!(harness.query_by_label("Example Studio 2026").is_none());
     harness.get_by_label("Contoso Notes");
 }
@@ -63,12 +63,16 @@ fn escape_clears_query_and_restores_group_list() {
     harness.run();
     harness.get_by_role(Role::TextInput).type_text("notes");
     harness.run();
-    assert_eq!(harness.state().visible_len(), 1);
+    assert_eq!(harness.state().state.visible_len(), 1);
 
     harness.key_press(Key::Escape);
     harness.run();
-    assert!(harness.state().query_buffer.is_empty());
-    assert_eq!(harness.state().visible_len(), 2, "Esc 恢复当前分组全量");
+    assert!(harness.state().state.query_buffer.is_empty());
+    assert_eq!(
+        harness.state().state.visible_len(),
+        2,
+        "Esc 恢复当前分组全量"
+    );
     harness.get_by_label("Example Studio 2026");
 }
 
@@ -76,30 +80,38 @@ fn escape_clears_query_and_restores_group_list() {
 fn sort_header_click_toggles_direction() {
     let mut harness = harness(sample_apps());
     harness.run();
-    assert_eq!(harness.state().view.sort().direction, SortDirection::Ascending);
+    assert_eq!(
+        harness.state().state.view.sort().direction,
+        SortDirection::Ascending
+    );
     harness.get_by_label_contains("Program Name").click();
     harness.run();
     assert_eq!(
-        harness.state().view.sort().direction,
+        harness.state().state.view.sort().direction,
         SortDirection::Descending
     );
-    assert_eq!(harness.state().config.sorting.direction, SortDirection::Descending);
+    assert_eq!(
+        harness.state().state.config.sorting.direction,
+        SortDirection::Descending
+    );
 }
 
 #[test]
 fn group_switcher_limits_rows_and_keeps_query() {
     let mut harness = harness(sample_apps());
     harness.run();
-    harness.get_by_label_contains("Microsoft Store Apps (1)").click();
+    harness
+        .get_by_label_contains("Microsoft Store Apps (1)")
+        .click();
     harness.run();
-    assert_eq!(harness.state().view.group(), AppGroup::Store);
-    assert_eq!(harness.state().visible_len(), 1);
+    assert_eq!(harness.state().state.view.group(), AppGroup::Store);
+    assert_eq!(harness.state().state.visible_len(), 1);
     harness.get_by_label("Store Photos");
 
     harness.get_by_label_contains("Apps (2)").click();
     harness.run();
-    assert_eq!(harness.state().view.group(), AppGroup::Apps);
-    assert_eq!(harness.state().visible_len(), 2);
+    assert_eq!(harness.state().state.view.group(), AppGroup::Apps);
+    assert_eq!(harness.state().state.visible_len(), 2);
 }
 
 #[test]
@@ -108,11 +120,11 @@ fn selecting_row_updates_detail_panel() {
     harness.run();
     harness.get_by_label("Example Studio 2026").click();
     harness.run();
-    assert_eq!(harness.state().selection, vec!["a1".to_string()]);
+    assert_eq!(harness.state().state.selection, vec!["a1".to_string()]);
     // 版本字段（`app-version`）与来源键字段同时出现。
     harness.get_by_label_contains("1.2.3");
     harness.get_by_label_contains("HKLM\\SOFTWARE");
-    assert!(!harness.query_all_by_label_contains("已选 1 项").is_empty());
+    assert!(!harness.query_all_by_label_contains("已选 1 项").count() == 0);
 }
 
 #[test]
@@ -123,12 +135,19 @@ fn search_presentation_stays_within_budget() {
     harness.run();
     harness.get_by_role(Role::TextInput).type_text("app 0042");
     harness.run();
-    let elapsed = harness.state().last_query_ms;
+    let elapsed = harness.state().state.last_query_ms;
     let budget = if cfg!(debug_assertions) { 400.0 } else { 100.0 };
     println!(
         "profile={} SEARCH_10K_PRESENT_MS={elapsed:.1} budget={budget}",
-        if cfg!(debug_assertions) { "dev" } else { "release" }
+        if cfg!(debug_assertions) {
+            "dev"
+        } else {
+            "release"
+        }
     );
     assert!(elapsed > 0.0, "搜索计时必须被采集");
-    assert!(elapsed <= budget, "10k 搜索呈现 {elapsed:.1}ms 超出预算 {budget}ms");
+    assert!(
+        elapsed <= budget,
+        "10k 搜索呈现 {elapsed:.1}ms 超出预算 {budget}ms"
+    );
 }

@@ -5,6 +5,7 @@
 
 ## 构建产物（Rust 工程在 M1 引入后生效）
 /target/
+/dist/
 **/*.rs.bk
 *.pdb
 

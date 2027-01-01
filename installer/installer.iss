@@ -61,7 +61,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Checked
 Name: "contextmenu"; Description: "Register Explorer ""Install & Trace"" shell entry"; GroupDescription: "Optional integration:"
 
 [Files]
