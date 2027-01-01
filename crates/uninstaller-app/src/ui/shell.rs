@@ -8,7 +8,7 @@
 
 use egui::{Key, Modifiers, Ui};
 
-use crate::{state::actions::Jump, state::AppState, ui::ids};
+use crate::{i18n::keys, i18n::t, i18n::tf, state::actions::Jump, state::AppState, ui::ids};
 
 use super::list::{app_list, columns};
 
@@ -96,7 +96,7 @@ fn shortcuts(ui: &mut Ui, state: &mut AppState) {
         if state.show_about {
             state.show_about = false;
         } else if state.clear_query() {
-            state.status = "已清空搜索".to_string();
+            state.status = t(keys::STATUS_SEARCH_CLEARED).to_string();
         }
     }
     if ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::F5)) {
@@ -129,36 +129,36 @@ fn shortcuts(ui: &mut Ui, state: &mut AppState) {
 /// 顶部菜单栏（文件/操作/视图/工具/帮助）。
 fn menu_bar(ui: &mut Ui, state: &mut AppState) {
     egui::MenuBar::new().ui(ui, |ui| {
-        ui.menu_button("文件", |ui| {
-            if ui.button("刷新（F5）").clicked() {
+        ui.menu_button(t(keys::MENU_FILE), |ui| {
+            if ui.button(t(keys::MENU_REFRESH)).clicked() {
                 state.refresh();
                 ui.close();
             }
             ui.separator();
-            if ui.button("退出").clicked() {
+            if ui.button(t(keys::MENU_EXIT)).clicked() {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
             }
         });
-        ui.menu_button("操作", |ui| {
-            ui.add_enabled(false, egui::Button::new("卸载…"));
-            ui.add_enabled(false, egui::Button::new("强制删除…"));
-            ui.add_enabled(false, egui::Button::new("移除条目"));
+        ui.menu_button(t(keys::MENU_ACTION), |ui| {
+            ui.add_enabled(false, egui::Button::new(t(keys::MENU_UNINSTALL)));
+            ui.add_enabled(false, egui::Button::new(t(keys::MENU_FORCE_DELETE)));
+            ui.add_enabled(false, egui::Button::new(t(keys::MENU_REMOVE_ENTRY)));
         });
-        ui.menu_button("视图", |ui| {
-            ui.add_enabled(false, egui::Button::new("启动项视图"));
+        ui.menu_button(t(keys::MENU_VIEW), |ui| {
+            ui.add_enabled(false, egui::Button::new(t(keys::MENU_STARTUP_VIEW)));
             ui.separator();
-            if ui.button("清空搜索（Esc）").clicked() {
+            if ui.button(t(keys::MENU_CLEAR_SEARCH)).clicked() {
                 state.clear_query();
                 ui.close();
             }
         });
-        ui.menu_button("工具", |ui| {
-            ui.add_enabled(false, egui::Button::new("安装追踪…"));
-            ui.add_enabled(false, egui::Button::new("日志查看器…"));
-            ui.add_enabled(false, egui::Button::new("偏好设置…"));
+        ui.menu_button(t(keys::MENU_TOOLS), |ui| {
+            ui.add_enabled(false, egui::Button::new(t(keys::MENU_TRACE_INSTALL)));
+            ui.add_enabled(false, egui::Button::new(t(keys::MENU_LOG_VIEWER)));
+            ui.add_enabled(false, egui::Button::new(t(keys::MENU_PREFERENCES)));
         });
-        ui.menu_button("帮助", |ui| {
-            if ui.button("关于").clicked() {
+        ui.menu_button(t(keys::MENU_HELP), |ui| {
+            if ui.button(t(keys::MENU_ABOUT)).clicked() {
                 state.show_about = true;
                 ui.close();
             }
@@ -169,15 +169,18 @@ fn menu_bar(ui: &mut Ui, state: &mut AppState) {
 /// 「关于」窗口：产品版本与 build 分开展示，避免与页脚 `app-version-footer` 文本重复。
 fn about_dialog(ui: &mut Ui, state: &mut AppState) {
     let mut open = state.show_about;
-    egui::Window::new("关于 rust-uninstaller")
+    egui::Window::new(t(keys::LABEL_ABOUT_TITLE))
         .open(&mut open)
         .collapsible(false)
         .resizable(false)
         .show(ui.ctx(), |ui| {
-            ui.label("rust-uninstaller：Windows 软件卸载与残留清理工具");
-            ui.label(format!("版本 {}", crate::version::APP_VERSION));
-            ui.label(format!("build {}", crate::version::APP_BUILD_ID));
-            ui.label(egui::RichText::new("M1 骨架 · T12 列表视图").weak());
+            ui.label(t(keys::LABEL_ABOUT_BODY));
+            ui.label(tf(
+                keys::LABEL_ABOUT_VERSION,
+                &[crate::version::APP_VERSION],
+            ));
+            ui.label(tf(keys::LABEL_ABOUT_BUILD, &[crate::version::APP_BUILD_ID]));
+            ui.label(egui::RichText::new(t(keys::LABEL_STAGE)).weak());
         });
     state.show_about = open;
 }

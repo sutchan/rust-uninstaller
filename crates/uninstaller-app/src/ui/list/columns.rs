@@ -26,11 +26,12 @@ pub const COLUMNS: [ColumnKind; 4] = [
 /// 列标题文案。
 #[must_use]
 pub fn label(kind: ColumnKind) -> &'static str {
+    use crate::i18n::{keys, t};
     match kind {
-        ColumnKind::Name => "Program Name",
-        ColumnKind::Size => "Size",
-        ColumnKind::Installed => "Installed On",
-        ColumnKind::Traced => "Traced",
+        ColumnKind::Name => t(keys::LABEL_COLUMN_NAME),
+        ColumnKind::Size => t(keys::LABEL_COLUMN_SIZE),
+        ColumnKind::Installed => t(keys::LABEL_COLUMN_INSTALLED),
+        ColumnKind::Traced => t(keys::LABEL_COLUMN_TRACED),
     }
 }
 

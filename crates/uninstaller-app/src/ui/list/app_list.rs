@@ -6,7 +6,11 @@
 
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Ui};
 
-use crate::{state::AppState, ui::format, ui::ids, ui::list::columns, ui::widgets::virtual_list};
+use crate::{
+    i18n::{keys, t},
+    state::{actions::Jump, AppState},
+    ui::{format, ids, list::columns, list::row_menu, widgets::virtual_list},
+};
 
 /// 名称列左内边距（图标位）。
 const NAME_PAD_PX: f32 = 8.0;
@@ -24,7 +28,9 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
     let row_height = state.config.ui.row_height.clamp(32.0, 56.0);
     let widths = columns::widths(&state.view);
     let additive = ui.input(|input| input.modifiers.ctrl || input.modifiers.shift);
+    let read_only = state.capabilities.read_only;
     let mut hit: Option<String> = None;
+    let mut jump: Option<(String, Jump)> = None;
 
     {
         let view = &*state;
@@ -39,25 +45,36 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
                 format::traced_text(app).to_string(),
             ];
             let selected = view.is_selected(&app.id);
-            if paint_row(ui, row_height, widths, selected, &texts) {
+            let (clicked, response) = paint_row(ui, row_height, widths, selected, &texts);
+            // 右键菜单：四项跳转（AC-03-1），未点击时菜单每帧复查一次开合状态。
+            let mut picked = None;
+            response.context_menu(|ui| picked = row_menu::show(ui, read_only));
+            if clicked || response.secondary_clicked() {
                 hit = Some(app.id.clone());
+            }
+            if let Some(action) = picked {
+                jump = Some((app.id.clone(), action));
             }
         });
     }
 
-    if let Some(id) = hit {
+    if let Some((id, action)) = jump {
+        state.select(&id, false);
+        let ctx = ui.ctx().clone();
+        crate::state::actions::run(state, &ctx, action);
+    } else if let Some(id) = hit {
         state.select(&id, additive);
     }
 }
 
-/// 绘制单行，返回是否被点击。
+/// 绘制单行，返回（是否被左键点击, 行命中区域响应）。
 fn paint_row(
     ui: &mut Ui,
     height: f32,
     widths: [f32; 4],
     selected: bool,
     texts: &[String; 4],
-) -> bool {
+) -> (bool, egui::Response) {
     let width = ui.available_width().max(widths.iter().sum());
     let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
     let visuals = ui.visuals().clone();
@@ -118,9 +135,9 @@ fn paint_row(
     });
     let clicked = response.clicked();
     if !texts[0].is_empty() {
-        response.on_hover_text(&texts[0]);
+        response.clone().on_hover_text(&texts[0]);
     }
-    clicked
+    (clicked, response)
 }
 
 /// 空状态：搜索词造成时给「清空搜索」，分组本就为空时给「刷新」。
@@ -129,13 +146,13 @@ fn empty_state(ui: &mut Ui, state: &mut AppState) {
         ui.vertical_centered(|ui| {
             ui.add_space(ui.available_height() * 0.25);
             if state.empty_by_query() {
-                ui.label("无匹配结果");
-                if ui.button("清空搜索").clicked() {
+                ui.label(t(keys::LABEL_EMPTY_NO_MATCH));
+                if ui.button(t(keys::BTN_CLEAR_SEARCH_SHORT)).clicked() {
                     state.clear_query();
                 }
             } else {
-                ui.label("该分组暂无条目");
-                if ui.button("刷新").clicked() {
+                ui.label(t(keys::LABEL_EMPTY_GROUP));
+                if ui.button(t(keys::BTN_REFRESH)).clicked() {
                     state.refresh();
                 }
             }

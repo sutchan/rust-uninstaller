@@ -6,7 +6,12 @@
 
 use egui::Ui;
 
-use crate::{state::AppState, ui::format, ui::ids};
+use crate::{
+    i18n::{keys, tf},
+    state::AppState,
+    ui::format,
+    ui::ids,
+};
 
 /// 绘制统计与页脚版本（在调用方给出的剩余宽度内从右向左收拢）。
 pub fn show(ui: &mut Ui, state: &AppState) {
@@ -14,14 +19,16 @@ pub fn show(ui: &mut Ui, state: &AppState) {
         ui.push_id(ids::APP_VERSION_FOOTER, |ui| {
             ui.label(egui::RichText::new(&state.footer).weak());
         });
-        let mut text = format!(
-            "共 {} 项 · 合计 {}",
-            state.visible_len(),
-            format::human_size(state.visible_size_bytes())
+        let mut text = tf(
+            keys::LABEL_TOTAL,
+            &[
+                &state.visible_len().to_string(),
+                &format::human_size(state.visible_size_bytes()),
+            ],
         );
         let estimated = state.visible_estimated();
         if estimated > 0 {
-            text.push_str(&format!(" · 估算 {estimated} 项"));
+            text.push_str(&tf(keys::LABEL_ESTIMATED, &[&estimated.to_string()]));
         }
         ui.label(text);
     });

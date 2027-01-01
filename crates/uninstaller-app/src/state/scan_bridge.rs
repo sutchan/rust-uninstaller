@@ -12,6 +12,8 @@ use uninstaller_core::types::app::InstalledApp;
 use uninstaller_core::types::config::AppConfig;
 use uninstaller_platform::WindowsProvider;
 
+use crate::i18n::{keys, tf};
+
 use super::app_state::AppState;
 
 /// 一次扫描的结果摘要。
@@ -63,17 +65,19 @@ impl AppState {
         self.last_scan_ms = outcome.elapsed_ms;
         self.set_apps(outcome.apps);
         self.scanned = true;
-        let phase = if outcome.completed {
-            "扫描完成"
+        let key = if outcome.completed {
+            keys::STATUS_SCAN_DONE
         } else {
-            "扫描未完成"
+            keys::STATUS_SCAN_INCOMPLETE
         };
-        self.status = format!(
-            "{phase}：{} 条（原始记录 {} 条，降级 {} 条，耗时 {:.0} ms）",
-            self.apps.len(),
-            outcome.total_raw,
-            outcome.degradations,
-            outcome.elapsed_ms
+        self.status = tf(
+            key,
+            &[
+                &self.apps.len().to_string(),
+                &outcome.total_raw.to_string(),
+                &outcome.degradations.to_string(),
+                &format!("{:.0}", outcome.elapsed_ms),
+            ],
         );
     }
 }

@@ -6,7 +6,7 @@
 use uninstaller_core::types::app::InstalledApp;
 use uninstaller_core::types::group::AppGroup;
 
-/// 缺失值占位符（全表统一）。
+/// 缺失值占位符（全表统一，取自词条表）。
 pub const UNKNOWN: &str = "—";
 /// Traced 列实心标记。
 pub const TRACED_MARK: &str = "●";
@@ -86,10 +86,10 @@ pub fn traced_text(app: &InstalledApp) -> &'static str {
 #[must_use]
 pub fn group_label(group: AppGroup) -> &'static str {
     match group {
-        AppGroup::Apps => "Apps",
-        AppGroup::System => "System",
-        AppGroup::Hidden => "Hidden",
-        AppGroup::Store => "Microsoft Store Apps",
+        AppGroup::Apps => crate::i18n::t(crate::i18n::keys::LABEL_GROUP_APPS),
+        AppGroup::System => crate::i18n::t(crate::i18n::keys::LABEL_GROUP_SYSTEM),
+        AppGroup::Hidden => crate::i18n::t(crate::i18n::keys::LABEL_GROUP_HIDDEN),
+        AppGroup::Store => crate::i18n::t(crate::i18n::keys::LABEL_GROUP_STORE),
     }
 }
 

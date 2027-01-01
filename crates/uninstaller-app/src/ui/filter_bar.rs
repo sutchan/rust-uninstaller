@@ -5,7 +5,11 @@
 
 use egui::{Align, Layout, Ui};
 
-use crate::{state::AppState, ui::ids};
+use crate::{
+    i18n::{keys, t, tf},
+    state::AppState,
+    ui::ids,
+};
 
 /// 绘制次级工具栏（筛选 + 批量入口 + 搜索耗时）。
 pub fn show(ui: &mut Ui, state: &mut AppState) {
@@ -15,15 +19,26 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
                 ui.horizontal(|ui| filter_toggles(ui, state));
             });
             ui.separator();
-            ui.label(format!("已选 {} 项", state.selection.len()));
+            ui.label(tf(
+                keys::LABEL_SELECTED_COUNT,
+                &[&state.selection.len().to_string()],
+            ));
             let has_selection = !state.selection.is_empty();
-            for action in ["批量卸载", "批量强制删除", "移除条目", "导出"] {
+            for action in [
+                t(keys::BTN_BATCH_UNINSTALL),
+                t(keys::BTN_BATCH_FORCE_DELETE),
+                t(keys::BTN_REMOVE_ENTRY),
+                t(keys::BTN_EXPORT),
+            ] {
                 ui.add_enabled(has_selection, egui::Button::new(action))
-                    .on_disabled_hover_text("批量编排与导出将在 T13 接入");
+                    .on_disabled_hover_text(t(keys::HINT_BATCH_PENDING));
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if !state.query_buffer.is_empty() {
-                    ui.label(format!("搜索呈现 {:.1} ms", state.last_query_ms));
+                    ui.label(tf(
+                        keys::LABEL_SEARCH_MS,
+                        &[&format!("{:.1}", state.last_query_ms)],
+                    ));
                     ui.separator();
                 }
                 if !state.status.is_empty() {
@@ -39,13 +54,22 @@ fn filter_toggles(ui: &mut Ui, state: &mut AppState) {
     let traced = state.view.filter().traced_only;
     let recent = state.view.filter().recent_only;
     let all = !traced && !recent;
-    if ui.selectable_label(all, "全部").clicked() {
+    if ui
+        .selectable_label(all, t(keys::LABEL_FILTER_ALL))
+        .clicked()
+    {
         state.set_filters(false, false);
     }
-    if ui.selectable_label(traced, "Traced").clicked() {
+    if ui
+        .selectable_label(traced, t(keys::LABEL_FILTER_TRACED))
+        .clicked()
+    {
         state.set_filters(!traced, recent);
     }
-    if ui.selectable_label(recent, "最近安装").clicked() {
+    if ui
+        .selectable_label(recent, t(keys::LABEL_FILTER_RECENT))
+        .clicked()
+    {
         state.set_filters(traced, !recent);
     }
 }

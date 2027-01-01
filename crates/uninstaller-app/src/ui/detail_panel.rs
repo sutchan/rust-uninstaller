@@ -8,6 +8,7 @@ use egui::Ui;
 use uninstaller_core::types::app::InstalledApp;
 
 use crate::{
+    i18n::{keys, t, tf},
     state::{actions::Jump, AppState},
     ui::format,
     ui::format::UNKNOWN,
@@ -28,8 +29,8 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 
 /// 未选择任何条目。
 fn empty(ui: &mut Ui) {
-    ui.label("未选择条目");
-    ui.label(egui::RichText::new("在左侧列表点选一条应用查看详情").weak());
+    ui.label(t(keys::LABEL_DETAIL_EMPTY));
+    ui.label(egui::RichText::new(t(keys::LABEL_DETAIL_EMPTY_HINT)).weak());
 }
 
 /// 单选：逐字段展示。
@@ -40,29 +41,54 @@ fn single(ui: &mut Ui, state: &mut AppState) {
     let rows = DetailRows::from(app);
     ui.heading(rows.name);
     ui.add_space(4.0);
-    field(ui, "版本", &rows.version, Some(ids::APP_VERSION));
-    field(ui, "发布者", &rows.publisher, None);
-    field(ui, "安装路径", &rows.location, None);
-    field(ui, "安装日期", &rows.install_date, None);
-    field(ui, "更新日期", &rows.update_date, None);
-    field(ui, "大小", &rows.size, None);
-    field(ui, "分组", &rows.group, None);
+    field(
+        ui,
+        t(keys::LABEL_FIELD_VERSION),
+        &rows.version,
+        Some(ids::APP_VERSION),
+    );
+    field(ui, t(keys::LABEL_FIELD_PUBLISHER), &rows.publisher, None);
+    field(ui, t(keys::LABEL_FIELD_INSTALL_PATH), &rows.location, None);
+    field(
+        ui,
+        t(keys::LABEL_FIELD_INSTALL_DATE),
+        &rows.install_date,
+        None,
+    );
+    field(
+        ui,
+        t(keys::LABEL_FIELD_UPDATE_DATE),
+        &rows.update_date,
+        None,
+    );
+    field(ui, t(keys::LABEL_FIELD_SIZE), &rows.size, None);
+    field(ui, t(keys::LABEL_FIELD_GROUP), &rows.group, None);
     ui.push_id(ids::APP_SOURCE_KEY, |ui| {
         ui.horizontal_wrapped(|ui| {
-            ui.label(egui::RichText::new("来源键").weak());
+            ui.label(egui::RichText::new(t(keys::LABEL_FIELD_SOURCE_KEY)).weak());
             ui.label(&rows.source_key);
-            if ui.button("复制").clicked() {
+            if ui.button(t(keys::BTN_COPY)).clicked() {
                 ui.ctx().copy_text(rows.source_key.clone());
-                state.status = "已复制来源键".to_string();
+                state.status = t(keys::STATUS_COPIED_SOURCE_KEY).to_string();
             }
         });
     });
     ui.add_space(4.0);
     ui.label(
-        egui::RichText::new(format!(
-            "Traced {} · 最近安装 {}",
-            if rows.traced { "是" } else { "否" },
-            if rows.recent { "是" } else { "否" }
+        egui::RichText::new(tf(
+            keys::LABEL_TRACE_FLAGS,
+            &[
+                if rows.traced {
+                    t(keys::LABEL_YES)
+                } else {
+                    t(keys::LABEL_NO)
+                },
+                if rows.recent {
+                    t(keys::LABEL_YES)
+                } else {
+                    t(keys::LABEL_NO)
+                },
+            ],
         ))
         .weak(),
     );
@@ -70,7 +96,7 @@ fn single(ui: &mut Ui, state: &mut AppState) {
     jump_row(ui, state);
     if let Some(command) = rows.command {
         ui.add_space(4.0);
-        ui.label(egui::RichText::new("卸载命令（脱敏预览）").weak());
+        ui.label(egui::RichText::new(t(keys::LABEL_FIELD_UNINSTALL_COMMAND)).weak());
         ui.label(egui::RichText::new(command).monospace().small());
     }
 }
@@ -85,7 +111,7 @@ fn jump_row(ui: &mut Ui, state: &mut AppState) {
                 let button = ui.add_enabled(!blocked, egui::Button::new(jump.short_label()));
                 let button = button.on_hover_text(jump.label());
                 if blocked {
-                    button.on_disabled_hover_text("只读模式：注册表跳转不可用（D5 方案 A）");
+                    button.on_disabled_hover_text(t(keys::HINT_READ_ONLY_REGISTRY));
                 } else if button.clicked() {
                     let ctx = ui.ctx().clone();
                     crate::state::actions::run(state, &ctx, jump);
@@ -97,14 +123,17 @@ fn jump_row(ui: &mut Ui, state: &mut AppState) {
 
 /// 多选：汇总大小与分组分布。
 fn summary(ui: &mut Ui, state: &AppState, count: usize) {
-    ui.heading(format!("已选 {count} 项"));
-    ui.label(format!(
-        "合计大小  {}",
-        format::human_size(state.selection_size_bytes())
+    ui.heading(tf(keys::LABEL_SUMMARY_TITLE, &[&count.to_string()]));
+    ui.label(tf(
+        keys::LABEL_SUMMARY_SIZE,
+        &[&format::human_size(state.selection_size_bytes())],
     ));
     ui.add_space(4.0);
     for (group, group_count) in state.selection_group_counts() {
-        ui.label(format!("{}  {group_count} 项", format::group_label(group)));
+        ui.label(tf(
+            keys::LABEL_SUMMARY_GROUP,
+            &[format::group_label(group), &group_count.to_string()],
+        ));
     }
 }
 

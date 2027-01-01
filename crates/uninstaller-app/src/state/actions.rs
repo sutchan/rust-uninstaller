@@ -9,6 +9,8 @@ use egui::Context;
 use uninstaller_core::types::app::InstalledApp;
 use uninstaller_platform::shell;
 
+use crate::i18n::{keys, t};
+
 use super::AppState;
 
 /// 四个跳转动作（Ctrl+R / Ctrl+E / Ctrl+W / Ctrl+G）。
@@ -32,10 +34,10 @@ impl Jump {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Registry => "注册表（Ctrl+R）",
-            Self::Folder => "安装目录（Ctrl+E）",
-            Self::Website => "官网（Ctrl+W）",
-            Self::Google => "搜索（Ctrl+G）",
+            Self::Registry => t(keys::MENU_JUMP_REGISTRY),
+            Self::Folder => t(keys::MENU_JUMP_FOLDER),
+            Self::Website => t(keys::MENU_JUMP_WEBSITE),
+            Self::Google => t(keys::MENU_JUMP_GOOGLE),
         }
     }
 
@@ -43,10 +45,10 @@ impl Jump {
     #[must_use]
     pub fn short_label(self) -> &'static str {
         match self {
-            Self::Registry => "注册表",
-            Self::Folder => "目录",
-            Self::Website => "官网",
-            Self::Google => "搜索",
+            Self::Registry => t(keys::BTN_JUMP_REGISTRY),
+            Self::Folder => t(keys::BTN_JUMP_FOLDER),
+            Self::Website => t(keys::BTN_JUMP_WEBSITE),
+            Self::Google => t(keys::BTN_JUMP_GOOGLE),
         }
     }
 
@@ -108,21 +110,21 @@ pub fn resolve(jump: Jump, app: &InstalledApp, read_only: bool) -> Plan {
     match jump {
         Jump::Registry => match source_key(app) {
             Some(key) => Plan::Registry(key),
-            None => Plan::Missing("该条目没有注册表来源键"),
+            None => Plan::Missing(keys::HINT_MISSING_REGISTRY_KEY),
         },
         Jump::Folder => match install_location(app) {
             Some(path) => Plan::Folder(path),
-            None => Plan::Missing("该条目没有安装位置"),
+            None => Plan::Missing(keys::HINT_MISSING_INSTALL_LOCATION),
         },
         Jump::Website => match app.homepage_url.as_deref().map(str::trim) {
             Some(url) if shell::is_allowed_url(url) => Plan::Url(url.to_string()),
-            Some(_) => Plan::Missing("官网链接不是 http/https，已拦截"),
-            None => Plan::Missing("该条目没有官网链接"),
+            Some(_) => Plan::Missing(keys::HINT_INVALID_HOMEPAGE),
+            None => Plan::Missing(keys::HINT_MISSING_HOMEPAGE),
         },
         Jump::Google => {
             let query = search_query(app);
             if query.is_empty() {
-                Plan::Missing("没有可用于搜索的名称")
+                Plan::Missing(keys::HINT_MISSING_NAME)
             } else {
                 Plan::Search(shell::google_query_url(&query))
             }
@@ -134,25 +136,23 @@ pub fn resolve(jump: Jump, app: &InstalledApp, read_only: bool) -> Plan {
 #[must_use]
 pub fn execute(plan: Plan) -> Outcome {
     match plan {
-        Plan::ReadOnlyBlocked => {
-            Outcome::plain("只读模式：注册表跳转已拦截（完成 AC-13-2 写操作拦截清单）")
-        }
-        Plan::Missing(reason) => Outcome::plain(reason),
+        Plan::ReadOnlyBlocked => Outcome::plain(t(keys::STATUS_REGISTRY_BLOCKED)),
+        Plan::Missing(reason_key) => Outcome::plain(t(reason_key)),
         Plan::Registry(key) => match shell::open_registry(&key) {
-            Ok(()) => Outcome::plain("已定位注册表来源键"),
-            Err(_) => Outcome::copied("注册表跳转失败，已复制来源键", key),
+            Ok(()) => Outcome::plain(t(keys::STATUS_REGISTRY_OPENED)),
+            Err(_) => Outcome::copied(t(keys::STATUS_REGISTRY_FAILED), key),
         },
         Plan::Folder(path) => match shell::open_folder(std::path::Path::new(&path), true) {
-            Ok(()) => Outcome::plain("已在资源管理器中定位安装目录"),
-            Err(_) => Outcome::copied("打开安装目录失败，已复制路径", path),
+            Ok(()) => Outcome::plain(t(keys::STATUS_FOLDER_OPENED)),
+            Err(_) => Outcome::copied(t(keys::STATUS_FOLDER_FAILED), path),
         },
         Plan::Url(url) => match shell::open_url(&url) {
-            Ok(()) => Outcome::plain("已在默认浏览器打开官网"),
-            Err(_) => Outcome::copied("打开官网失败，已复制链接", url),
+            Ok(()) => Outcome::plain(t(keys::STATUS_URL_OPENED)),
+            Err(_) => Outcome::copied(t(keys::STATUS_URL_FAILED), url),
         },
         Plan::Search(url) => match shell::open_url(&url) {
-            Ok(()) => Outcome::plain("已用默认浏览器搜索该应用"),
-            Err(_) => Outcome::copied("搜索失败，已复制链接", url),
+            Ok(()) => Outcome::plain(t(keys::STATUS_SEARCHED)),
+            Err(_) => Outcome::copied(t(keys::STATUS_SEARCH_FAILED), url),
         },
     }
 }
@@ -161,7 +161,7 @@ pub fn execute(plan: Plan) -> Outcome {
 pub fn run(state: &mut AppState, ctx: &Context, jump: Jump) {
     let read_only = state.capabilities.read_only;
     let Some(app) = state.single_selected().cloned() else {
-        state.status = "请先选中一条应用".to_string();
+        state.status = t(keys::STATUS_NEED_SELECTION).to_string();
         return;
     };
     let outcome = execute(resolve(jump, &app, read_only));
@@ -235,12 +235,12 @@ mod tests {
         app.homepage_url = Some("file:///C:/Windows/System32".to_string());
         assert_eq!(
             resolve(Jump::Website, &app, false),
-            Plan::Missing("官网链接不是 http/https，已拦截")
+            Plan::Missing(keys::HINT_INVALID_HOMEPAGE)
         );
         app.homepage_url = None;
         assert_eq!(
             resolve(Jump::Website, &app, false),
-            Plan::Missing("该条目没有官网链接")
+            Plan::Missing(keys::HINT_MISSING_HOMEPAGE)
         );
     }
 
@@ -252,11 +252,11 @@ mod tests {
         app.install_location = Some("   ".to_string());
         assert_eq!(
             resolve(Jump::Registry, &app, false),
-            Plan::Missing("该条目没有注册表来源键")
+            Plan::Missing(keys::HINT_MISSING_REGISTRY_KEY)
         );
         assert_eq!(
             resolve(Jump::Folder, &app, false),
-            Plan::Missing("该条目没有安装位置")
+            Plan::Missing(keys::HINT_MISSING_INSTALL_LOCATION)
         );
     }
 

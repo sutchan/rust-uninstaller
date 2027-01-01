@@ -146,6 +146,39 @@ fn selecting_row_updates_detail_panel() {
 }
 
 #[test]
+fn detail_fields_match_data_source_and_mark_estimated_size() {
+    let _guard = serialize();
+    let mut harness = harness(sample_apps());
+    harness.run();
+    // 选「Contoso Notes」：夹具里它是 `size_is_estimated = true` 的条目。
+    harness.get_by_label("Contoso Notes").click();
+    harness.run();
+
+    let (version, size) = {
+        let app = harness
+            .state()
+            .state
+            .single_selected()
+            .expect("详情面板应处于单选态");
+        (
+            crate::ui::format::version_text(app),
+            crate::ui::format::size_text(app),
+        )
+    };
+    assert_eq!(version, "1.2.3", "`app-version` 必须等于数据源版本");
+    assert!(
+        size.starts_with('\u{2248}'),
+        "估算大小必须带 ≈ 标记，实际 {size}"
+    );
+
+    // 三个字段都真实渲染在详情面板里（AC-03-3：详情字段与数据源一致）。
+    harness.get_by_label("1.2.3");
+    harness.get_by_label("Example Corp");
+    harness.get_by_label(r"C:\Program Files\Example Studio");
+    harness.get_by_label(&size);
+}
+
+#[test]
 fn search_presentation_stays_within_budget() {
     let _guard = serialize();
     let mut harness = harness(many_apps(10_000));

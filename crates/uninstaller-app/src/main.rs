@@ -7,6 +7,7 @@
 //! - CLI（`src/cli.rs`）、单实例（`src/single_instance.rs`）、`DbActor` 属 T13/T14。
 
 mod app;
+mod i18n;
 mod state;
 mod ui;
 mod version;

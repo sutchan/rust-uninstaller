@@ -7,7 +7,11 @@
 use egui::{ComboBox, TextEdit, Ui};
 use uninstaller_core::types::config_view::{SortDirection, SortField};
 
-use crate::{state::AppState, ui::ids};
+use crate::{
+    i18n::{keys, t},
+    state::AppState,
+    ui::ids,
+};
 
 /// 搜索框默认宽度（逻辑像素）。
 const SEARCH_WIDTH: f32 = 320.0;
@@ -20,11 +24,15 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
             filter_combo(ui, state);
             sort_combo(ui, state);
             ui.separator();
-            ui.add_enabled(false, egui::Button::new("卸载"))
-                .on_disabled_hover_text("卸载向导将在 T13 接入");
-            ui.add_enabled(false, egui::Button::new("强制删除"))
-                .on_disabled_hover_text("强制删除对话框将在 T13 接入");
-            if ui.button("刷新").on_hover_text("重新扫描（F5）").clicked() {
+            ui.add_enabled(false, egui::Button::new(t(keys::BTN_UNINSTALL)))
+                .on_disabled_hover_text(t(keys::HINT_UNINSTALL_PENDING));
+            ui.add_enabled(false, egui::Button::new(t(keys::BTN_FORCE_DELETE)))
+                .on_disabled_hover_text(t(keys::HINT_FORCE_DELETE_PENDING));
+            if ui
+                .button(t(keys::BTN_REFRESH))
+                .on_hover_text(t(keys::HINT_REFRESH))
+                .clicked()
+            {
                 state.refresh();
             }
         });
@@ -42,7 +50,7 @@ fn search_box(ui: &mut Ui, state: &mut AppState) {
     let response = ui.add(
         TextEdit::singleline(&mut buffer)
             .id(search_id)
-            .hint_text("搜索名称 / 发布者 / 路径")
+            .hint_text(t(keys::HINT_SEARCH_BOX))
             .desired_width(SEARCH_WIDTH),
     );
     if response.changed() {
@@ -51,7 +59,7 @@ fn search_box(ui: &mut Ui, state: &mut AppState) {
     let has_query = !state.query_buffer.is_empty();
     if ui
         .add_enabled(has_query, egui::Button::new("\u{2715}"))
-        .on_hover_text("清空搜索（Esc）")
+        .on_hover_text(t(keys::HINT_CLEAR_SEARCH))
         .clicked()
     {
         state.clear_query();
@@ -63,25 +71,32 @@ fn search_box(ui: &mut Ui, state: &mut AppState) {
 fn filter_combo(ui: &mut Ui, state: &mut AppState) {
     let filter = state.view.filter();
     let current = match (filter.traced_only, filter.recent_only) {
-        (true, true) => "Traced+最近安装",
-        (true, false) => "Traced",
-        (false, true) => "最近安装",
-        (false, false) => "全部",
+        (true, true) => t(keys::LABEL_FILTER_TRACED_RECENT),
+        (true, false) => t(keys::LABEL_FILTER_TRACED),
+        (false, true) => t(keys::LABEL_FILTER_RECENT),
+        (false, false) => t(keys::LABEL_FILTER_ALL),
     };
     let mut choice = current;
     let combo = ComboBox::from_id_salt("filter-combo")
         .selected_text(choice)
         .show_ui(ui, |ui| {
-            for option in ["全部", "Traced", "最近安装"] {
+            for option in [
+                t(keys::LABEL_FILTER_ALL),
+                t(keys::LABEL_FILTER_TRACED),
+                t(keys::LABEL_FILTER_RECENT),
+            ] {
                 if ui.selectable_value(&mut choice, option, option).clicked() {
-                    state.set_filters(option == "Traced", option == "最近安装");
+                    state.set_filters(
+                        option == t(keys::LABEL_FILTER_TRACED),
+                        option == t(keys::LABEL_FILTER_RECENT),
+                    );
                 }
             }
         });
     // ComboBox 不自动带可访问名（kittest 无障碍检查会报缺名），显式补「筛选」。
-    combo
-        .response
-        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, "筛选"));
+    combo.response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::ComboBox, true, t(keys::LABEL_FILTER))
+    });
 }
 
 /// 排序下拉：字段切换保留当前方向（与表头点击互补）。
@@ -118,8 +133,8 @@ fn sort_combo(ui: &mut Ui, state: &mut AppState) {
             };
             if ui
                 .button(match flipped {
-                    SortDirection::Ascending => "改为升序",
-                    SortDirection::Descending => "改为降序",
+                    SortDirection::Ascending => t(keys::LABEL_SORT_ASCENDING),
+                    SortDirection::Descending => t(keys::LABEL_SORT_DESCENDING),
                 })
                 .clicked()
             {
@@ -135,15 +150,15 @@ fn sort_combo(ui: &mut Ui, state: &mut AppState) {
         });
     combo
         .response
-        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, "排序"));
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, t(keys::LABEL_SORT)));
 }
 
-/// 排序字段的中文标签。
+/// 排序字段的文案（键口径见 `docs/ARCHITECTURE.md` §15.6）。
 fn sort_label(field: SortField) -> &'static str {
     match field {
-        SortField::Name => "名称",
-        SortField::Size => "大小",
-        SortField::InstallDate => "安装日期",
-        SortField::UpdateDate => "更新日期",
+        SortField::Name => t(keys::LABEL_SORT_NAME),
+        SortField::Size => t(keys::LABEL_FIELD_SIZE),
+        SortField::InstallDate => t(keys::LABEL_FIELD_INSTALL_DATE),
+        SortField::UpdateDate => t(keys::LABEL_FIELD_UPDATE_DATE),
     }
 }
