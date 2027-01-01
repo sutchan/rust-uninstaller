@@ -22,6 +22,14 @@ pub mod widgets;
 pub use shell::show;
 
 #[cfg(test)]
+#[path = "tests_ids.rs"]
+mod tests_ids;
+
+#[cfg(test)]
+#[path = "tests_perf.rs"]
+mod tests_perf;
+
+#[cfg(test)]
 #[path = "tests_theme.rs"]
 mod tests_theme;
 

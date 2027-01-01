@@ -12,21 +12,21 @@ use uninstaller_core::types::config_view::SortDirection;
 use uninstaller_core::types::group::AppGroup;
 
 use crate::app::UiApp;
-use crate::test_fixture::{many_apps, sample_apps};
+use crate::test_fixture::sample_apps;
 
 /// egui/eframe 的字体图集与 accesskit 树按进程共享，多个 harness 并行会触发堆损坏
 /// （`STATUS_HEAP_CORRUPTION`），因此 kittest 用例在内部分串行执行。
 static HARNESS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// 取串行锁；前一个用例 panic 导致的毒化直接忽略。
-fn serialize() -> std::sync::MutexGuard<'static, ()> {
+pub(super) fn serialize() -> std::sync::MutexGuard<'static, ()> {
     HARNESS_LOCK
         .lock()
         .unwrap_or_else(|error| error.into_inner())
 }
 
 /// 构造带上中文字体与夹具条目的无窗口 harness（调用方需先 `serialize()`）。
-fn harness(apps: Vec<InstalledApp>) -> Harness<'static, UiApp> {
+pub(super) fn harness(apps: Vec<InstalledApp>) -> Harness<'static, UiApp> {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1200.0, 800.0))
         .build_eframe(move |cc| {
@@ -176,30 +176,4 @@ fn detail_fields_match_data_source_and_mark_estimated_size() {
     harness.get_by_label("Example Corp");
     harness.get_by_label(r"C:\Program Files\Example Studio");
     harness.get_by_label(&size);
-}
-
-#[test]
-fn search_presentation_stays_within_budget() {
-    let _guard = serialize();
-    let mut harness = harness(many_apps(10_000));
-    harness.run();
-    harness.get_by_role(Role::TextInput).focus();
-    harness.run();
-    harness.get_by_role(Role::TextInput).type_text("app 0042");
-    harness.run();
-    let elapsed = harness.state().state.last_query_ms;
-    let budget = if cfg!(debug_assertions) { 400.0 } else { 100.0 };
-    println!(
-        "profile={} SEARCH_10K_PRESENT_MS={elapsed:.1} budget={budget}",
-        if cfg!(debug_assertions) {
-            "dev"
-        } else {
-            "release"
-        }
-    );
-    assert!(elapsed > 0.0, "搜索计时必须被采集");
-    assert!(
-        elapsed <= budget,
-        "10k 搜索呈现 {elapsed:.1}ms 超出预算 {budget}ms"
-    );
 }

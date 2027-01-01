@@ -37,7 +37,7 @@
 6. **判据实测**（三件套环境变量 + `.tmp/dlltool` 入 PATH）：
 
 ```text
-A1 cargo test -p uninstaller-app -- --test-threads=1 → 42 passed / 0 failed（上轮 39 + gl_error 3）
+A1 cargo test -p uninstaller-app -- --test-threads=1 → 50 passed / 0 failed（T15 时 42，后加 theme 5 + id 审计 3，搜索预算用例拆出后仍计入）
 A2 cargo test -p uninstaller-platform                  → 18 passed / 0 failed（15 + gl 3）
 A3 cargo test -p uninstaller-core                      → 90 passed / 0 failed（首跑 89/1 failed：search_10k 在并行负载下超 100ms 预算，单跑与复跑均通过，判定为负载敏感的既有性能用例抖动）
 A4 cargo fmt --all -- --check                          → 退出 0
@@ -98,7 +98,15 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 | `crates/uninstaller-app/src/i18n/keys.rs` | 修改：GL 相关 10 个键常量 |
 | `crates/uninstaller-app/src/i18n/catalog_zh_cn.rs` | 修改：对应简中词条 |
 | `docs/ARCHITECTURE.md` | 修改：§15.1 OpenGL 行回写落点 + 「E-02 落点结论（T15）」注记 |
-| `docs/TASKS.md` | 修改：T15 状态改为「代码完成、ENV 判据受阻（D11）」 |
+| `crates/uninstaller-app/src/ui/theme.rs` | 新增：16 个 token 表、`parse_hex`、`apply`、测试期 WCAG 计算 |
+| `crates/uninstaller-app/src/ui/tests_theme.rs` | 新增：对比度阈值守卫 5 用例 |
+| `crates/uninstaller-app/src/ui/tests_ids.rs` | 新增：id 登记表审计 3 用例（33 项唯一 / 子集 / 真实接线） |
+| `crates/uninstaller-app/src/ui/tests_perf.rs` | 新增：搜索呈现预算用例（自 `tests_ui.rs` 拆出） |
+| `crates/uninstaller-app/src/ui/tests_ui.rs` | 修改：删除搜索预算用例、`serialize`/`harness` 改 `pub(super)`（205→179 行） |
+| `crates/uninstaller-app/src/ui/shell.rs` | 修改：首行接线 `theme::apply(ui.ctx())` |
+| `docs/UI-UX-SPEC.md` | 修改：§7.1 `border.strong` 色值 + 复核结论与待裁决项 |
+| `docs/QA-PLAN.md` | 修改：§6.11 逐 token 实测、§6.18 本机性能参考值 |
+| `docs/TASKS.md` | 修改：T15/T16 状态与判据实测记录 |
 | `docs/STATE.md` | 修改：重写为 T15 轮（本文件） |
 | `CHANGELOG.md` | 修改：`[Unreleased]` 增补 T15 新增/变更条目，修正 `config_io` 语言用例条目被截断的畸形行 |
 
