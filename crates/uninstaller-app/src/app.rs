@@ -20,6 +20,10 @@ pub struct UiApp {
     pub state: AppState,
     /// 数据根（`config.json` 与图标缓存所在目录）。
     pub data_root: PathBuf,
+    /// 渲染不可用现场（`GL_VERSION < 2.0` 或取不到版本时非空，界面切到独立错误页）。
+    pub gl_failure: Option<ui::gl_error::GlFailure>,
+    /// 是否已完成首帧 GL 检查（只查一次）。
+    gl_checked: bool,
 }
 
 impl UiApp {
@@ -35,7 +39,12 @@ impl UiApp {
             state.status = warning;
         }
         state.scan_on_start = true;
-        Self { state, data_root }
+        Self {
+            state,
+            data_root,
+            gl_failure: None,
+            gl_checked: false,
+        }
     }
 
     /// 离线入口（测试/夹具）：不访问注册表。
@@ -45,13 +54,57 @@ impl UiApp {
         Self {
             state: AppState::with_apps(apps),
             data_root: std::env::temp_dir().join("ru-offline"),
+            gl_failure: None,
+            gl_checked: true,
+        }
+    }
+
+    /// 首帧读 `GL_VERSION` 并判定（`docs/ARCHITECTURE.md` §6 的 OpenGL 行：启动早期解析主版本）。
+    ///
+    /// debug 构建可用环境变量 `RU_FORCE_GL_VERSION` 伪造版本串，用于人工复核错误界面。
+    fn check_gl(&mut self, frame: &eframe::Frame) {
+        self.gl_checked = true;
+        #[cfg(debug_assertions)]
+        let forced = std::env::var("RU_FORCE_GL_VERSION").ok();
+        #[cfg(not(debug_assertions))]
+        let forced: Option<String> = None;
+        let version = match forced {
+            Some(version) => version,
+            None => {
+                let Some(gl) = frame.gl() else {
+                    return;
+                };
+                use eframe::glow::HasContext;
+                // SAFETY: `gl` 是 eframe 当前帧的 GL 上下文句柄，调用发生在该上下文所在的渲染
+                // 线程、上下文必定 current（eframe 保证 `App::ui` 在渲染线程内被调用），且只
+                // 读取 `GL_VERSION` 字符串，不改变任何 GL 状态。
+                unsafe { gl.get_parameter_string(eframe::glow::VERSION) }
+            }
+        };
+        let failure = ui::gl_error::GlFailure::new(version);
+        if failure.is_unsupported() {
+            tracing::warn!(
+                gl_version = %failure.version_text(),
+                "OpenGL 版本不足 2.0，进入渲染不可用错误界面"
+            );
+            self.gl_failure = Some(failure);
         }
     }
 }
 
 impl eframe::App for UiApp {
     /// eframe 0.38 的根视图入口：把根 `Ui` 交给界面层布局。
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        if !self.gl_checked {
+            self.check_gl(frame);
+        }
+        if let Some(failure) = self.gl_failure.clone() {
+            // 渲染不可用：独占窗口的独立错误界面，不进入主界面（UI-UX-SPEC §5.1）。
+            let mut status = self.state.status.clone();
+            ui::gl_error::show(ui, &failure, &self.data_root, &mut status);
+            self.state.status = status;
+            return;
+        }
         if self.state.scan_on_start && !self.state.scanned {
             self.state.refresh();
         }

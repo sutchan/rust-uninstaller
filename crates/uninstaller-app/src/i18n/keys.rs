@@ -2,6 +2,14 @@
 //! 界面词条键常量（T14）：键只在 [`super::catalog_zh_cn`] 里定义一次，代码里一律引用这里，
 //! 避免手写字符串拼错（单测断言每个常量都能查到词条）。
 
+pub const BTN_SAVE_LOG: &str = "btn.save_log";
+
+pub const DIALOG_GL_LOG_HINT: &str = "dialog.gl_unsupported.log_hint";
+pub const DIALOG_GL_REASON: &str = "dialog.gl_unsupported.reason";
+pub const DIALOG_GL_SUGGEST_CLI: &str = "dialog.gl_unsupported.suggestion_cli";
+pub const DIALOG_GL_SUGGEST_DRIVER: &str = "dialog.gl_unsupported.suggestion_driver";
+pub const DIALOG_GL_SUGGEST_SESSION: &str = "dialog.gl_unsupported.suggestion_session";
+pub const DIALOG_GL_TITLE: &str = "dialog.gl_unsupported.title";
 pub const BANNER_READ_ONLY: &str = "banner.read_only";
 
 pub const BTN_BATCH_FORCE_DELETE: &str = "btn.batch_force_delete";
@@ -20,6 +28,7 @@ pub const BTN_REFRESH: &str = "btn.refresh";
 pub const BTN_REMOVE_ENTRY: &str = "btn.remove_entry";
 pub const BTN_UNINSTALL: &str = "btn.uninstall";
 
+pub const LABEL_GL_VERSION_UNKNOWN: &str = "label.gl_version_unknown";
 pub const LABEL_FILTER_ALL: &str = "label.filter.all";
 pub const LABEL_FILTER_RECENT: &str = "label.filter.recent";
 pub const LABEL_FILTER_TRACED: &str = "label.filter.traced";
@@ -113,6 +122,8 @@ pub const STATUS_ELEVATE_REQUESTED: &str = "status.elevate_requested";
 pub const STATUS_EXE_MISSING: &str = "status.exe_missing";
 pub const STATUS_FOLDER_FAILED: &str = "status.folder_failed";
 pub const STATUS_FOLDER_OPENED: &str = "status.folder_opened";
+pub const STATUS_LOG_SAVE_FAILED: &str = "status.log_save_failed";
+pub const STATUS_LOG_SAVED: &str = "status.log_saved";
 pub const STATUS_NEED_SELECTION: &str = "status.need_selection";
 pub const STATUS_REGISTRY_BLOCKED: &str = "status.registry_blocked";
 pub const STATUS_REGISTRY_FAILED: &str = "status.registry_failed";
@@ -129,6 +140,7 @@ pub const STATUS_URL_OPENED: &str = "status.url_opened";
 #[cfg(test)]
 pub const ALL: &[&str] = &[
     BANNER_READ_ONLY,
+    BTN_SAVE_LOG,
     BTN_BATCH_FORCE_DELETE,
     BTN_BATCH_UNINSTALL,
     BTN_CLEAR_SEARCH_SHORT,
@@ -143,6 +155,7 @@ pub const ALL: &[&str] = &[
     BTN_REFRESH,
     BTN_REMOVE_ENTRY,
     BTN_UNINSTALL,
+    LABEL_GL_VERSION_UNKNOWN,
     LABEL_FILTER_ALL,
     LABEL_FILTER_RECENT,
     LABEL_FILTER_TRACED,
@@ -151,6 +164,12 @@ pub const ALL: &[&str] = &[
     LABEL_GROUP_HIDDEN,
     LABEL_GROUP_STORE,
     LABEL_GROUP_SYSTEM,
+    DIALOG_GL_LOG_HINT,
+    DIALOG_GL_REASON,
+    DIALOG_GL_SUGGEST_CLI,
+    DIALOG_GL_SUGGEST_DRIVER,
+    DIALOG_GL_SUGGEST_SESSION,
+    DIALOG_GL_TITLE,
     HINT_BATCH_PENDING,
     HINT_CLEAR_SEARCH,
     HINT_FORCE_DELETE_PENDING,
@@ -230,6 +249,8 @@ pub const ALL: &[&str] = &[
     STATUS_EXE_MISSING,
     STATUS_FOLDER_FAILED,
     STATUS_FOLDER_OPENED,
+    STATUS_LOG_SAVE_FAILED,
+    STATUS_LOG_SAVED,
     STATUS_NEED_SELECTION,
     STATUS_REGISTRY_BLOCKED,
     STATUS_REGISTRY_FAILED,

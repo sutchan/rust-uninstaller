@@ -9,6 +9,7 @@ pub mod detail_panel;
 pub mod filter_bar;
 pub mod fonts;
 pub mod format;
+pub mod gl_error;
 pub mod group_switcher;
 pub mod ids;
 pub mod list;

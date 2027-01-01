@@ -1560,10 +1560,12 @@ anchor    = "pc:" + upper(ProductCode)            若存在 ProductCode / Appx P
 | `GetDpiForWindow`（per-monitor DPI v2） | ✗ | ✗ | ✓ | 编译期 + 运行期存在性 | 用 `GetDeviceCaps(LOGPIXELSX)` 系统 DPI（100%~200% 下可接受） |
 | `SHLoadIndirectString`（解析 `ms-resource:`） | ✓ | ✓ | ✓ | 编译期 | 显示 `PackageId.Name` |
 | `RegDeleteTreeW` | ✓（Vista+） | ✓ | ✓ | 编译期 | 自写递归删除（不推荐） |
-| OpenGL 渲染上下文（`glow`） | 需 **OpenGL ≥2.0** | ✓ | ✓ | 启动早期读 `glGetString(GL_VERSION)` 解析主版本 | 明确错误界面 + 建议（R-13），非静默失败 |
+| OpenGL 渲染上下文（`glow`） | 需 **OpenGL ≥2.0** | ✓ | ✓ | 启动早期读 `glGetString(GL_VERSION)` 解析主版本（落点 `platform::gl::parse_gl_version`/`supports_required`，`app::UiApp::check_gl` 首帧调用；debug 构建可用 `RU_FORCE_GL_VERSION` 伪造版本串复核） | 明确错误界面 + 建议（R-13），非静默失败；界面落点 `app::ui::gl_error`，独占窗口，三项建议 +「保存日志」写 `<data_root>/logs/gl-error.log` |
 | 托盘 Shell 通知区域（`tray-icon`） | 待 M4 验证 | ✓ | ✓ | M4 最小样例实机验证 | 无托盘，仅主窗口（R-13） |
 
 > 探测结果缓存于 `PlatformCapabilities`，写入 `log-viewer` 头部与日志（便于排障）；探测**不得**以版本号字符串比较代替（ADR-010）。
+
+> **E-02 落点结论（T15，2027-01-01）**：GL 早检落在 `platform::gl`（纯版本串解析，`#![forbid(unsafe_code)]` 之外但无 unsafe）+ `app::UiApp::check_gl`（首帧 `frame.gl()` 取 `GL_VERSION`）+ `app::ui::gl_error`（独立错误界面）。判定规则：解析失败或主版本 < 2 即视为不可用（不静默放过）；命中后不进入主界面、不白屏、不静默退出，界面给出三项建议（更新显卡驱动 / 改用本机会话 / 使用 CLI 参数）与「保存日志」。Win7 SP1 / RDP 的 ENV-01~04 真机记录仍受 D11（快照 VM 不可用）阻塞，不记为通过。
 
 ### 15.6 错误码最小集与 i18n 键命名规则
 

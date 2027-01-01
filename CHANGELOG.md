@@ -13,10 +13,14 @@
 
 ### 新增
 
+- 新增 OpenGL 能力探测 `crates/uninstaller-platform/src/gl.rs`（T15）：`parse_gl_version(raw)` 从 `glGetString(GL_VERSION)` 原文（如 `4.6.0 NVIDIA 512.15`）取 `(major, minor)`，`supports_required(major, minor)` 以 `MIN_MAJOR = 2` 为门槛；带 3 个单测（含 `1.1.0` 判为不可用）。
+- 新增渲染不可用独立错误界面 `crates/uninstaller-app/src/ui/gl_error.rs`（T15，`docs/UI-UX-SPEC.md` §5.1）：`GlFailure`（原始版本串 + 解析结果，解析失败也视为不可用、不静默放过）与 `show()` 渲染标题、检测到的版本、三项建议（更新显卡驱动 / 改用本机会话 / 使用 CLI 参数）与「保存日志」按钮，日志写 `<data_root>/logs/gl-error.log`；带 3 个单测（1.1 不可用 / 4.6 可用、版本取不到视为不可用、日志落盘并回提示路径）。
+- 新增 app 首帧 GL 早检 `UiApp::check_gl`（T15）：命中后窗口独占错误界面、不进入主界面（无白屏、无静默退出）；debug 构建可用环境变量 `RU_FORCE_GL_VERSION` 伪造版本串以复核错误界面。
+- 新增 i18n 词条 `dialog.gl_unsupported.{title,reason,log_hint,suggestion_driver,suggestion_session,suggestion_cli}`、`btn.save_log`、`label.gl_version_unknown`、`status.log_saved`、`status.log_save_failed`（T15）。
 - 新增界面文案基线 `crates/uninstaller-app/src/i18n/`（T14）：`mod.rs` 的 `t()`/`tf()`（`{0}`/`{1}` 位置占位符）与回退链（自身 → `zh-CN`；命中非首选语言记 Debug，整链缺失显示键名并记 Warn）、`keys.rs` 键常量登记、`catalog_zh_cn.rs` 简中词条表、`tests.rs` 的 7 个用例（键域合规、词条完整性、占位符替换、回退、`src/ui/**` 无硬编码中文的源码扫描）；键结构 `<域>.<对象>.<动作或状态>`、域前缀限定 `docs/ARCHITECTURE.md` §15.6 的 12 个固定域。
 - 新增列表行右键菜单 `crates/uninstaller-app/src/ui/list/row_menu.rs`（T13 收尾）：四项跳转与详情面板按钮、Ctrl+R/E/W/G 共用 `state::actions::Jump`，只读模式按 AC-13-2 只置灰注册表项并给原因 tooltip。
 - 新增 app 层 kittest 用例 `detail_fields_match_data_source_and_mark_estimated_size`（AC-03-3）：`app-version` 等于数据源版本、发布者与安装路径真实渲染、估算大小带 `≈` 标记。
-- 新增 `state/config_io.rs` 用例 `invalid_language_falls_back_to_zh_cn_with_hint`（AC-09-1）：
+- 新增 `state/config_io.rs` 用例 `invalid_language_falls_back_to_zh_cn_with_hint`（AC-09-1）：写入 `{"language":"zh-cn"}` 后加载应回 `Language::ZhCn` 并给出回退提示。
 - 新增平台跳转层 `crates/uninstaller-platform/src/shell.rs`（T13）：`open_url`（仅 `http`/`https`）、`open_folder`（资源管理器定位）、`open_registry`（`regedit.exe` + `Computer\` 前缀）、`relaunch_elevated`（`ShellExecuteW` 的 `runas`），全部经 `ShellExecuteW` 且不拼 `cmd /c`；失败码映射沿用 `op.access_denied`/`op.not_found`/`runas` 取消 → `op.cancelled`；纯逻辑（URL 方案校验、注册表显示路径、Google 查询串编码）独立成函数并带 3 个单测。
 - 新增应用动作判定层 `crates/uninstaller-app/src/state/actions.rs`（T13）：`Jump{Registry,Folder,Website,Google}` + `resolve`（只读拦截 / 缺数据 / URL 校验）+ `execute`（失败降级为复制来源键·路径·链接）+ `run`（状态栏反馈 + 剪贴板），详情面板按钮与 Ctrl+R/E/W/G 共用同一枚举；带 5 个单测。
 - 新增应用配置落盘 `crates/uninstaller-app/src/state/config_io.rs`（T13）：`<data_root>/config.json` 读取复用 core `parse_config_json`（默认值 + patch 合并、schema 校验、枚举回退），写入用「临时文件 + rename」；文件缺失静默用默认值、解析失败回退默认并提示稳定错误码；`UiApp::on_exit` 先 `view.persist_into(&mut config)` 再落盘，收口 AC-02-3「排序字段/方向/列宽重启后保持」；带 3 个单测。
@@ -40,6 +44,7 @@
 
 ### 变更
 
+- `docs/ARCHITECTURE.md`：§15.1 平台能力矩阵的 OpenGL 行回写 **E-02 落点结论**（`platform::gl` + `app::UiApp::check_gl` + `app::ui::gl_error`，含 debug 复核入口与日志路径）；`docs/TASKS.md` 的 T15 状态改为「代码完成，ENV-01~04 受 D11 阻塞（不记为通过）」；`docs/STATE.md` 重写为 T15 轮（2027-01-01）。
 - 界面文案来源统一（T14）：`ui/{shell,toolbar,filter_bar,banner,status_bar,detail_panel,format}.rs`、`ui/list/{app_list,row_menu,columns}.rs`、`state/{actions,config_io,scan_bridge}.rs` 的全部用户可见文案改由 `i18n::t()`/`tf()` 取词条；`state/actions.rs` 的 `Plan::Missing` 由成品文案改为携带词条键，`execute` 时才取文案（判定层保持纯函数）；分组与筛选词条统一落在 `label.group.*`/`label.filter.*` 域下。
 - `state/config_io.rs` 的 `load_config` 改为遍历 core `ParsedConfig.issues` 并按 `ConfigIssue.level` 记日志（`config.language_invalid` 记 Warn 并在状态栏提示「语言值非法，已回退 zh-CN」），字段级回退不再静默。
 - `docs/TASKS.md`：T09/T13/T14 按归档规则移入 §3 已完成区（附判据实测记录），T11 备注「配置落盘已由 T13 闭合，仅剩真机重启复跑」；`docs/STATE.md` 重写为 T14 轮（2027-01-01）。产品版本 `0.1.0` 与 build `2612301639` 不变（M1 未发版）。

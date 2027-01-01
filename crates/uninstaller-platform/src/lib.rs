@@ -15,6 +15,8 @@ pub mod capabilities;
 #[cfg(all(windows, feature = "sqlite"))]
 pub mod db;
 #[cfg(windows)]
+pub mod gl;
+#[cfg(windows)]
 pub mod icons;
 #[cfg(windows)]
 pub mod registry;
