@@ -81,7 +81,7 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 
 - **需主理人**：① 确认 T15 归档口径（当前按「代码完成、ENV 判据受阻」留在 §5 进行区，未移入 §3）；② 是否安装 **Windows SDK**（解 `rc.exe` manifest 嵌入 + `--features sqlite` 头文件 + GATE-04/05）与 **MSVC `lib\x86` 组件**（解 B2/B4 i686）——两项均为系统级安装需授权；③ 确认 §6.18 本机参考值是否可作为 M1 基线报告的首个参考点（当前标注"非基准机，不作验收"）。
 - **需 QA**：T13/T14/T15/T16 独立验收——`state/actions.rs` 5 个单测、`state/config_io.rs` 4 个单测、i18n 8 用例、`ui/gl_error.rs` 3 个单测、`ui/theme.rs` 对比度 5 用例、`ui/tests_ids.rs` 3 用例、GL 早检在真机（GL ≥ 2.0）下不误触发、AC-03-1/03-2/03-3、AC-09-1、AC-13-2/13-3 与 R-13 口径；**待裁决**：`border.default` 装饰性豁免是否接受（若要求行分隔线也达 3:1，需加深到约明 `#868B94`/暗 `#737B89`）。
-- **需架构师**：`docs/ARCHITECTURE.md` §3 模块表已补 `platform::gl`、`app::i18n`、`app::ui::gl_error`、`state/{actions,config_io}`，§15.6 已补规则 7，`docs/API-REFERENCE.md` §8/§6.3 已同步（本轮闭合）；**剩余**：§4.2 文件树补 `ui/{theme,gl_error,tests_*}.rs` 与 `platform/gl.rs`（§3 模块表已含 `ui/theme`）。
+- **需架构师**：`docs/ARCHITECTURE.md` §3 模块表已补 `platform::gl`、`app::i18n`、`app::ui::gl_error`、`state/{actions,config_io}`，§15.6 已补规则 7，**§4.2.1 已补「M1 落地与蓝图的差异」表**（`platform/gl.rs`、`ui/{theme,gl_error,tests_*}.rs`、`app/i18n/`、`ui/list/row_menu.rs`、`state/{actions,config_io}.rs`），`docs/API-REFERENCE.md` §8/§6.3 已同步——架构回写项已全部闭合。
 - **下一轮工程师任务**：M1 剩余判据全部依赖外部环境（D11 的 ENV-01~16 快照 VM、Windows SDK 的 `rc.exe`、MSVC `lib\x86`、`profiler_builtins`），解阻前不再新增功能；解阻顺序建议为 ① Windows SDK（同时解 manifest 嵌入、`--features sqlite`、GATE-04/05）→ ② MSVC `lib\x86`（解 B2/B4）→ ③ Win7/ENV 冒烟 → ④ T16 出口门禁与 `0.2.0` 升版。**x64 两模式已可构建可运行**，manifest 补齐后 B1/B3 即可闭环。
 - **版本**：保持 `0.1.0` / `V0.1.0· build 2612301639` **不升版**，T16 通过时统一升 `0.2.0`。
 

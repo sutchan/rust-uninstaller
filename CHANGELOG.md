@@ -78,6 +78,8 @@
 
 ### 文档
 
+- 补 `docs/ARCHITECTURE.md` §4.2.1「M1 落地与蓝图的差异」表：登记 `platform/gl.rs`、`app/ui/theme.rs`（蓝图原列 `src/theme/mod.rs`）、`ui/gl_error.rs`、`app/ui/{tests_ui,tests_perf,tests_ids,tests_theme}.rs`、`ui/list/row_menu.rs`、`state/{actions,config_io}.rs` 与 `app/i18n/` 的实际落点，架构回写项闭合。
+
 - 新增 `docs/PROJECT-KICKOFF.md`：项目启动规格书，汇编产品、架构、QA 三维度审查结论，覆盖项目目标与核心功能范围、目标用户与使用场景、关键需求与验收标准、交付物及其优先级、技术约束与限制条件、阶段划分与里程碑时间预期、探索性任务与风险点、输出要求与可交付完成度；如实列出 M1 开工前的 P0 阻塞 B-01~B-10、新发现技术矛盾 N-01~N-07 与待裁决项（Q-11 权限模型两案并列、便携零注册表例外、partial_path 处置、超时默认动作、Q-04/06/07/08）。产品版本 `0.1.0` 与 build `2612301639` 不变，属 M0 文档基线内补记。
 - 同步 `README.md` 文档索引与按角色阅读路径（新增 `docs/PROJECT-KICKOFF.md`，`docs/` 文档数由 12 份更新为 13 份）。
 - 新增 `docs/TASKS.md`（执行约定，唯一任务清单）：按用户裁决 D1=B 生成 M0~M6 任务清单——M1 开工解阻 T01~T06、M1 工程落地 T07~T16、M2~M6 粗粒度 T18~T22，已完成区归档 T17「M0 收口」；每条给出对应需求/门禁编号（`FR`/`NFR`/`AC`/`R`/`E`/`B`/`N`/`GATE`）、可核对验收判据、前置依赖与状态，并登记待裁决事项 D1~D12（D1=B 与 D9 已裁决，D2~D8、D10~D12 待拍板）。

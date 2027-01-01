@@ -389,6 +389,19 @@ docs/
   CLI-REFERENCE.md  API-REFERENCE.md  USER-GUIDE.md  EXAMPLES.md  FAQ.md
 ```
 
+#### 4.2.1 M1 落地与蓝图的差异（实际文件名以此为准）
+
+| 实际文件 | 蓝图对应项 | 说明 |
+| --- | --- | --- |
+| `crates/uninstaller-platform/src/gl.rs` | 蓝图无 | T15 的 OpenGL 能力探测（`MIN_MAJOR = 2`、`parse_gl_version`、`supports_required`），对应 §15.1 OpenGL 行的 E-02 落点 |
+| `crates/uninstaller-app/src/ui/theme.rs` | `src/theme/mod.rs`（蓝图列为独立 `theme` 模块） | 实际作为 `ui` 子模块落地（16 个明/暗 token + `apply` 写 `ctx.global_style()`），避免 M1 多一个顶层模块 |
+| `crates/uninstaller-app/src/ui/gl_error.rs` | 蓝图无 | 渲染不可用独立错误界面（容器 id `gl-error-screen`，**不入** `ids::ALL`） |
+| `crates/uninstaller-app/src/i18n/{mod,keys,catalog_zh_cn,tests}.rs` | 蓝图把 i18n 列在 `uninstaller-core` | M1 的界面文案表落在 app 层（core 的 `i18n` 只保留 `Locale`/回退链/校验），见 §15.6 规则 7 |
+| `crates/uninstaller-app/src/ui/{tests_ui,tests_perf,tests_ids,tests_theme}.rs` | 蓝图未列测试文件 | 按用途拆分：查询型断言 / 性能预算 / id 审计 / 对比度守卫（§4.3 的测试文件规则） |
+| `crates/uninstaller-app/src/ui/list/row_menu.rs` | 蓝图未列 | 列表行右键菜单（四项跳转 + Ctrl 快捷键共用 `state::actions::Jump`） |
+| `crates/uninstaller-app/src/state/{actions,config_io}.rs` | 蓝图只列 `app_state`/`scan_bridge`/`tasks`/`db_actor` | `actions`：跳转判定与执行；`config_io`：`config.json` 读写（临时文件 + rename） |
+| `crates/uninstaller-app/src/ui/widgets/virtual_list.rs` + `ui/list/{app_list,columns}.rs` | `src/ui/list/app_list.rs` / `widgets/virtual_list.rs` | 蓝图一致，无差异（列出以免误判为新增） |
+
 ### 4.3 文件规模与拆分规则
 
 - **所有源代码文件单文件超过 200 行必须拆分**（按职责/关注点提取子模块——UI 抽子组件与常量、逻辑文件抽纯函数与校验器），拆分**保持公开 API 稳定**（只搬移实现，不改外部导出的签名与行为）；**无例外**，不设 400 行之类的上限放宽条款。文档（`.md`）不在此规则内。
