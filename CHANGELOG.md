@@ -46,6 +46,7 @@
 
 ### 变更
 
+- 构建矩阵 B1/B3 解阻（2027-01-01）：本机仅有 MSVC BuildTools 14.44.35207（Hostx64 + `lib\x64`、无 Windows SDK），以 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER` + `LINK=/LIBPATH:` + `RUSTFLAGS="-C target-feature=+crt-static"` 组合使 `x86_64-pc-windows-msvc` 可链接——**B1 构建并冒烟通过**（`reports/artifact/rust-uninstaller-0.1.0-msvc-installed.exe`，10 887 680 B，sha256 `6d02aea5…98fe1`，启动窗口 1100×720 且 353 条真实数据）、**B3 便携模式构建通过**；B2/B4（i686）因缺 MSVC `lib\x86` 报 `LNK2001: _memcpy` 受阻、`--features sqlite` 因缺 UCRT/SDK 头（`C1034: stdarg.h`）仍受阻；两产物因缺 `rc.exe` 未嵌入 manifest/图标，故 manifest 断言不成立、B1~B4 整体记「部分通过、不记为通过」。实测记录回写 `docs/QA-PLAN.md` §3.3、`docs/TASKS.md` T16、`docs/STATE.md`。
 - `crates/uninstaller-app/src/ui/` 的测试按用途拆分：`tests_ui.rs`（查询型断言，搜索呈现预算用例移出后由 205 行降到 179 行，回到 ≤200 红线内）、`tests_perf.rs`（性能预算）、`tests_ids.rs`（id 审计）、`tests_theme.rs`（对比度）；`tests_ui.rs` 的 `serialize`/`harness` 改为 `pub(super)` 供兄弟测试模块复用。
 - `docs/QA-PLAN.md` §6.18：补 M1 本机性能参考值（release 冷启动 3 轮 3111/1420/1800ms、阶段 A `STAGE_A_10K_P95_MS=1881`、搜索呈现 `SEARCH_10K_PRESENT_MS=7.0`），并标注「非基准机 ENV-06，不作验收通过」。
 - `docs/UI-UX-SPEC.md` §7.1：`border.strong` 色值按 TC-THEME-005 复核结果改为明 `#7F858F`、暗 `#7A8290`，并补复核结论与待裁决项；`docs/QA-PLAN.md` §6.11 记录逐 token 实测值与处置。

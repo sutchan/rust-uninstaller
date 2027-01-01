@@ -6,7 +6,7 @@
 | 产品版本 | `0.1.0` |
 | 版本展示 | `V0.1.0· build 2612301639` |
 | 文档状态 | 基线已确认（执行约定：接力执行的当前状态，只保留最近一轮） |
-| 当前里程碑 / 阶段 | **M1 工程落地**（`v0.2.0`，未发布）；阶段：工程师落码轮（T15）——Win7/RDP/GL 早检**代码落点**（`platform::gl` + 首帧 `check_gl` + `ui::gl_error` 独立错误界面），并回写 E-02 落点结论；T09/T12/T13/T14 已完成，T07/T08/T10 代码完成、环境判据受阻未闭，T11 仅剩真机重启复跑，T15 真机记录受阻（D11），T16 未开始 |
+| 当前里程碑 / 阶段 | **M1 工程落地**（`v0.2.0`，未发布）；阶段：工程师落码轮（T15/T16）——T16 出口门禁自检已跑可执行项，**构建矩阵 B1/B3 解阻通过（x64 安装/便携两模式可构建可运行）**，B2/B4 与 manifest 嵌入仍受外部环境阻塞；T09/T12/T13/T14 已完成，T07/T08/T10 代码完成、环境判据受阻未闭，T11 仅剩真机重启复跑，T15 真机记录受阻（D11），T16 进行中 |
 | 本轮日期 | 2027-01-01 |
 | 责任人 | 主理人（裁决与版本）；执行者（更新本文件） |
 | 关联文档 | `PROMPT.md`、`docs/TASKS.md`、`docs/ROADMAP.md`、`docs/PRD.md`、`docs/IMPLEMENTATION-SPEC.md`、`docs/ARCHITECTURE.md`、`docs/QA-PLAN.md`、`docs/PROJECT-KICKOFF.md` |
@@ -50,7 +50,8 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 9. **文档回写（本轮同时闭合待架构师事项）**：`docs/ARCHITECTURE.md` §3 模块表补 `platform::gl`、`app::i18n`、`app::ui::gl_error` 与 `state/{actions,config_io}` 说明；§15.6 补规则 7「M1 只落 zh-CN 词条表」；`docs/API-REFERENCE.md` §8 映射表补同三项、§6.3 补第 6 条；根 `Cargo.toml` 去掉重复的 `Win32_UI_Shell` feature 行（该 feature 本就在 §15.1 清单内，T13 的 `ShellExecuteW`/`CommandLineToArgvW` 无需新增 feature）。
 10. **TC-THEME-005 对比度复核（T16 判据，本轮闭合可执行部分）**：新增 `crates/uninstaller-app/src/ui/theme.rs`（16 个 token 表 + `parse_hex` + WCAG `relative_luminance`/`contrast_ratio`（测试期）+ `apply` 把 token 写入 `ctx.global_style()`，幂等，不改布局间距）与 `ui/tests_theme.rs`（5 用例：token 可解析、文本 12 组 ≥4.5、`border.strong` ≥3、`border.default` 装饰性 ≥1.3 且弱于 strong、`apply` 幂等）；`ui/shell.rs` 首行接线 `theme::apply(ui.ctx())`。**实测**：文本类全达标（明最低 5.81、暗最低 5.78），`border.default` 明/暗 1.42/1.41、`border.strong` 原值 1.97/2.04 不达 3:1 → 按 §7.1 规则把 `border.strong` 改为明 `#7F858F`/暗 `#7A8290`（3.71/4.17），`border.default` 判为装饰性 hairline 保持原值（豁免口径待 QA/主理人确认），`state.disabled_*` 按禁用控件豁免；三处结论已回写 `docs/UI-UX-SPEC.md` §7.1 与 `docs/QA-PLAN.md` §6.11。截图复核暗色首屏与改前一致，无回归。
 11. **§6.18 性能基线（本机参考值）**：release 产物 `reports/artifact/rust-uninstaller-0.1.0.exe` 进程启动到主窗口出现 3 轮 = `3111 / 1420 / 1800 ms`（首次 3111ms，中位 1800ms），优于 TC-PERF-002 的首次无缓存 ≤8s 放宽线；`apps_cache` 未启用故 TC-PERF-001 的缓存命中 P95 无数据；已记录 `docs/QA-PLAN.md` §6.18 注记并标明「非基准机 ENV-06，不作验收通过」。
-12. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
+12. **构建矩阵 B1/B3 解阻（T16 判据，本轮新增）**：本机只有 MSVC BuildTools 14.44.35207（Hostx64 + `lib\x64`，**无 Windows SDK/UCRT**）。放弃 `RUSTFLAGS` 传 `/LIBPATH`（带空格路径会报 `multiple input filenames provided`），改用 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=<BuildTools>\Hostx64\x64\link.exe` + `LINK=/LIBPATH:"…\lib\x64"` + `RUSTFLAGS="-C target-feature=+crt-static"`（覆盖 `.cargo/config.toml` 的同名设置）：**B1 构建成功**（10 887 680 B，`hwnd` 非 0、标题 `rust-uninstaller 0.1.0`，覆盖 `reports/artifact/rust-uninstaller-0.1.0-msvc-installed.exe`，sha256 `6d02aea5…98fe1`），**B3 便携模式构建成功**（`--no-default-features --features manifest-portable`，2m44s）。**仍缺**：`embed-resource` 因缺 `rc.exe`/`windres` 跳过资源编译，manifest 与图标未嵌入（B1/B3 的 manifest 断言不成立，故整体记「部分通过」）；i686（B2/B4）链接报 `LNK2001: 无法解析的外部符号 _memcpy`，根因是 MSVC 未装 `lib\x86`；`--features sqlite` 加 `CC=cl.exe` 后仍报 `sqlite3.c(356): fatal error C1034: stdarg.h: 不包括路径集`，确认根因是缺 UCRT/SDK 头文件。明细已写 `docs/QA-PLAN.md` §3.3 与 `docs/TASKS.md` T16。
+13. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
 
 ---
 
@@ -68,7 +69,7 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 10. **`clippy::undocumented_unsafe_blocks` 也在 `-D warnings` 下生效**：app crate 未 deny 该 lint，但 workspace 级 `-D warnings` 会把缺 `// SAFETY:` 的 `unsafe` 块判成 error（`gl.get_parameter_string` 首帧调用即此坑）。
 11. **core 的 `search_10k_entries_meets_100ms_budget` 对负载敏感**：与其它用例并行时会偶发超 100ms（本轮首跑 99ms 边缘失败），复跑与单跑均通过；判据以 `cargo test -p uninstaller-core --release` 的 `SEARCH_10K_P95_MS` 为准。
 12. **`apps_cache` SQLite 端不可编译验证（阻塞 T10 的 B-04 运行判据）**：`--features sqlite` 下 `libsqlite3-sys` bundled 构建需 `cl.exe`，该 feature 默认关闭。
-13. **MSVC 链接不可用**：两套 MSVC 工具集均无 Windows SDK 10，`x86_64-pc-windows-msvc` 不可链接；仅能 `cargo check`。
+13. **MSVC 链接需手工指定 linker 与 LIBPATH**：本机无 Windows SDK，但 `rustc` 的 msvc std 自带所需 import libs，只要 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER` 指向 BuildTools 的 `Hostx64\x64\link.exe`、`LINK=/LIBPATH:"…\lib\x64"`、`RUSTFLAGS` 带 `+crt-static`（否则覆盖 config 导致 CRT 冲突），x64 可链接成功；**i686 不可链接**（缺 `lib\x86`，报 `_memcpy` 未解析）；`rc.exe` 缺失导致 manifest/图标一律未嵌入。
 14. **覆盖率不可实测（GATE-04 降级 ③）**：`cargo llvm-cov` 报 `error[E0463]: can't find crate for profiler_builtins`，**不得记为通过**。
 15. **kittest / app 测试口径**：`cargo test -p uninstaller-app` 既定 `-- --test-threads=1`；platform 侧测试可并行。
 16. **文件行数红线**：`crates/uninstaller-core/src/provider.rs` 恰 200 行、`crates/uninstaller-app/src/i18n/catalog_zh_cn.rs` 152 行逼近——再加词条前先按域拆分（§15.6 规则 6 允许 `catalog_zh_cn/<domain>.rs`）。
@@ -78,10 +79,10 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 
 ## 4. 下一步
 
-- **需主理人**：① 确认 T15 归档口径（当前按「代码完成、ENV 判据受阻」留在 §5 进行区，未移入 §3）；② 是否安装 Windows SDK 解阻 `--features sqlite`、`cargo llvm-cov` 与 MSVC 链接（D11）；③ 确认 §6.18 本机参考值是否可作为 M1 基线报告的首个参考点（当前标注"非基准机，不作验收"）。
+- **需主理人**：① 确认 T15 归档口径（当前按「代码完成、ENV 判据受阻」留在 §5 进行区，未移入 §3）；② 是否安装 **Windows SDK**（解 `rc.exe` manifest 嵌入 + `--features sqlite` 头文件 + GATE-04/05）与 **MSVC `lib\x86` 组件**（解 B2/B4 i686）——两项均为系统级安装需授权；③ 确认 §6.18 本机参考值是否可作为 M1 基线报告的首个参考点（当前标注"非基准机，不作验收"）。
 - **需 QA**：T13/T14/T15/T16 独立验收——`state/actions.rs` 5 个单测、`state/config_io.rs` 4 个单测、i18n 8 用例、`ui/gl_error.rs` 3 个单测、`ui/theme.rs` 对比度 5 用例、`ui/tests_ids.rs` 3 用例、GL 早检在真机（GL ≥ 2.0）下不误触发、AC-03-1/03-2/03-3、AC-09-1、AC-13-2/13-3 与 R-13 口径；**待裁决**：`border.default` 装饰性豁免是否接受（若要求行分隔线也达 3:1，需加深到约明 `#868B94`/暗 `#737B89`）。
 - **需架构师**：`docs/ARCHITECTURE.md` §3 模块表已补 `platform::gl`、`app::i18n`、`app::ui::gl_error`、`state/{actions,config_io}`，§15.6 已补规则 7，`docs/API-REFERENCE.md` §8/§6.3 已同步（本轮闭合）；**剩余**：§4.2 文件树补 `ui/{theme,gl_error,tests_*}.rs` 与 `platform/gl.rs`（§3 模块表已含 `ui/theme`）。
-- **下一轮工程师任务**：M1 剩余判据全部依赖外部环境（D11 的 ENV-01~16 快照 VM、Windows SDK、`profiler_builtins`），解阻前不再新增功能；解阻顺序建议为 ① Windows SDK（同时解 B1~B4、`--features sqlite`、GATE-04/05）→ ② Win7/ENV 冒烟 → ③ T16 出口门禁与 `0.2.0` 升版。
+- **下一轮工程师任务**：M1 剩余判据全部依赖外部环境（D11 的 ENV-01~16 快照 VM、Windows SDK 的 `rc.exe`、MSVC `lib\x86`、`profiler_builtins`），解阻前不再新增功能；解阻顺序建议为 ① Windows SDK（同时解 manifest 嵌入、`--features sqlite`、GATE-04/05）→ ② MSVC `lib\x86`（解 B2/B4）→ ③ Win7/ENV 冒烟 → ④ T16 出口门禁与 `0.2.0` 升版。**x64 两模式已可构建可运行**，manifest 补齐后 B1/B3 即可闭环。
 - **版本**：保持 `0.1.0` / `V0.1.0· build 2612301639` **不升版**，T16 通过时统一升 `0.2.0`。
 
 ---
@@ -105,8 +106,8 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 | `crates/uninstaller-app/src/ui/tests_ui.rs` | 修改：删除搜索预算用例、`serialize`/`harness` 改 `pub(super)`（205→179 行） |
 | `crates/uninstaller-app/src/ui/shell.rs` | 修改：首行接线 `theme::apply(ui.ctx())` |
 | `docs/UI-UX-SPEC.md` | 修改：§7.1 `border.strong` 色值 + 复核结论与待裁决项 |
-| `docs/QA-PLAN.md` | 修改：§6.11 逐 token 实测、§6.18 本机性能参考值 |
-| `docs/TASKS.md` | 修改：T15/T16 状态与判据实测记录 |
+| `docs/QA-PLAN.md` | 修改：§3.3 M1 构建矩阵实测（B1/B3 通过、B2/B4 与 manifest 受阻）、§6.11 逐 token 实测、§6.18 本机性能参考值 |
+| `docs/TASKS.md` | 修改：T15/T16 状态与判据实测记录（含构建矩阵实测） |
 | `docs/STATE.md` | 修改：重写为 T15 轮（本文件） |
 | `CHANGELOG.md` | 修改：`[Unreleased]` 增补 T15 新增/变更条目，修正 `config_io` 语言用例条目被截断的畸形行 |
 
