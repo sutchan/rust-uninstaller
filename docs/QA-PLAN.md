@@ -534,6 +534,8 @@ tests/fixtures/
 | TC-THEME-005 | — | 明/暗主题下逐 token 计算对比度（正文/背景、大字号、非文本控件边界、焦点环） | 正文 ≥4.5:1；大号文字 ≥3:1；控件边界与焦点环 ≥3:1；不达标则调整色值（不改 token 语义）并记录结论 | UI / UI-UX-SPEC §7.1 注 / R-07 / M1 |
 | TC-THEME-006 | Windows 高对比度主题开启 | 启动并浏览各界面 | 使用系统色、禁用自定义 token；`risk-badge` 仍带文本标签（不依赖颜色）；无对比度丢失 | UI / UI-UX-SPEC §9 / R-07 / M5 |
 
+> **TC-THEME-005 实测记录（2027-01-01，工程自检；QA 复验待做）**：公式为 WCAG 相对亮度 `(L1+0.05)/(L2+0.05)`，落码 `crates/uninstaller-app/src/ui/theme.rs` + 单测 `ui/tests_theme.rs`（5 个用例，`cargo test -p uninstaller-app -- --test-threads=1` 47 passed）。**文本类 12 组全部 ≥4.5**：明色最低 `text.muted`/`bg.surface` = 5.81、`text.secondary`/`bg.surface` = 8.02、`text.primary`/`bg.surface` = 17.08；暗色最低 `state.danger`/`bg.surface` = 5.78、`text.muted`/`bg.surface` = 6.19、`text.primary`/`bg.surface` = 13.15；`accent.on_primary`/`accent.primary` 明 6.09 / 暗 7.68。**非文本边界原值不达标**：`border.default` 明 1.42 / 暗 1.41，`border.strong` 明 1.97 / 暗 2.04 → 按「调整色值、不改 token 语义」把 `border.strong` 改为明 `#7F858F`（3.71 vs surface、3.43 vs base）、暗 `#7A8290`（4.17 / 4.59），并回写 `docs/UI-UX-SPEC.md` §7.1。`border.default` 判定为装饰性 hairline（WCAG 1.4.11 不适用，单测要求 ≥1.3 且弱于 `border.strong`）；`state.disabled_fg`/`state.disabled_bg`（明 2.59、暗 3.08）按 1.4.3 禁用控件豁免。**未闭合**：`border.default` 豁免口径需 QA/主理人确认；高对比度模式（TC-THEME-006）与真机 DPI 复核属 M5。
+
 ### 6.12 TRACE 安装追踪器（FR-10）
 
 | 用例 ID | 前置条件 | 步骤 | 预期结果 | 关联 |

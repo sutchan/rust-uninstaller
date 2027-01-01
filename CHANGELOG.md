@@ -13,6 +13,7 @@
 
 ### 新增
 
+- 新增主题 token 与对比度复核 `crates/uninstaller-app/src/ui/theme.rs`（T16 的 TC-THEME-005）：16 个 token 表（明/暗两套，值与 `docs/UI-UX-SPEC.md` §7.1 对齐）、`parse_hex`、WCAG `relative_luminance`/`contrast_ratio`（测试期）与 `apply`（把 token 写入 `ctx.global_style()`，幂等、不改布局间距），`ui/shell.rs` 首行接线；单测 `ui/tests_theme.rs` 5 个用例守卫阈值（文本 ≥4.5、`border.strong` ≥3、`border.default` 装饰性 ≥1.3）。复核结论：文本 12 组全达标；`border.strong` 由 `#B4B9C1`/`#4A525E` 加深为 `#7F858F`/`#7A8290` 以达 3:1，`border.default` 判为装饰性 hairline。
 - 新增 OpenGL 能力探测 `crates/uninstaller-platform/src/gl.rs`（T15）：`parse_gl_version(raw)` 从 `glGetString(GL_VERSION)` 原文（如 `4.6.0 NVIDIA 512.15`）取 `(major, minor)`，`supports_required(major, minor)` 以 `MIN_MAJOR = 2` 为门槛；带 3 个单测（含 `1.1.0` 判为不可用）。
 - 新增渲染不可用独立错误界面 `crates/uninstaller-app/src/ui/gl_error.rs`（T15，`docs/UI-UX-SPEC.md` §5.1）：`GlFailure`（原始版本串 + 解析结果，解析失败也视为不可用、不静默放过）与 `show()` 渲染标题、检测到的版本、三项建议（更新显卡驱动 / 改用本机会话 / 使用 CLI 参数）与「保存日志」按钮，日志写 `<data_root>/logs/gl-error.log`；带 3 个单测（1.1 不可用 / 4.6 可用、版本取不到视为不可用、日志落盘并回提示路径）。
 - 新增 app 首帧 GL 早检 `UiApp::check_gl`（T15）：命中后窗口独占错误界面、不进入主界面（无白屏、无静默退出）；debug 构建可用环境变量 `RU_FORCE_GL_VERSION` 伪造版本串以复核错误界面。
@@ -44,6 +45,7 @@
 
 ### 变更
 
+- `docs/UI-UX-SPEC.md` §7.1：`border.strong` 色值按 TC-THEME-005 复核结果改为明 `#7F858F`、暗 `#7A8290`，并补复核结论与待裁决项；`docs/QA-PLAN.md` §6.11 记录逐 token 实测值与处置。
 - T16 门禁自检（2027-01-01，仅落可执行项）：GATE-01/02/03 全绿（app 42 / core 90 / platform 18）；GATE-06 licenses/bans/sources 离线全绿、advisories 因网络与本地缓存缺 `atk v0.19.0` 未跑；GATE-07 以本地 advisory-db 运行退出 0（无漏洞、4 条 `unmaintained` 为既有允许项）；GATE-08 归档 `reports/sbom/*.cdx.json` 与 `reports/artifact/`（exe + `Cargo.lock` + sha256）；B5 反向用例按预期失败、B6 版本一致；GATE-04/05 覆盖率、B1~B4 构建矩阵与 Win7 冒烟仍不可执行，不记为通过。
 - 文档回写：`docs/ARCHITECTURE.md` §3 模块表补 `platform::gl`、`app::i18n`、`app::ui::gl_error` 与 `state/{actions,config_io}`，§15.6 增规则 7（M1 只落 zh-CN 词条表）；`docs/API-REFERENCE.md` §8/§6.3 同步；根 `Cargo.toml` 移除重复的 `Win32_UI_Shell` feature 行。
 - `docs/ARCHITECTURE.md`：§15.1 平台能力矩阵的 OpenGL 行回写 **E-02 落点结论**（`platform::gl` + `app::UiApp::check_gl` + `app::ui::gl_error`，含 debug 复核入口与日志路径）；`docs/TASKS.md` 的 T15 状态改为「代码完成，ENV-01~04 受 D11 阻塞（不记为通过）」；`docs/STATE.md` 重写为 T15 轮（2027-01-01）。

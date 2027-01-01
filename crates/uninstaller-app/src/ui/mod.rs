@@ -15,10 +15,15 @@ pub mod ids;
 pub mod list;
 pub mod shell;
 pub mod status_bar;
+pub mod theme;
 pub mod toolbar;
 pub mod widgets;
 
 pub use shell::show;
+
+#[cfg(test)]
+#[path = "tests_theme.rs"]
+mod tests_theme;
 
 #[cfg(test)]
 #[path = "tests_ui.rs"]

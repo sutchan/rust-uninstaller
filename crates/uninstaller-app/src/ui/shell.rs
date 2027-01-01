@@ -19,6 +19,7 @@ const GUTTER: f32 = 6.0;
 
 /// 绘制整个主视图。
 pub fn show(ui: &mut Ui, state: &mut AppState) {
+    super::theme::apply(ui.ctx());
     ui.push_id(ids::APP_SHELL, |ui| {
         shortcuts(ui, state);
         menu_bar(ui, state);
