@@ -7,7 +7,7 @@
 
 **Windows 桌面端专业卸载与系统清理工具**，使用纯 Rust 原生 GUI（egui/eframe）实现。统一呈现桌面应用、系统组件、隐藏项与 Microsoft Store 应用，提供卸载向导、残留文件与注册表清理、强制卸载、批量操作、启动项管理与安装追踪，并以风险分级、二次确认与完整日志保证过程可控、可审计。
 
-> 当前版本 `0.1.0` 为**M0 文档基线 + M1 工程落码**：文档体系（`docs/` 16 份 + 根配置）已交付；Rust 三 crate 工作区、`crates/uninstaller-core` 规则基座与扫描模块、platform 三视图数据源/图标/能力探测、core 搜索排序视图链路、app 的 egui 列表界面（菜单栏、工具栏、筛选栏、四列表头与虚拟滚动列表、详情面板、分组切换与页脚）已落盘（T01~T03、T12 完成，T07/T08/T09/T10 代码完成，部分构建、覆盖率、L2 契约测试与 SQLite 判据受本机环境阻塞，见 [`docs/STATE.md`](docs/STATE.md)），M1 余下的详情跳转与权限框架、简中文案 i18n、Win7/GL 实测与出口门禁（T13~T16）尚未实现。功能行为以发布版本为准。
+> 当前版本 `0.1.0` 为**M0 文档基线 + M1 工程落码**：文档体系（`docs/` 16 份 + 根配置）已交付；Rust 三 crate 工作区、`crates/uninstaller-core` 规则基座/扫描/搜索排序视图链路、platform 三视图数据源/图标/平台跳转/能力探测/`GL_VERSION` 解析、app 的 egui 列表界面（菜单栏、工具栏、筛选栏、四列表头与虚拟滚动列表、详情面板与四项跳转、分组切换与页脚）、简中文案 i18n 基线与 OpenGL < 2.0 独立错误界面已落盘（T01~T03、T09、T12~T15 完成，T07/T08/T10 代码完成但覆盖率、SQLite 与 MSVC 判据受本机环境阻塞，见 [`docs/STATE.md`](docs/STATE.md)）；M1 余下的是 Win7/RDP 真机记录与出口门禁（T15 环境判据、T16）。功能行为以发布版本为准。
 
 ---
 
@@ -149,7 +149,7 @@
 
 ## 构建与运行前置条件
 
-**当前状态：Rust 三 crate 工作区与 M1 数据源/扫描模块已落盘，但尚无可运行的产品形态。** `crates/uninstaller-app` 仅为 eframe 最小骨架与版本页脚（`src/main.rs`），`crates/uninstaller-platform` 已落地三视图卸载键、MSI/Store、图标与 ADR-010 运行时能力探测，`crates/uninstaller-core` 已落地阶段 A/B 扫描、四类分组、去重合并、大小估算与 D7 `partial_path` 处置；M1 的搜索、列表、详情、权限与 i18n 界面（T11~T16）未实现；本机缺 Windows SDK（`cl.exe` 不在 PATH、缺 UCRT/Windows SDK 头文件致 `C1034: stdio.h: 不包括路径集`，`kernel32.lib`/`rc.exe` 缺失）与 GNU 侧 `dlltool` 无配套 `as.exe`，使 B1~B4 链接、`cargo test --workspace`、platform L2 契约测试、`apps_cache` SQLite 端与 GATE-04 覆盖率判据受阻（详见 [`docs/STATE.md`](docs/STATE.md) 已知坑）。
+**当前状态：M1 的可运行界面已落码（`cargo build -p uninstaller-app` 可产出 debug/release 二进制），仍有判据受本机与外部环境阻塞。** `crates/uninstaller-app` 已落地 egui 列表界面（菜单栏、工具栏、筛选栏、四列表头与虚拟滚动、详情面板与四项跳转、分组切换与页脚）、简中文案 i18n 基线与 OpenGL < 2.0 的独立错误界面（T12~T15）；`crates/uninstaller-platform` 已落地三视图卸载键、MSI/Store、图标、平台跳转/提权层、ADR-010 运行时能力探测与 `GL_VERSION` 解析；`crates/uninstaller-core` 已落地规则基座、阶段 A/B 扫描、四类分组、去重合并、大小估算、搜索排序视图链路与 D7 `partial_path` 处置。本机缺 Windows SDK（`cl.exe` 不在 PATH、`kernel32.lib`/`rc.exe` 缺失）使 B1~B4 构建矩阵与 `--features sqlite` 不可执行，GATE-04/05 覆盖率缺 `profiler_builtins` 不可实测；`cargo test --workspace -- --test-threads=1` 已可通过（需把 `.tmp/dlltool` 目录放在 `PATH` 首位，不引入 `windres`）。**注意：仓库不包含 `.tmp/dlltool`**，该目录是本机构建辅助产物（`.tmp/` 已被忽略），在标准 Windows SDK 环境下不需要它。详见 [`docs/STATE.md`](docs/STATE.md) 已知坑。
 
 构建与运行的前置条件为：
 
