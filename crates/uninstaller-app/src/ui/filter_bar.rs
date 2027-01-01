@@ -24,6 +24,12 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if !state.query_buffer.is_empty() {
                     ui.label(format!("搜索呈现 {:.1} ms", state.last_query_ms));
+                    ui.separator();
+                }
+                if !state.status.is_empty() {
+                    ui.add(
+                        egui::Label::new(egui::RichText::new(&state.status).weak()).truncate(),
+                    );
                 }
             });
         });

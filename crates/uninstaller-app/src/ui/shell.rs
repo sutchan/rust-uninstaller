@@ -1,8 +1,10 @@
-// crates/uninstaller-app/src/ui/shell.rs v0.1.0
+// crates/uninstaller-app/src/ui/shell.rs v0.1.1
 //! `app-shell`（T12）：菜单栏 → 权限横幅 → 工具栏 → 列表区（筛选 + 表头 + 列表）→ 详情面板
 //! → 分组切换 → 状态栏；并统一处理全局快捷键（F5 / Esc / Ctrl+F / Ctrl+A）。
 //!
 //! 布局顺序严格对齐 `docs/UI-UX-SPEC.md` §2 的 ASCII 图。
+//! 分区用显式 `Rect` + `scope_builder` 摆放：eframe 0.38 的 `App::ui` 只给根 `Ui`，
+//! 嵌套 side panel 不会收缩父 `Ui` 的可用矩形，逐个 `Panel` 会互相覆盖。
 
 use egui::{Key, Modifiers, Ui};
 
@@ -10,8 +12,10 @@ use crate::{state::AppState, ui::ids};
 
 use super::list::{app_list, columns};
 
-/// 底部两行区域固定高度：分组切换 24px + 间隔 4px + 状态栏 24px。
-const FOOTER_HEIGHT: f32 = 52.0;
+/// 底部单行页脚高度。
+const FOOTER_HEIGHT: f32 = 28.0;
+/// 列表区与详情面板之间的间隔。
+const GUTTER: f32 = 6.0;
 
 /// 绘制整个主视图。
 pub fn show(ui: &mut Ui, state: &mut AppState) {
@@ -19,25 +23,59 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
         shortcuts(ui, state);
         menu_bar(ui, state);
         super::banner::show(ui, state);
+        super::toolbar::show(ui, state);
+        ui.separator();
 
-        egui::Panel::top("toolbar-panel").show(ui, |ui| {
-            super::toolbar::show(ui, state);
-        });
-        // 底部：分组切换 + 状态栏两行。行位置按显式 rect 摆放，不依赖面板内部布局方向。
-        // 底部：分组切换 + 状态栏。bottom 面板内部为自下而上布局，先放状态栏（最底部），再放分组切换（其上方）。
-        egui::Panel::bottom("footer-panel").show(ui, |ui| {
-            ui.vertical(|ui| {
-                super::group_switcher::show(ui, state);
-                super::status_bar::show(ui, state);
-            });
-        });
-        super::detail_panel::show(ui, state);
+        // 剩余区域：左列表 + 右详情（底部单行页脚由下面的 bottom 面板占位）
+        let area = ui.available_rect_before_wrap();
+        let body = egui::Rect::from_min_max(
+            area.min,
+            egui::pos2(area.right(), area.bottom() - FOOTER_HEIGHT - GUTTER / 2.0),
+        );
+        let footer = egui::Rect::from_min_max(
+            egui::pos2(area.left(), body.bottom() + GUTTER / 2.0),
+            area.max,
+        );
+        let detail_width = state
+            .config
+            .window
+            .detail_panel_px
+            .clamp(240.0, (body.width() * 0.5).max(240.0));
+        let detail = egui::Rect::from_min_max(
+            egui::pos2(body.right() - detail_width, body.top()),
+            body.max,
+        );
+        let list = egui::Rect::from_min_max(
+            body.min,
+            egui::pos2(detail.left() - GUTTER, body.bottom()),
+        );
 
-        egui::CentralPanel::default().show(ui, |ui| {
+        let top_down = egui::Layout::top_down(egui::Align::Min);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(list).layout(top_down), |ui| {
             super::filter_bar::show(ui, state);
             ui.push_id(ids::SORT_HEADER, |ui| columns::show(ui, state));
             app_list::show(ui, state);
         });
+        ui.scope_builder(
+            egui::UiBuilder::new().max_rect(detail).layout(top_down),
+            |ui| super::detail_panel::show(ui, state),
+        );
+
+        // 页脚用 Area 固定在窗口底部：绝对定位、独立图层，不受根 Ui 游标与裁剪影响。
+        egui::Area::new(egui::Id::new("footer-area"))
+            .fixed_pos(footer.min)
+            .order(egui::Order::Middle)
+            .show(ui.ctx(), |ui| {
+                ui.set_width(footer.width());
+                let fill = ui.visuals().panel_fill;
+                egui::Frame::default()
+                    .fill(fill)
+                    .inner_margin(egui::Margin::symmetric(0, 2))
+                    .show(ui, |ui| {
+                        super::group_switcher::show(ui, state);
+                        super::status_bar::show(ui, state);
+                    });
+            });
 
         about_dialog(ui, state);
     });

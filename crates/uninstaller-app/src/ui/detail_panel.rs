@@ -9,22 +9,16 @@ use uninstaller_core::types::app::InstalledApp;
 
 use crate::{state::AppState, ui::format, ui::format::UNKNOWN, ui::ids};
 
-/// 绘制右侧详情面板。
+/// 绘制右侧详情面板（外框由 `shell` 划分好矩形，这里只铺内容）。
 pub fn show(ui: &mut Ui, state: &mut AppState) {
-    let width = state.config.window.detail_panel_px;
-    egui::Panel::right(ids::APP_DETAIL_PANEL)
-        .resizable(false)
-        .exact_size(width)
-        .show(ui, |ui| {
-            ui.push_id(ids::APP_DETAIL_PANEL, |ui| {
-                ui.add_space(6.0);
-                match state.selection.len() {
-                    0 => empty(ui),
-                    1 => single(ui, state),
-                    count => summary(ui, state, count),
-                }
-            });
-        });
+    ui.push_id(ids::APP_DETAIL_PANEL, |ui| {
+        ui.add_space(6.0);
+        match state.selection.len() {
+            0 => empty(ui),
+            1 => single(ui, state),
+            count => summary(ui, state, count),
+        }
+    });
 }
 
 /// 未选择任何条目。

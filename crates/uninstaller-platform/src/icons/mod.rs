@@ -1,4 +1,4 @@
-// crates/uninstaller-platform/src/icons/mod.rs v0.1.0
+// crates/uninstaller-platform/src/icons/mod.rs v0.1.1
 //! 图标提取与缓存目录（docs/ARCHITECTURE.md §6.1、PRD FR-01 规则 5、R-07）。
 //!
 //! 优先解码 `.png`/`.ico` 图片文件（纯 Rust），其余走 `SHGetFileInfoW`/`ExtractIconExW`
@@ -105,12 +105,14 @@ fn extract_rgba(spec: &IconSpec, size: u32) -> Option<(u32, u32, Vec<u8>)> {
             SHGFI_ICON | SHGFI_LARGEICON | SHGFI_USEFILEATTRIBUTES,
         )
     };
-    if ok == 0 || info.hIcon.is_invalid() {
+    // SHFILEINFOW 在 32 位目标是 packed 结构体：先按值复制到局部变量，避免创建未对齐引用（E0793）。
+    let h_icon = info.hIcon;
+    if ok == 0 || h_icon.is_invalid() {
         return None;
     }
-    let result = gdi::icon_to_rgba(info.hIcon, size);
+    let result = gdi::icon_to_rgba(h_icon, size);
     // SAFETY: hIcon 由 SHGetFileInfoW 返回且本函数独占其所有权
-    let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::DestroyIcon(info.hIcon) };
+    let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::DestroyIcon(h_icon) };
     result
 }
 
