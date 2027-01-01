@@ -27,9 +27,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
                     ui.separator();
                 }
                 if !state.status.is_empty() {
-                    ui.add(
-                        egui::Label::new(egui::RichText::new(&state.status).weak()).truncate(),
-                    );
+                    ui.add(egui::Label::new(egui::RichText::new(&state.status).weak()).truncate());
                 }
             });
         });

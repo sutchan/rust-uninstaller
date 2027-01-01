@@ -20,7 +20,9 @@ static HARNESS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// 取串行锁；前一个用例 panic 导致的毒化直接忽略。
 fn serialize() -> std::sync::MutexGuard<'static, ()> {
-    HARNESS_LOCK.lock().unwrap_or_else(|error| error.into_inner())
+    HARNESS_LOCK
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
 }
 
 /// 构造带上中文字体与夹具条目的无窗口 harness（调用方需先 `serialize()`）。

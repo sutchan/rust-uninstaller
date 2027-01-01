@@ -13,6 +13,8 @@
 
 ### 新增
 
+- 新增 `uninstaller-app` 的 egui 应用骨架与列表 UI（T12，`crates/uninstaller-app/src/{app,main,version,test_fixture}.rs` + `src/state/**` + `src/ui/**`）：`ui/shell.rs` 按 `docs/UI-UX-SPEC.md` §2 排布菜单栏 → `permission-banner`（仅 `read_only`）→ `toolbar-container` → 左列（`filter-bar` → `sort-header` → `app-list` → 页脚 `group-switcher` + 统计 + `app-version-footer`）+ 右 `app-detail-panel`；`ui/widgets/virtual_list.rs` 以 `show_rows` 虚拟滚动（行高 40）支撑万级条目；`ui/toolbar.rs` 提供搜索框（hint「搜索名称 / 发布者 / 路径」、清空、Ctrl+F 聚焦）、分组与排序 ComboBox、卸载/强制删除/刷新；`ui/filter_bar.rs` 提供三态筛选（全部/Traced/最近安装）、已选计数、批量按钮与「搜索呈现 X ms」；`ui/list/columns.rs` 四列表头支持点击排序与分界线拖动（`set_column_px` 夹到 48px）；`ui/detail_panel.rs` 覆盖 0/1/多选三种形态（`app-version`、`app-source-key`）；`ui/ids.rs` 登记 `docs/UI-UX-SPEC.md` §10 的 **33 个语义 id** 全量常量、`ALL` 与 `M1_IMPLEMENTED`（本轮真实渲染 13 个），并固化「`app-version` 是选中应用版本、产品版本只在 `app-version-footer`」；快捷键 F5/Esc/Ctrl+F/Ctrl+A；`ui/fonts.rs` 注入 `Deng.ttf` 并回退 `simhei`/`simfang`/`msyh` 与 `seguisym.ttf`。
+- 新增 app 层 kittest 用例 `crates/uninstaller-app/src/ui/tests_ui.rs`（7 个查询型断言，`HARNESS_LOCK` 串行化）：`cargo test -p uninstaller-app -- --test-threads=1` 实测 **22 passed / 0 failed**。
 - 实现 `uninstaller-platform` 的 Windows 应用数据源（T09）：三视图卸载键枚举（`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`、`HKLM\SOFTWARE\WOW6432Node\...\Uninstall`、`HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`，以 `KEY_READ | KEY_WOW64_64KEY` / `KEY_WOW64_32KEY` 显式隔离 WOW64 重定向），读取 `DisplayName`/`Publisher`/`DisplayVersion`/`UninstallString`/`QuietUninstallString`/`ModifyPath`/`InstallLocation`/`InstallDate`/`ProductCode`/`URLInfoAbout`/`URLUpdateInfo`/`URLHelpLink` 与 `SystemComponent`/`NoRemove`/`NoModify`/`WindowsInstaller`/`EstimatedSize`，逐条标注来源视图标签；损坏键与不可读字段只记 `scan.source_degraded` 降级不中断扫描（AC-01-4）。MSI 产品用 `MsiEnumProductsW` + `MsiGetProductInfoW` 枚举、不可用时返回带降级原因的空结果；Store 包按 `StoreScanOutcome` 返回（WinRT `RoInitialize`/`RoUninitialize` 配对，`REGDB_E_CLASSNOTREG` 记 `unsupported`，其它记 `degraded`，遵循 Q-04「维持仅 Store Apps」）。
 - 实现 `IconProvider`：图标缓存目录取 `data_root.join("icons")`（不硬编码系统路径），`.png`/`.ico` 经 `image` 解码缩放，其余走 `ExtractIconExW`/`SHGetFileInfoW` 并经 `GetIconInfo` + `GetObjectW` + `GetDIBits` 转 RGBA8；失败记 `scan.icon_failed` 并返回 `None`。
 - 按 ADR-010 把 `capabilities()` 改为运行时探测（不比较 Windows 版本号字符串）：卸载键可读、MSI 枚举可用、Store 激活、`StartupApproved` 键存在、ETW `StartTraceW`+`ControlTraceW(STOP)`、任务计划 COM 连接、Restart Manager 会话、Job Object `KILL_ON_JOB_CLOSE`、`GetDpiForWindow` 导出存在、当前进程提权共 12 项逐项置位。
@@ -30,6 +32,8 @@
 
 ### 变更
 
+- `crates/uninstaller-app/src/ui/shell.rs` 的主轴分区改用**显式 `Rect` + `ui.scope_builder`**：eframe 0.38 的 `App::ui` 只给根 `Ui`，在根 `Ui` 内嵌套 `egui::Panel::left/right/bottom` 不会收缩父可用矩形（两个 `bottom` panel 会重叠、后绘制的行被裁掉），`ui.allocate_ui_with_layout` 的流式推进也会按子 `Ui` 实际占用逐帧下移把页脚挤出窗口；现固定取 `ui.clip_rect().bottom()` 作窗口底边、宽度取 `max_rect().width()`。实现口径记入 `docs/STATE.md` 已知坑 1、2。
+- `docs/TASKS.md`：T12 归档进 §3 已完成区（判定为已完成，附判据实测记录），T11 状态改为「core 侧与 UI 接线已闭合、仅配置落盘待 T13」；`docs/STATE.md` 重写为工程师轮（2027-01-01）；`README.md` 当前状态段同步为「T12 已实现列表界面骨架，剩余 T13~T16」。产品版本 `0.1.0` 与 build `2612301639` 不变（M1 未发版）。
 - `crates/uninstaller-core/src/search/fuzzy.rs` 引入预编译 `Matcher`（查询归一化与分词在循环外只做一次，单条条目在原字符串上逐字符扫描、不拼接不分配中间串；整串奖励只看归一化名称），`fuzzy_match` / `fuzzy_match_fields` 保持原签名；`crates/uninstaller-core/src/search/filter.rs` 抽出 `passes` / `filter_apps`，`search` 复用 `Matcher` 与同一筛选判定（随本轮提交入库）。
 - `docs/TASKS.md`：T11 状态改「进行中（core 侧已落码实测、UI 随 T12）」并写明已完成项、实测数字与未闭合项；`docs/STATE.md` 重写为工程师轮（2027-01-01）。产品版本 `0.1.0` 与 build `2612301639` 不变（M1 未发版）。
 - `crates/uninstaller-platform/Cargo.toml`：`rusqlite` 改为可选依赖并新增 feature `sqlite = ["dep:rusqlite"]`（默认关闭；本机缺 `cl.exe` 与 Windows SDK 头文件，`libsqlite3-sys` 的 bundled 构建不可用，关闭以免阻断 T09 的 `--target x86_64-pc-windows-msvc` 类型检查）；新增 `tracing` 依赖（降级日志）；新增 `[dev-dependencies] uninstaller-core`（`features = ["test-support"]`）供契约测试复用共享断言。
@@ -39,6 +43,11 @@
 - `deny.toml` 许可证白名单补 `OFL-1.1` 与 `Ubuntu-font-1.0`（`epaint_default_fonts` 内嵌字体所需）；三处 path 依赖（app→core、app→platform、platform→core）补 `version = "0.1.0"` 以消除 `wildcards = "deny"` 拒绝。
 - `.gitignore` 追加 `/resources/app.rc`（`build.rs` 生成，不入库）。
 - `docs/TASKS.md`：T01/T02/T03 移入 §3 已完成区（完成日期 2026-12-31），§4 标注无待执行项，T07/T08 状态改「受阻」并写明卡点，§7 D2/D3/D4 补落地记录；`docs/STATE.md` 重写为工程师轮（2026-12-31）；`docs/QA-PLAN.md` §3.2 与 `docs/ARCHITECTURE.md` §15.3 追加工程师实测记录（不改变行号）。产品版本 `0.1.0` 与 build `2612301639` 不变（M1 未发版）。
+
+### 修正
+
+- 修复 `crates/uninstaller-platform/src/capabilities/probe.rs::restart_manager_session_available` 的**堆缓冲区越界写**：`RmStartSession` 会写入 `CCH_RM_SESSION_KEY`(32) 字符会话键 + NUL，原实现传入约 18 字符的 `to_wide("ru-cap-rm-<pid>")` 堆缓冲，覆写堆元数据，导致 `cargo run` 与 kittest **随机** `STATUS_HEAP_CORRUPTION` / `STATUS_STACK_BUFFER_OVERRUN` 崩溃；改为固定 `[0u16; 32 + 1]` 缓冲后，能力探测 0/20 失败、GUI 连续启动 6/6 存活。
+- 修复 `crates/uninstaller-platform/src/registry/installer_products.rs::read_property` 的长度探测口径：改为先以 `lpValueBuf = None` 探测所需长度再精确分配，且探测返回 `ERROR_SUCCESS`（非 `ERROR_MORE_DATA`）也视为成功，否则 MSI 产品被全部丢弃（曾致 `records=0`；修复后 `records=267`）。
 
 ### 文档
 
@@ -64,7 +73,7 @@
 
 ### 待实现
 
-- M1 的 T09~T16（platform 数据源与能力层、扫描与去重、搜索排序筛选、egui 列表 UI、详情面板与权限框架、简中文案 i18n、Win7/GL 实测、M1 出口门禁）尚未实现；当前源码仅覆盖 T07 工作区骨架与 T08 core 规则基座。
+- M1 的 T13~T16（详情面板四项跳转与 UAC 权限框架、简中文案 i18n、Win7/GL 实测、M1 出口门禁）尚未实现；T11 的 `AppConfig` 落盘/重启读回随 T13 收口；当前源码覆盖 T07 工作区骨架、T08 core 规则基座、T09/T10 数据源与扫描、T11 搜索视图链路、T12 egui 列表界面。
 - 受环境阻塞的 M1 判据尚无实测结果：B1~B4 四条 release 构建（本机缺 Windows SDK：`kernel32.lib`/`rc.exe`）、`cargo test --workspace`（GNU host 缺 `dlltool` 所需 binutils）、GATE-04 覆盖率（`cargo llvm-cov` 缺 `profiler_builtins`）；详见 `docs/STATE.md` 已知坑。测试与质量保证方案见 `docs/QA-PLAN.md`。
 
 ---

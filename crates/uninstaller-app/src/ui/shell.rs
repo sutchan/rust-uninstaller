@@ -12,8 +12,8 @@ use crate::{state::AppState, ui::ids};
 
 use super::list::{app_list, columns};
 
-/// 底部单行页脚高度。
-const FOOTER_HEIGHT: f32 = 28.0;
+/// 底部页脚高度（分组切换行 + 状态栏行）。
+const FOOTER_HEIGHT: f32 = 52.0;
 /// 列表区与详情面板之间的间隔。
 const GUTTER: f32 = 6.0;
 
@@ -26,16 +26,9 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
         super::toolbar::show(ui, state);
         ui.separator();
 
-        // 剩余区域：左列表 + 右详情（底部单行页脚由下面的 bottom 面板占位）
+        // 剩余区域：左列表（含页脚行）+ 右详情
         let area = ui.available_rect_before_wrap();
-        let body = egui::Rect::from_min_max(
-            area.min,
-            egui::pos2(area.right(), area.bottom() - FOOTER_HEIGHT - GUTTER / 2.0),
-        );
-        let footer = egui::Rect::from_min_max(
-            egui::pos2(area.left(), body.bottom() + GUTTER / 2.0),
-            area.max,
-        );
+        let body = area;
         let detail_width = state
             .config
             .window
@@ -45,37 +38,52 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
             egui::pos2(body.right() - detail_width, body.top()),
             body.max,
         );
-        let list = egui::Rect::from_min_max(
-            body.min,
-            egui::pos2(detail.left() - GUTTER, body.bottom()),
-        );
+        let list =
+            egui::Rect::from_min_max(body.min, egui::pos2(detail.left() - GUTTER, body.bottom()));
 
         let top_down = egui::Layout::top_down(egui::Align::Min);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(list).layout(top_down), |ui| {
-            super::filter_bar::show(ui, state);
-            ui.push_id(ids::SORT_HEADER, |ui| columns::show(ui, state));
-            app_list::show(ui, state);
-        });
+        ui.scope_builder(
+            egui::UiBuilder::new().max_rect(list).layout(top_down),
+            |ui| {
+                super::filter_bar::show(ui, state);
+                ui.push_id(ids::SORT_HEADER, |ui| columns::show(ui, state));
+                // 列表与页脚都用绝对矩形摆放：flow 里的 `allocate_ui_with_layout` 会让父游标按
+                // 子 Ui 实际占用推进，逐帧下移，把页脚挤出窗口。
+                let bottom = ui.clip_rect().bottom();
+                let list_rect = egui::Rect::from_min_max(
+                    egui::pos2(ui.max_rect().left(), ui.cursor().top()),
+                    egui::pos2(ui.max_rect().right(), bottom - FOOTER_HEIGHT),
+                );
+                ui.scope_builder(
+                    egui::UiBuilder::new().max_rect(list_rect).layout(top_down),
+                    |ui| app_list::show(ui, state),
+                );
+                let footer_rect = egui::Rect::from_min_max(
+                    egui::pos2(list_rect.left(), bottom - FOOTER_HEIGHT),
+                    egui::pos2(list_rect.right(), bottom),
+                );
+                ui.scope_builder(
+                    egui::UiBuilder::new()
+                        .max_rect(footer_rect)
+                        .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                    |ui| {
+                        ui.painter().line_segment(
+                            [footer_rect.left_top(), footer_rect.right_top()],
+                            ui.visuals().widgets.noninteractive.bg_stroke,
+                        );
+                        super::group_switcher::show(ui, state);
+                        let used = ui.cursor().left() - footer_rect.left();
+                        ui.add_space((footer_rect.width() - used - 300.0).max(0.0));
+                        super::status_bar::show(ui, state);
+                    },
+                );
+                ui.allocate_rect(footer_rect, egui::Sense::hover());
+            },
+        );
         ui.scope_builder(
             egui::UiBuilder::new().max_rect(detail).layout(top_down),
             |ui| super::detail_panel::show(ui, state),
         );
-
-        // 页脚用 Area 固定在窗口底部：绝对定位、独立图层，不受根 Ui 游标与裁剪影响。
-        egui::Area::new(egui::Id::new("footer-area"))
-            .fixed_pos(footer.min)
-            .order(egui::Order::Middle)
-            .show(ui.ctx(), |ui| {
-                ui.set_width(footer.width());
-                let fill = ui.visuals().panel_fill;
-                egui::Frame::default()
-                    .fill(fill)
-                    .inner_margin(egui::Margin::symmetric(0, 2))
-                    .show(ui, |ui| {
-                        super::group_switcher::show(ui, state);
-                        super::status_bar::show(ui, state);
-                    });
-            });
 
         about_dialog(ui, state);
     });
