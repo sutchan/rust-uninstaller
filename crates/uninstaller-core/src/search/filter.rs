@@ -29,6 +29,29 @@ pub struct SearchHit<'a> {
     pub score: u32,
 }
 
+/// 单条条目是否通过筛选（分组 / 仅追踪 / 仅最近安装）。
+#[must_use]
+pub fn passes(app: &InstalledApp, filter: &Filter) -> bool {
+    if let Some(group) = filter.group {
+        if app.group != group {
+            return false;
+        }
+    }
+    if filter.traced_only && !app.traced {
+        return false;
+    }
+    if filter.recent_only && !app.recent_install {
+        return false;
+    }
+    true
+}
+
+/// 仅按筛选条件取候选集（不带搜索词；`docs/TASKS.md` T11 排序前取全集用）。
+#[must_use]
+pub fn filter_apps<'a>(apps: &'a [InstalledApp], filter: &Filter) -> Vec<&'a InstalledApp> {
+    apps.iter().filter(|app| passes(app, filter)).collect()
+}
+
 /// 在筛选后的集合内做模糊搜索，返回按「得分降序 → 名称升序 → id 升序」稳定排序的结果。
 ///
 /// 搜索字段：显示名（原始与归一化）、发布者、安装路径、脱敏命令摘要——
@@ -37,15 +60,7 @@ pub struct SearchHit<'a> {
 pub fn search<'a>(apps: &'a [InstalledApp], filter: &Filter, query: &str) -> Vec<SearchHit<'a>> {
     let mut hits: Vec<SearchHit<'a>> = Vec::new();
     for app in apps {
-        if let Some(group) = filter.group {
-            if app.group != group {
-                continue;
-            }
-        }
-        if filter.traced_only && !app.traced {
-            continue;
-        }
-        if filter.recent_only && !app.recent_install {
+        if !passes(app, filter) {
             continue;
         }
         let fields = [
