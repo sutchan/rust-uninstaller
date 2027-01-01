@@ -207,10 +207,13 @@ flowchart TD
 | `etw` | platform | ETW 实时会话、事件解析、进程树过滤、路径解析、降级判定 | `TraceRecord` 流 | FR-10 |
 | `ops` | platform | 受保护操作实现、策略网关执行端、备份/隔离区、延迟删除与重启兜底 | 操作结果 + 审计条目 | FR-05、FR-06、NFR-04 |
 | `capabilities` | platform | 能力探测（Store、ETW、任务计划、驱动可用性）、令牌提权状态、便携模式运行态 | `PlatformCapabilities` | FR-13、NFR-02 |
+| `gl` | platform | `glGetString(GL_VERSION)` 原文解析与最低版本判定（`MIN_MAJOR = 2`），纯字符串逻辑无 Win32 调用 | `parse_gl_version` / `supports_required` | NFR-02、R-13（T15） |
 | `ui/*` | app | 主壳、列表、详情、分组切换、筛选栏、状态栏、对话框、控件 | 渲染与交互 | FR-01~FR-09、FR-11、NFR-05 |
 | `cli` / `single_instance` | app | 参数解析与转发、单实例、退出码 | 进程入口行为 | FR-14 |
 | `tray` | app | 托盘图标与菜单（Install & Trace 入口） | 托盘菜单 | FR-10 |
-| `state` | app | UI 状态容器与后台任务桥接（channel、取消令牌、进度节流） | 视图模型 | NFR-01 |
+| `state` | app | UI 状态容器与后台任务桥接（channel、取消令牌、进度节流）；`state/actions`（四项跳转判定与执行，`Jump` 枚举）、`state/config_io`（`config.json` 读写与 `ConfigIssue` 分级日志） | 视图模型 | NFR-01、AC-13-2 |
+| `i18n`（`src/i18n/*`） | app | 界面文案查表：`t()`/`tf()` 占位符替换、`[自身, zh-CN]` 回退链与日志口径、`keys.rs` 键常量、`catalog_zh_cn.rs` 词条表 | 界面字符串 | FR-09、NFR-06（T14） |
+| `ui/gl_error` | app | 渲染不可用（OpenGL < 2.0）独立错误界面：三项建议 +「保存日志」（`<data_root>/logs/gl-error.log`） | 独占窗口的错误页 | NFR-02、R-13（T15） |
 | `driver`（条件性） | driver | minifilter 文件监控 + 注册表回调增强，仅 P3 | 事件流 | FR-10、R-02 |
 
 ---
@@ -1594,6 +1597,7 @@ anchor    = "pc:" + upper(ProductCode)            若存在 ProductCode / Appx P
 4. 同一语义在简中/繁中/英文必须**同键**；缺失翻译键回退 `zh-CN` 并记 **Debug**（`zh-CN` 亦缺失才显示键名并记 Warn）；`AppConfig.language` 非法枚举值回退 `zh-CN` 并记 **Warn**（`config.language_invalid`），两条规则与 `docs/UI-UX-SPEC.md` §8.1、PRD AC-09-1 完全一致。
 5. 键一旦发布不得重命名（只可新增）；废弃键保留至少一个版本并标注 `deprecated.` 前缀。
 6. 词条文件按域拆分为 `catalog_<locale>/<domain>.rs` 或单文件 `catalog_<locale>.rs`（≤200 行/文件，超限按域拆分，见 §4.3）。
+7. **M1 落码范围（T14，2027-01-01）**：M1 只落 `zh-CN` 词条表（`crates/uninstaller-app/src/i18n/catalog_zh_cn.rs`）；繁中 `zh-Hant` 与英文 `en` 随 M5 的 T21 补齐，期间两者走回退链显示 `zh-CN` 文案（语义即「未翻译」，不视为缺失）。界面源码不得出现硬编码中文，由 `i18n/tests.rs` 的源码扫描用例守卫。
 
 ### 15.7 文件树补齐与三方一致性核对
 

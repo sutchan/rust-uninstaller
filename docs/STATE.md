@@ -46,7 +46,9 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 ```
 
 7. **未闭合项**：ENV-01/02/03/04（Win7 SP1 / RDP / GL 1.1 的 `GL_VERSION`、帧率、退出码）四份真机记录仍受 **D11**（无 ENV 快照 VM）阻塞，按 `docs/QA-PLAN.md` §2.3 标注「外部环境未验证」且**不记为通过**；「CLI 参数」建议当前指向 M2 起的无界面形态，M1 未提供 CLI 入口，文案已按「本程序提供 CLI 参数」表述，T16 复核对齐。
-8. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
+8. **T16 门禁自检（同轮执行，仅落可执行项）**：GATE-01/02/03 全绿（app 42 / core 90 / platform 18）；GATE-06 的 licenses/bans/sources 离线全绿，advisories 因 GitHub 不可达、`atk v0.19.0` 未缓存而无法运行；GATE-07 用本地 advisory-db（`--db …\advisory-db-3157b0e258782691 --no-fetch`）退出 0，无漏洞、4 条 `unmaintained` 告警为既有允许项；GATE-08 三份 SBOM 归位 `reports/sbom/`，release exe 与 `Cargo.lock` 归档 `reports/artifact/`（sha256 `d5c0bf8c…09714`）；B5 反向用例按预期失败、B6 版本一致；GATE-04/05 覆盖率与 B1~B4 构建矩阵、Win7 冒烟仍不可执行（`reports/` 已被 `.gitignore` 忽略，不入库）。
+9. **文档回写（本轮同时闭合待架构师事项）**：`docs/ARCHITECTURE.md` §3 模块表补 `platform::gl`、`app::i18n`、`app::ui::gl_error` 与 `state/{actions,config_io}` 说明；§15.6 补规则 7「M1 只落 zh-CN 词条表」；`docs/API-REFERENCE.md` §8 映射表补同三项、§6.3 补第 6 条；根 `Cargo.toml` 去掉重复的 `Win32_UI_Shell` feature 行（该 feature 本就在 §15.1 清单内，T13 的 `ShellExecuteW`/`CommandLineToArgvW` 无需新增 feature）。
+10. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
 
 ---
 

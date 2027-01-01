@@ -44,6 +44,8 @@
 
 ### 变更
 
+- T16 门禁自检（2027-01-01，仅落可执行项）：GATE-01/02/03 全绿（app 42 / core 90 / platform 18）；GATE-06 licenses/bans/sources 离线全绿、advisories 因网络与本地缓存缺 `atk v0.19.0` 未跑；GATE-07 以本地 advisory-db 运行退出 0（无漏洞、4 条 `unmaintained` 为既有允许项）；GATE-08 归档 `reports/sbom/*.cdx.json` 与 `reports/artifact/`（exe + `Cargo.lock` + sha256）；B5 反向用例按预期失败、B6 版本一致；GATE-04/05 覆盖率、B1~B4 构建矩阵与 Win7 冒烟仍不可执行，不记为通过。
+- 文档回写：`docs/ARCHITECTURE.md` §3 模块表补 `platform::gl`、`app::i18n`、`app::ui::gl_error` 与 `state/{actions,config_io}`，§15.6 增规则 7（M1 只落 zh-CN 词条表）；`docs/API-REFERENCE.md` §8/§6.3 同步；根 `Cargo.toml` 移除重复的 `Win32_UI_Shell` feature 行。
 - `docs/ARCHITECTURE.md`：§15.1 平台能力矩阵的 OpenGL 行回写 **E-02 落点结论**（`platform::gl` + `app::UiApp::check_gl` + `app::ui::gl_error`，含 debug 复核入口与日志路径）；`docs/TASKS.md` 的 T15 状态改为「代码完成，ENV-01~04 受 D11 阻塞（不记为通过）」；`docs/STATE.md` 重写为 T15 轮（2027-01-01）。
 - 界面文案来源统一（T14）：`ui/{shell,toolbar,filter_bar,banner,status_bar,detail_panel,format}.rs`、`ui/list/{app_list,row_menu,columns}.rs`、`state/{actions,config_io,scan_bridge}.rs` 的全部用户可见文案改由 `i18n::t()`/`tf()` 取词条；`state/actions.rs` 的 `Plan::Missing` 由成品文案改为携带词条键，`execute` 时才取文案（判定层保持纯函数）；分组与筛选词条统一落在 `label.group.*`/`label.filter.*` 域下。
 - `state/config_io.rs` 的 `load_config` 改为遍历 core `ParsedConfig.issues` 并按 `ConfigIssue.level` 记日志（`config.language_invalid` 记 Warn 并在状态栏提示「语言值非法，已回退 zh-CN」），字段级回退不再静默。

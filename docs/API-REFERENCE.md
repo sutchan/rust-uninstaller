@@ -256,6 +256,7 @@ CoreError
 3. 带参词条用位置占位符 `{0}`、`{1}`（对应 `message_args`），**不使用**命名占位符。
 4. 三语言同键；缺失回退 `zh-CN` 并记 Debug；`AppConfig.language` 非法值回退 `zh-CN` 并记 Warn（`docs/UI-UX-SPEC.md` §8.1）。
 5. 键发布后只增不改；废弃键保留至少一个版本并加 `deprecated.` 前缀。
+6. M1 只落 `zh-CN` 词条表（`uninstaller-app::i18n::catalog_zh_cn`），`zh-Hant`/`en` 随 M5 补齐；两者期间走回退链显示 `zh-CN`（不视为缺失）。
 
 ---
 
@@ -302,8 +303,11 @@ CoreError
 | 启动项聚合（§3 未单列模块） | platform | `src/startup/mod.rs` | Run / 启动文件夹 / 任务计划 / UWP 探测的聚合 |
 | `ops` | platform | `src/ops/{mod,fs,registry,quarantine,pending_delete,audit}.rs` | `ProtectedOps` 实现 |
 | `capabilities` | platform | `src/capabilities.rs`、`src/win/*` | `PlatformCapabilities`、提权检测 |
+| `gl` | platform | `src/gl.rs` | `MIN_MAJOR`、`parse_gl_version(raw) -> Option<(u32,u32)>`、`supports_required(major, minor) -> bool` |
 | `cli` / `single_instance` | app | `src/cli.rs`、`src/single_instance.rs` | 参数解析与转发（见 `docs/CLI-REFERENCE.md`） |
 | `ui/*` / `state` / `tray` / `app.rs` | app | `src/app.rs`、`src/state/*`、`src/ui/**`、`src/tray.rs` | 界面与视图模型（见 `docs/UI-UX-SPEC.md`） |
+| `i18n`（界面文案） | app | `src/i18n/{mod,keys,catalog_zh_cn,tests}.rs` | `t(key)`、`tf(key, args)`、`current_locale()`、`keys::*` 键常量 |
+| `ui/gl_error` | app | `src/ui/gl_error.rs` | `GlFailure::{new, is_unsupported, version_text}`、`show(ui, failure, data_root, status)` |
 | `DbActor` | app | `src/state/db_actor.rs`（`uninstaller-app` 持有 `rusqlite::Connection` 的数据库线程；实现 `core` 的 `DbSink`） | `enqueue(req)`、`flush()` |
 
 **文件树对齐状态**：§2 分层下 L2 的五个服务类（`ScanService`、`ResidueEngine`、`UninstallOrchestrator`、`TraceService`、`StartupService`）与 `DbActor` 的载体文件已在 `docs/ARCHITECTURE.md` §4.2 补齐（`core/src/services/*.rs`、`core/src/db/mod.rs`、`app/src/state/db_actor.rs`；§3 同步新增 `services`、`db` 两行模块），本表与 §4.2 逐行对应、无剩余缺口。core 侧经 `DbSink` trait 发 `DbRequest`，实现与独占连接的线程在 app，故 Cargo 依赖方向为 `platform → core`、`app → core`、`app → platform`（core 不依赖 platform/app；`crossbeam-channel` 与 `rusqlite` 均只归 app，`ARCHITECTURE.md` §15.1、§15.7）；`services/*.rs` 超 200 行时按 §4.3 在同一目录内再拆分（只增文件、不改 crate 边界，§15.7）。
