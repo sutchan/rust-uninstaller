@@ -233,7 +233,7 @@ cargo build -p uninstaller-app --features manifest-installed,manifest-portable
   - 「回退」用于语言 / i18n 与降级链，「回滚」用于版本发布回退，两者不互换。
   - 第三方参考产品写作 CrystalIDEA Uninstall Tool v3.8.2。
   - 新增术语先写入 `docs/PRD.md` 术语表，再在其他文档使用。
-- **文档计数事实**：`docs/` 文档数、全仓库 Markdown 数等计数以当前工作树为准，引用前先核对（当前 `docs/` 16 份、全仓库 Markdown 20 份；工作树共 89 个文件 = 文档侧 23 + M1 首批工程落码 66，口径为 `git ls-files --cached --others --exclude-standard` 实测，`README.md`「仓库结构」为逐文件清单）；新增或删除文档须同步 `README.md` 的文档索引与仓库结构树，并在 `CHANGELOG.md` 记账。
+- **文档计数事实**：`docs/` 文档数、全仓库 Markdown 数等计数以当前工作树为准，引用前先核对（当前 `docs/` 16 份、全仓库 Markdown 20 份；工作树共 122 个文件 = 文档侧 23 + M1 工程落码 99，口径为 `git ls-files --cached --others --exclude-standard` 实测，`README.md`「仓库结构」为逐文件清单）；新增或删除文档须同步 `README.md` 的文档索引与仓库结构树，并在 `CHANGELOG.md` 记账。
 - 变更文档须同步 `CHANGELOG.md`（在 `[Unreleased]` 的「文档」类目补记）；跨文档引用（章节号、文件名）必须逐字核对，文件名统一为 `docs/PRD.md`、`docs/ROADMAP.md`、`docs/RISKS.md`、`docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`、`docs/USER-GUIDE.md`、`docs/FAQ.md`、`docs/CLI-REFERENCE.md`、`docs/API-REFERENCE.md`、`docs/EXAMPLES.md`、`docs/PROJECT-KICKOFF.md`、`docs/IMPLEMENTATION-SPEC.md`、`docs/TASKS.md`、`docs/STATE.md`（`PROMPT.md` 由主理人维护、非产品文档，引用时写 `PROMPT.md`）。
 - **禁止占位**：不写 `TODO`、`TBD`、`待补充` 或空表格；不确定的内容写明「存疑 + 验证方法」。
 - 繁体中文使用**台湾用语**（設定 / 搜尋 / 網格 / 檔案 / 複製 / 匯入 / 資訊 / 網路），三语词条键集一致（`docs/UI-UX-SPEC.md` §8.1、§8.2）。

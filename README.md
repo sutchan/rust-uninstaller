@@ -7,7 +7,7 @@
 
 **Windows 桌面端专业卸载与系统清理工具**，使用纯 Rust 原生 GUI（egui/eframe）实现。统一呈现桌面应用、系统组件、隐藏项与 Microsoft Store 应用，提供卸载向导、残留文件与注册表清理、强制卸载、批量操作、启动项管理与安装追踪，并以风险分级、二次确认与完整日志保证过程可控、可审计。
 
-> 当前版本 `0.1.0` 为**M0 文档基线 + M1 首批落码**：文档体系（`docs/` 16 份 + 根配置）已交付；Rust 三 crate 工作区与 `crates/uninstaller-core` 规则基座已落盘（T01~T03 完成、T07/T08 代码完成，构建与覆盖率判据受本机环境阻塞，见 [`docs/STATE.md`](docs/STATE.md)），M1 的列表、搜索、详情、权限与 i18n 界面（T09~T16）尚未实现。功能行为以发布版本为准。
+> 当前版本 `0.1.0` 为**M0 文档基线 + M1 工程落码**：文档体系（`docs/` 16 份 + 根配置）已交付；Rust 三 crate 工作区、`crates/uninstaller-core` 规则基座与扫描模块、platform 三视图数据源/图标/能力探测已落盘（T01~T03 完成，T07/T08/T09/T10 代码完成，部分构建、覆盖率、L2 契约测试与 SQLite 判据受本机环境阻塞，见 [`docs/STATE.md`](docs/STATE.md)），M1 的搜索、详情、权限与 i18n 界面（T11~T16）尚未实现。功能行为以发布版本为准。
 
 ---
 
@@ -47,7 +47,7 @@
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 系统架构、模块划分、平台抽象接口、服务/延迟删除/追踪/启动项能力与关键技术方案（含 §14 技术复核 F-01~F-09） | 已交付 |
 | [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) | 数据模型：应用条目与去重键、残留项、追踪会话、启动项、配置与延迟删除队列 | 已交付 |
 | [`docs/UI-UX-SPEC.md`](docs/UI-UX-SPEC.md) | 界面与交互规范：布局、语义化 kebab-case id 清单、快捷键、确认分级、状态与错误文案 | 已交付 |
-| [`docs/QA-PLAN.md`](docs/QA-PLAN.md) | 测试策略与质量门禁、用例（183 条）、NFR 验证方案（含阶段 A/B 计时口径）、里程碑回退门禁与需求-测试追踪矩阵 | 已交付（QA） |
+| [`docs/QA-PLAN.md`](docs/QA-PLAN.md) | 测试策略与质量门禁、用例（184 条）、NFR 验证方案（含阶段 A/B 计时口径）、里程碑回退门禁与需求-测试追踪矩阵 | 已交付（QA） |
 | [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) | 面向最终用户与 IT 管理员：系统要求与 Win7 差异、安装与配置（安装版/便携版、数据位置、`config.json` 字段与默认值）、使用指南（界面元素 id 对照）、数据隐私与脱敏、故障排查速查表 | 已交付（规划稿） |
 | [`docs/FAQ.md`](docs/FAQ.md) | 常见问题 27 条（权限、卸载与残留、强制卸载与批量、安装追踪、启动项、便携与介质、平台兼容、数据隐私与恢复、反馈、联网与安装），每条给结论、依据与操作 | 已交付（规划稿） |
 | [`docs/CLI-REFERENCE.md`](docs/CLI-REFERENCE.md) | 命令行参考：调用约定、5 个公开参数的语法与退出码语义（0 成功 / 非 0 失败；数值映射由 M4 固化）、内部参数（非用户接口）、平台与运行模式差异、安全与审计 | 已交付（设计期参考） |
@@ -61,7 +61,7 @@
 | [`VERSION`](VERSION) | 版本唯一来源（当前为 `0.1.0`，与 README 徽章/页脚、CHANGELOG 一致） | 已交付（根配置） |
 | [`.gitignore`](.gitignore) | 忽略规则：构建产物 `/target/`、会话级临时目录 `.tmp/`、测试与审计报告产物 `/reports/` `/coverage/`、日志与本机 OS 产物、`build.rs` 生成的 `/resources/app.rc` | 已交付（根配置） |
 
-> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 16 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`，接力执行指令 `PROMPT.md` 亦已入索引）；当前工作树共 **89 个文件**（全仓库 Markdown 20 份 = `docs/` 16 份 + 本 README + `CHANGELOG.md` + `.github/CONTRIBUTING.md` + `PROMPT.md`，`git ls-files` 已跟踪 81 个 + 本轮新增 8 个测试/辅助源文件），Rust 工程文件 66 个，布局见下文「仓库结构」。追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
+> 上表列出全部约定文档与根配置，均已交付（`docs/` 下 16 份文档 + 仓库根配置与 `.github/CONTRIBUTING.md`，接力执行指令 `PROMPT.md` 亦已入索引）；当前工作树共 **122 个文件**（全仓库 Markdown 20 份 = `docs/` 16 份 + 本 README + `CHANGELOG.md` + `.github/CONTRIBUTING.md` + `PROMPT.md`；文档侧 23 + 工程侧 99，口径为 `git ls-files --cached --others --exclude-standard` 实测），Rust 工程文件 99 个，布局见下文「仓库结构」。追踪矩阵中的下游文档路径已按 `docs/PRD.md` 第 8 节 Q-03 裁定统一为 `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md`、`docs/UI-UX-SPEC.md`、`docs/QA-PLAN.md`，命名变更时须同步矩阵与本索引。
 
 状态口径：**已交付**＝该文档已定稿并纳入版本控制；**规划稿**＝依据当前需求与设计文档写成的面向使用者说明，功能随 M1~M6 落地（文中所述行为以发布版本为准）；**设计期参考**＝面向实现与评审的技术参考，不含可执行代码；**社区指南**＝贡献流程与反馈规范；**执行约定**＝接力执行流程文件（任务清单与项目状态），不参与产品文档验收口径。
 
@@ -98,7 +98,7 @@
 | 架构与数据模型 | `docs/ARCHITECTURE.md`、`docs/DATA-MODEL.md` | 模块划分与边界、平台抽象、子系统方案、数据实体与去重/分级规则 | 实现者、架构评审、QA | 参考规范（实现依据） |
 | 实施上下文 | `docs/IMPLEMENTATION-SPEC.md` | M1 实施上下文：技术栈与运行环境（MSRV 1.99、依赖、本机实测约束）、目录与代码规范、接口与异常处理、阶段交付物与验收判据、任务依赖图与裁决状态 | 实现者、架构评审、QA、主理人 | 参考规范（实施期唯一入口） |
 | 界面与交互规范 | `docs/UI-UX-SPEC.md` | 布局、语义化 `kebab-case` id、快捷键、确认分级、状态与错误文案 | 实现者（app/UI）、QA | 参考规范（逐元素） |
-| 测试与质量保证 | `docs/QA-PLAN.md` | 测试策略、质量门禁 GATE、183 条用例、NFR 验证口径、需求-测试追踪矩阵 | QA、实现者、发布负责人 | 规范 + 用例清单 |
+| 测试与质量保证 | `docs/QA-PLAN.md` | 测试策略、质量门禁 GATE、184 条用例、NFR 验证口径、需求-测试追踪矩阵 | QA、实现者、发布负责人 | 规范 + 用例清单 |
 | 常见问题 | `docs/FAQ.md` | 27 条问答：结论、依据、操作，按 A~J 分组 | 最终用户、IT 管理员 | 问答（结论先行） |
 | 路线图、风险与交付标准 | `docs/ROADMAP.md`、`docs/RISKS.md`、`docs/PROJECT-KICKOFF.md` | M0~M6 迭代与退出条件、R-01~R-13 风险与缓解、交付物优先级与完成度判据 | 架构评审、项目经理/主理人 | 计划（里程碑粒度） |
 | 贡献与变更记录 | `.github/CONTRIBUTING.md`、`CHANGELOG.md`、`VERSION` | 开发与构建门禁、提交与评审流程、写作规范；版本唯一来源与变更记账 | 新贡献者与维护者 | 流程约定（可执行） |
@@ -149,7 +149,7 @@
 
 ## 构建与运行前置条件
 
-**当前状态：Rust 三 crate 工作区已落盘，但尚无可运行的产品形态。** `crates/uninstaller-app` 仅为 eframe 最小骨架与版本页脚（`src/main.rs`），M1 的列表、搜索、详情、权限与 i18n 界面（T09~T16）未实现；本机缺 Windows SDK（`kernel32.lib`/`rc.exe`）使 B1~B4 链接、`cargo test --workspace` 与 GATE-04 覆盖率判据受阻（详见 [`docs/STATE.md`](docs/STATE.md) 已知坑）。
+**当前状态：Rust 三 crate 工作区与 M1 数据源/扫描模块已落盘，但尚无可运行的产品形态。** `crates/uninstaller-app` 仅为 eframe 最小骨架与版本页脚（`src/main.rs`），`crates/uninstaller-platform` 已落地三视图卸载键、MSI/Store、图标与 ADR-010 运行时能力探测，`crates/uninstaller-core` 已落地阶段 A/B 扫描、四类分组、去重合并、大小估算与 D7 `partial_path` 处置；M1 的搜索、列表、详情、权限与 i18n 界面（T11~T16）未实现；本机缺 Windows SDK（`cl.exe` 不在 PATH、缺 UCRT/Windows SDK 头文件致 `C1034: stdio.h: 不包括路径集`，`kernel32.lib`/`rc.exe` 缺失）与 GNU 侧 `dlltool` 无配套 `as.exe`，使 B1~B4 链接、`cargo test --workspace`、platform L2 契约测试、`apps_cache` SQLite 端与 GATE-04 覆盖率判据受阻（详见 [`docs/STATE.md`](docs/STATE.md) 已知坑）。
 
 构建与运行的前置条件为：
 
@@ -165,7 +165,7 @@
 ## 仓库结构
 
 ```text
-rust-uninstaller/                            # 当前工作树 89 个文件（docs/ 16 份、全仓库 Markdown 20 份）
+rust-uninstaller/                            # 当前工作树 122 个文件（docs/ 16 份、全仓库 Markdown 20 份；文档侧 23 + 工程侧 99）
 ├─ .cargo/config.toml                        # msvc `+crt-static`（静态 CRT，Win7 兼容）
 ├─ .github/CONTRIBUTING.md                   # 贡献指南（环境、门禁、提交与评审、文档规范）
 ├─ .gitignore                                # 忽略 /target/ /reports/ /coverage/ .tmp/ /resources/app.rc 等
@@ -184,10 +184,10 @@ rust-uninstaller/                            # 当前工作树 89 个文件（do
 ├─ resources/app.portable.manifest           # asInvoker（便携版）
 ├─ crates/
 │  ├─ uninstaller-app/                       # 二进制 rust-uninstaller（eframe 最小骨架）
-│  │  ├─ Cargo.toml                          # bin、build = "build.rs"、features manifest-installed/portable
+│  │  ├─ Cargo.toml                          # bin、build.rs、features manifest-installed/portable、muda = { workspace = true }
 │  │  ├─ build.rs                            # VERSION 比对、build 号注入、B5 互斥、app.rc 生成
 │  │  └─ src/main.rs                         # eframe App::ui 与版本页脚 V{ver}· build {id}
-│  ├─ uninstaller-core/                      # 纯逻辑基座：零 Win32、零 unsafe、不依赖 rusqlite
+│  ├─ uninstaller-core/                      # 纯逻辑基座：零 Win32、零 unsafe、不依赖 rusqlite（65 个源文件）
 │  │  ├─ Cargo.toml                          # serde/serde_json/thiserror/tracing/sha2 + test-support feature
 │  │  └─ src/
 │  │     ├─ lib.rs                           # 模块装配与 #![forbid(unsafe_code)]
@@ -199,12 +199,24 @@ rust-uninstaller/                            # 当前工作树 89 个文件（do
 │  │     ├─ policy/{gateway.rs,gateway_tests.rs,mod.rs,protected.rs,protected_lists.rs,risk.rs,risk_tests.rs,rule.rs,safe_tests.rs}
 │  │     ├─ policy/safe/{key.rs,mod.rs,path.rs,path_rules.rs}   # SafePath / SafeRegKey 纯词法校验
 │  │     ├─ provider.rs                      # §7.1 全部 trait 与记录类型
-│  │     ├─ provider/{fake.rs,fake_ops.rs,fake_query.rs,records.rs,records_ops.rs,records_system.rs}
+│  │     ├─ provider/{contract_tests.rs,fake.rs,fake_ops.rs,fake_query.rs,records.rs,records_ops.rs,records_system.rs,tests_contract.rs}
+│  │     ├─ scan/{cleanup.rs,convert.rs,convert_date.rs,dedup.rs,dedup_merge.rs,group.rs,mod.rs,pipeline.rs,size.rs,tests.rs,tests_d7.rs,tests_group.rs,tests_perf.rs}
 │  │     ├─ search/{dedup.rs,filter.rs,fuzzy.rs,mod.rs,normalize.rs,tests.rs,tests_filter.rs}
 │  │     └─ types/{app.rs,cleanup.rs,config.rs,config_sections.rs,config_view.rs,error_kind.rs,group.rs,mod.rs,pending.rs,service.rs,trace.rs,trace_enums.rs}
-│  └─ uninstaller-platform/                  # 唯一允许调用 Win32 的 crate
-│     ├─ Cargo.toml                          # core/windows/windows-core/windows-future/winreg/image
-│     └─ src/{lib.rs,windows_impl.rs}        # map_win32_error、SystemClock、WindowsProvider 骨架
+│  └─ uninstaller-platform/                  # 唯一允许调用 Win32 的 crate（20 个源文件）
+│     ├─ Cargo.toml                          # core/windows/windows-core/windows-future/winreg/rusqlite(optional)/image/tracing + sqlite、test-support features
+│     └─ src/
+│        ├─ lib.rs                           # 模块装配与 WindowsProvider 入口
+│        ├─ windows_impl.rs                  # WindowsProvider：AppSourceProvider/IconProvider/PlatformProvider 实现
+│        ├─ capabilities.rs                  # probe_capabilities：ADR-010 十二项运行时探测汇总
+│        ├─ capabilities/probe.rs            # 十项 Win32 单项探测（GetProcAddress/StartTraceW 等）
+│        ├─ contract_tests.rs                # L2 契约测试（WindowsProvider 复用 core 共享断言）
+│        ├─ tests.rs                         # platform 纯逻辑单测
+│        ├─ appx/mod.rs                      # Store 包枚举（StoreScanOutcome 降级语义）
+│        ├─ db/{error.rs,mod.rs,schema.rs}   # apps_cache SQLite 端（feature sqlite，B-04）
+│        ├─ icons/{gdi.rs,mod.rs}            # IconProvider：HICON→RGBA8、PNG/ICO 缓存
+│        ├─ registry/{fields.rs,installer_products.rs,mod.rs,read.rs,tests.rs,tests_views.rs,uninstall_keys.rs}
+│        └─ win/mod.rs                       # UTF-16 等 Win32 辅助
 └─ docs/                                     # 共 16 份文档
    ├─ PROJECT-KICKOFF.md                     # 项目启动规格书（目标、范围、约束、里程碑与交付标准）
    ├─ IMPLEMENTATION-SPEC.md                 # 实施上下文规格书（产品侧 §0~§5 + 技术侧 §6~§10）
@@ -224,7 +236,7 @@ rust-uninstaller/                            # 当前工作树 89 个文件（do
    └─ STATE.md                               # 项目状态（最近一轮进展、已知坑、下一步）
 ```
 
-> 上图为当前工作树的实际布局（`git ls-files --cached --others --exclude-standard` 实测 89 个文件 = 已跟踪 81 个 + 本轮新增 8 个 core 测试/辅助源文件），目录注释即该文件职责；`crates/uninstaller-core/src/**` 共 50 个源文件（5407 行、单文件 ≤200 行、61 个单测）。后续里程碑新增：`crates/uninstaller-app/src/{ui,state}/`（T12~T14）、`tests/fixtures/`（P0 解阻）、`installer/installer.iss`（M5 的 T21，D12）、`crates/uninstaller-driver/`（P3，`[workspace]` exclude）；`resources/app.rc` 由 `build.rs` 生成且已忽略，不入库。项目文档统一存放于 `docs/`（16 份均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根只保留约定配置与社区惯例文档。
+> 上图为当前工作树的实际布局（`git ls-files --cached --others --exclude-standard` 实测 122 个文件 = 文档侧 23 + 工程侧 99；逐条与文件清单核对，0 缺失 0 虚构），目录注释即该文件职责；`crates/uninstaller-core/src/**` 共 65 个源文件（7469 行、单文件 ≤200 行、含 T10 扫描与 D7 落位单测），`crates/uninstaller-platform/src/**` 共 20 个源文件。后续里程碑新增：`crates/uninstaller-app/src/{ui,state}/`（T12~T14）、`tests/fixtures/`（P0 解阻）、`installer/installer.iss`（M5 的 T21，D12）、`crates/uninstaller-driver/`（P3，`[workspace]` exclude）；`resources/app.rc` 由 `build.rs` 生成且已忽略，不入库。项目文档统一存放于 `docs/`（16 份均已交付），贡献与反馈规范放在 `.github/CONTRIBUTING.md`，仓库根只保留约定配置与社区惯例文档。
 
 ---
 

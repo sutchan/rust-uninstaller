@@ -56,7 +56,7 @@
 | T02 | 门禁工具可用性与降级书面回写（D3：先装、失败则按 §3.2 降级并回写） | 2026-12-31 | 交付物：`cargo install --locked cargo-llvm-cov cargo-deny cargo-audit` 实测失败（`error: error calling dlltool 'dlltool.exe': program not found` → `could not compile windows-sys (lib)`，退出码 101）；改用 GitHub Release 预编译二进制装入 `~/.cargo/bin`：`cargo-llvm-cov 0.9.4`、`cargo-deny 0.22.3`、`cargo-audit 0.23.0`、`cargo-cyclonedx 0.5.10`，四条 `--version` 均返回版本号；`cargo deny --offline check` 退出 0（`advisories ok, bans ok, licenses ok, sources ok`；为此 `deny.toml` 白名单补 `OFL-1.1`/`Ubuntu-font-1.0`、三处 path 依赖补 `version = "0.1.0"` 消除 wildcard）；`cargo audit --no-fetch` 退出 0（4 条 unmaintained 告警：paste、zbus_names、zvariant、zvariant_derive）；覆盖率实测受阻（`error[E0463]: can't find crate for profiler_builtins`）并已按 `docs/QA-PLAN.md` §3.2 降级顺序 ③ 书面回写至 `docs/QA-PLAN.md` §3.2、`docs/ARCHITECTURE.md` §15.3 与 `docs/STATE.md` | GATE-04~GATE-08、R-10；D3；`docs/QA-PLAN.md` §3.2 |
 | T03 | `LICENSE` 落盘（D4：立即以 Apache-2.0 发布） | 2026-12-31 | 交付物：仓库根 `LICENSE`（Apache-2.0 全文，版权行 `Copyright 2026 Sut`，11387 字节）、根与三 crate 的 `license = "Apache-2.0"`（`license.workspace = true`）；与 `README.md` 许可节、`docs/ARCHITECTURE.md` §15.3、`.github/CONTRIBUTING.md` §12 的既有 Apache-2.0 表述一致 | R-08；D4；`README.md`「许可」 |
 
-> 归档规则：完成项连同字段移入本区，状态区只保留未完成项；本文件不保留逐轮进度日志（进度记 `docs/STATE.md`）。 当前计数口径（`git ls-files --cached --others --exclude-standard` 实测）：`docs/` 16 份、全仓库 Markdown 20 份、工作树 89 个文件（文档侧 23 + 工程侧 66）；历史归档行（T17/T23 等）的计数为其完成时的快照，不再回改。
+> 归档规则：完成项连同字段移入本区，状态区只保留未完成项；本文件不保留逐轮进度日志（进度记 `docs/STATE.md`）。 当前计数口径（`git ls-files --cached --others --exclude-standard` 实测）：`docs/` 16 份、全仓库 Markdown 20 份、工作树 122 个文件（文档侧 23 + 工程侧 99）；历史归档行（T17/T23 等）的计数为其完成时的快照，不再回改。
 
 ---
 
