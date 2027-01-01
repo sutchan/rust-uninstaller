@@ -7,7 +7,12 @@
 use egui::Ui;
 use uninstaller_core::types::app::InstalledApp;
 
-use crate::{state::AppState, ui::format, ui::format::UNKNOWN, ui::ids};
+use crate::{
+    state::{actions::Jump, AppState},
+    ui::format,
+    ui::format::UNKNOWN,
+    ui::ids,
+};
 
 /// 绘制右侧详情面板（外框由 `shell` 划分好矩形，这里只铺内容）。
 pub fn show(ui: &mut Ui, state: &mut AppState) {
@@ -61,11 +66,33 @@ fn single(ui: &mut Ui, state: &mut AppState) {
         ))
         .weak(),
     );
+    ui.add_space(6.0);
+    jump_row(ui, state);
     if let Some(command) = rows.command {
         ui.add_space(4.0);
         ui.label(egui::RichText::new("卸载命令（脱敏预览）").weak());
         ui.label(egui::RichText::new(command).monospace().small());
     }
+}
+
+/// 四项跳转按钮（T13，AC-03-1）：与 Ctrl+R/E/W/G 共用 `actions::Jump`，只读模式按 AC-13-2 置灰。
+fn jump_row(ui: &mut Ui, state: &mut AppState) {
+    let read_only = state.capabilities.read_only;
+    ui.push_id("detail-jump-row", |ui| {
+        ui.horizontal_wrapped(|ui| {
+            for jump in Jump::ALL {
+                let blocked = read_only && jump.blocked_in_read_only();
+                let button = ui.add_enabled(!blocked, egui::Button::new(jump.short_label()));
+                let button = button.on_hover_text(jump.label());
+                if blocked {
+                    button.on_disabled_hover_text("只读模式：注册表跳转不可用（D5 方案 A）");
+                } else if button.clicked() {
+                    let ctx = ui.ctx().clone();
+                    crate::state::actions::run(state, &ctx, jump);
+                }
+            }
+        });
+    });
 }
 
 /// 多选：汇总大小与分组分布。

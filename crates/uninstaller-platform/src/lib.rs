@@ -19,6 +19,8 @@ pub mod icons;
 #[cfg(windows)]
 pub mod registry;
 #[cfg(windows)]
+pub mod shell;
+#[cfg(windows)]
 pub mod win;
 #[cfg(windows)]
 mod windows_impl;

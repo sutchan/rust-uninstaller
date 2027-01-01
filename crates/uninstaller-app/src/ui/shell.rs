@@ -8,7 +8,7 @@
 
 use egui::{Key, Modifiers, Ui};
 
-use crate::{state::AppState, ui::ids};
+use crate::{state::actions::Jump, state::AppState, ui::ids};
 
 use super::list::{app_list, columns};
 
@@ -109,6 +109,20 @@ fn shortcuts(ui: &mut Ui, state: &mut AppState) {
     if !focused && ctx.input_mut(|input| input.consume_key(Modifiers::COMMAND, Key::A)) {
         state.ensure_rows();
         state.select_all_visible();
+    }
+    // 详情四项跳转（AC-03-1）：列表焦点下触发，无选中时给提示而非静默。
+    if !focused {
+        let jumps = [
+            (Key::R, Jump::Registry),
+            (Key::E, Jump::Folder),
+            (Key::W, Jump::Website),
+            (Key::G, Jump::Google),
+        ];
+        for (key, jump) in jumps {
+            if ctx.input_mut(|input| input.consume_key(Modifiers::COMMAND, key)) {
+                crate::state::actions::run(state, &ctx, jump);
+            }
+        }
     }
 }
 

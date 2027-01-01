@@ -46,7 +46,8 @@ impl WindowsProvider {
     /// 探测能力并组装系统路径与数据根。
     #[must_use]
     pub fn new() -> Self {
-        let system_drive = env_path("SystemDrive").unwrap_or_else(|| PathBuf::from(r"C:"));
+        // `%SystemDrive%` 是 `C:` 形态（不是绝对路径），补上根分隔符后再用。
+        let system_drive = drive_root(env_path("SystemDrive"));
         let windows_dir = env_path("WINDIR").unwrap_or_else(|| system_drive.join("Windows"));
         let program_files =
             env_path("ProgramFiles").unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
@@ -136,6 +137,19 @@ fn env_path(name: &str) -> Option<PathBuf> {
     std::env::var_os(name)
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
+}
+
+/// 把 `%SystemDrive%` 的 `C:` 形态补成 `C:\`（`C:` 在 Rust 里不是绝对路径）。
+fn drive_root(drive: Option<PathBuf>) -> PathBuf {
+    let text = drive
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|| "C:".to_string());
+    let trimmed = text.trim_end_matches(['\\', '/']);
+    if trimmed.is_empty() {
+        PathBuf::from(r"C:\")
+    } else {
+        PathBuf::from(format!("{trimmed}\\"))
+    }
 }
 
 #[cfg(test)]
