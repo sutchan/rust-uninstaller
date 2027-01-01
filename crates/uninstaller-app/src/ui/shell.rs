@@ -10,6 +10,9 @@ use crate::{state::AppState, ui::ids};
 
 use super::list::{app_list, columns};
 
+/// 底部两行区域固定高度：分组切换 24px + 间隔 4px + 状态栏 24px。
+const FOOTER_HEIGHT: f32 = 52.0;
+
 /// 绘制整个主视图。
 pub fn show(ui: &mut Ui, state: &mut AppState) {
     ui.push_id(ids::APP_SHELL, |ui| {
@@ -20,11 +23,13 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
         egui::Panel::top("toolbar-panel").show(ui, |ui| {
             super::toolbar::show(ui, state);
         });
-        egui::Panel::bottom("status-panel").show(ui, |ui| {
-            super::status_bar::show(ui, state);
-        });
-        egui::Panel::bottom("group-panel").show(ui, |ui| {
-            super::group_switcher::show(ui, state);
+        // 底部：分组切换 + 状态栏两行。行位置按显式 rect 摆放，不依赖面板内部布局方向。
+        // 底部：分组切换 + 状态栏。bottom 面板内部为自下而上布局，先放状态栏（最底部），再放分组切换（其上方）。
+        egui::Panel::bottom("footer-panel").show(ui, |ui| {
+            ui.vertical(|ui| {
+                super::group_switcher::show(ui, state);
+                super::status_bar::show(ui, state);
+            });
         });
         super::detail_panel::show(ui, state);
 

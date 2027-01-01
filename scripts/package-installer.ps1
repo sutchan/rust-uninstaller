@@ -1,4 +1,4 @@
-# scripts/package-installer.ps1 v0.1.0
+﻿# scripts/package-installer.ps1 v0.1.0
 # 用 Inno Setup 6 编译单文件安装版 exe、打包便携版 zip、生成 sha256 并执行静默安装/卸载冒烟。
 # 用法：powershell -NoProfile -File scripts/package-installer.ps1 [-SkipSmoke]
 param([switch]$SkipSmoke)
@@ -49,7 +49,10 @@ foreach ($b in $builds) {
               "/DSetupName=$($b.Setup -replace '\.exe$','')", "/DInstall64Bit=$($b.Inno64)",
               (Join-Path $repo 'installer\installer.iss'))
     Write-Log "[ISCC-$($b.Arch)] $args"
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     & $iscc @args 2>&1 | ForEach-Object { Write-Log "  $_" }
+    $ErrorActionPreference = $prevPref
     if ($LASTEXITCODE -ne 0) { throw "ISCC 编译 $($b.Arch) 失败，退出码 $LASTEXITCODE" }
     Write-Sha256 (Join-Path $dist $b.Setup)
 }

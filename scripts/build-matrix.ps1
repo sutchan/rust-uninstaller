@@ -1,4 +1,4 @@
-# scripts/build-matrix.ps1 v0.1.0
+﻿# scripts/build-matrix.ps1 v0.1.0
 # 执行 B1~B6 构建矩阵与产物 sha256/manifest 校验（docs/QA-PLAN.md §3.3）。
 # 用法：powershell -NoProfile -File scripts/build-matrix.ps1 [-BuildId yymmddhhmm]
 # 产物统一写入 dist/，日志写入 reports/，均已在 .gitignore 中忽略。
@@ -22,7 +22,11 @@ function Write-Log([string]$line) {
 function Invoke-Step([string]$name, [string]$exe, [string[]]$cmdArgs) {
     $env:BUILD_ID = $script:BuildId
     Write-Log "[$name] $exe $($cmdArgs -join ' ')"
+    # 原生命令的 stderr（如 cargo 进度与 vcvarsall 的 reg.exe 告警）不得触发 Stop 终止
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     $stdout = & $exe @cmdArgs 2>&1
+    $ErrorActionPreference = $prevPref
     $code = $LASTEXITCODE
     foreach ($line in $stdout) { Write-Log "  $line" }
     Write-Log "[$name] EXIT=$code"
@@ -44,7 +48,17 @@ function Import-VcEnv([string]$arch) {
             [Environment]::SetEnvironmentVariable($line.Substring(0, $idx), $line.Substring($idx + 1), 'Process')
         }
     }
-    Write-Log "[VCENV] $arch 已导入（INCLUDE/LIB/PATH）"
+    # vcvarsall 通过 reg.exe 探测 SDK；若探测被安全策略阻断，则显式补齐 Windows SDK 10 路径
+    $sdkRoot = 'E:\Windows Kits\10'
+    $sdkVer = (Get-ChildItem (Join-Path $sdkRoot 'Lib') -Directory | Sort-Object Name -Descending |
+        Select-Object -First 1).Name
+    $short = if ($arch -eq 'x86') { 'x86' } else { 'x64' }
+    $inc = "$sdkRoot\Include\$sdkVer\ucrt;$sdkRoot\Include\$sdkVer\um;$sdkRoot\Include\$sdkVer\shared"
+    $lib = "$sdkRoot\Lib\$sdkVer\ucrt\$short;$sdkRoot\Lib\$sdkVer\um\$short"
+    $env:INCLUDE = "$env:INCLUDE;$inc"
+    $env:LIB = "$env:LIB;$lib"
+    $env:PATH = "$env:PATH;$sdkRoot\bin\$sdkVer\$short"
+    Write-Log "[VCENV] $arch SDK=$sdkVer 已导入（INCLUDE/LIB/PATH）"
 }
 
 function Find-SdkTool([string]$name) {
@@ -107,8 +121,12 @@ foreach ($job in $matrix) {
 # B5：互斥 feature 必须导致构建失败
 Import-VcEnv 'x64'
 $b5 = Invoke-Step 'B5' 'cargo' @('build', '-p', 'uninstaller-app', '--features', 'manifest-installed,manifest-portable')
-if ($b5 -eq 0) { $failed = $true; Write-Log '[B5] 反向用例异常通过（应失败）' }
-else { Write-Log '[B5] 互斥 feature 正确失败（预期）' }
+if ($b5 -eq 0) {
+    $failed = $true
+    Write-Log '[B5] 反向用例异常通过（应失败）'
+} else {
+    Write-Log '[B5] 互斥 feature 正确失败（预期）'
+}
 
 Write-Log "SUMMARY: $($summary -join ', ')"
 if ($failed) { throw '构建矩阵存在失败项，详见 reports/build-matrix.log' }

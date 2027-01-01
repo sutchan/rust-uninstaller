@@ -25,9 +25,6 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
                 if !state.query_buffer.is_empty() {
                     ui.label(format!("搜索呈现 {:.1} ms", state.last_query_ms));
                 }
-                if !state.status.is_empty() {
-                    ui.label(&state.status);
-                }
             });
         });
     });

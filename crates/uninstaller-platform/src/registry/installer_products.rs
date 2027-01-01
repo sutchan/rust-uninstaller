@@ -97,7 +97,7 @@ fn read_property(product_code: &str, property: &str) -> Option<String> {
             Some(&mut needed),
         )
     };
-    if probe != ERROR_MORE_DATA {
+    if probe != ERROR_SUCCESS && probe != ERROR_MORE_DATA {
         return None;
     }
     let cap = usize::try_from(needed).unwrap_or(0).saturating_add(1);
