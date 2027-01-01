@@ -1,3 +1,5 @@
+// crates/uninstaller-platform/src/bin/mprobe.rs v0.1.1
+//! 本机 MSI 枚举诊断工具（临时排查用，非发布入口）；仅向 .tmp/probe.log 写日志。
 use std::io::Write;
 
 use uninstaller_core::provider::AppSourceProvider;
@@ -10,13 +12,14 @@ use windows_core::PWSTR;
 const LOG: &str = "E:\\Github\\rust-uninstaller\\.tmp\\probe.log";
 
 fn log(msg: &str) {
-    let mut f = std::fs::OpenOptions::new()
+    if let Ok(mut f) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
         .open(LOG)
-        .unwrap();
-    writeln!(f, "{msg}").unwrap();
-    f.flush().unwrap();
+    {
+        let _ = writeln!(f, "{msg}");
+        let _ = f.flush();
+    }
 }
 
 fn main() {
@@ -59,6 +62,10 @@ fn main() {
                 };
                 log(&format!("prop status={st} len={len}"));
             }
+        }
+        "full2" => {
+            let r = uninstaller_platform::registry::installer_products::scan_msi_products();
+            log(&format!("direct records={}", r.records.len()));
         }
         _ => {
             let r = provider.scan_msi_products();

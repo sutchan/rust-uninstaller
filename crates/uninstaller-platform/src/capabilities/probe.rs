@@ -117,9 +117,11 @@ pub fn task_scheduler_connectable() -> bool {
 /// Restart Manager 会话探测（Vista+）。
 #[must_use]
 pub fn restart_manager_session_available() -> bool {
-    let mut key = to_wide(&format!("ru-cap-rm-{}", std::process::id()));
+    // CCH_RM_SESSION_KEY = 32：RmStartSession 写入 32 字符会话键 + NUL，缓冲必须留足 33 个 u16
+    const CCH_RM_SESSION_KEY: usize = 32;
+    let mut key = [0u16; CCH_RM_SESSION_KEY + 1];
     let mut handle = 0u32;
-    // SAFETY: key 为可写 UTF-16 缓冲区（RmStartSession 会写入会话键），handle 输出有效
+    // SAFETY: key 为 33 元素可写 UTF-16 缓冲区（CCH_RM_SESSION_KEY+1），handle 输出有效
     let status = unsafe { RmStartSession(&mut handle, None, PWSTR::from_raw(key.as_mut_ptr())) };
     if status != ERROR_SUCCESS {
         return false;

@@ -36,11 +36,11 @@ function Import-VcEnv([string]$arch) {
         $vs = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvarsall.bat'
     }
     if (-not (Test-Path $vs)) { throw "未找到 vcvarsall.bat，无法设置 MSVC 环境" }
-    $dump = cmd /c "`"$vs`" $arch >nul 2>&1 && set"
+    $dump = cmd /c "`"$vs`" $arch && set"
     if ($LASTEXITCODE -ne 0) { throw "vcvarsall.bat $arch 执行失败" }
     foreach ($line in $dump) {
         $idx = $line.IndexOf('=')
-        if ($idx -gt 0) {
+        if ($idx -gt 0 -and $line -notmatch '^[A-Z]:\\') {
             [Environment]::SetEnvironmentVariable($line.Substring(0, $idx), $line.Substring($idx + 1), 'Process')
         }
     }
@@ -48,7 +48,7 @@ function Import-VcEnv([string]$arch) {
 }
 
 function Find-SdkTool([string]$name) {
-    foreach ($root in @('C:\Program Files (x86)\Windows Kits\10\bin', 'E:\Program Files (x86)\Windows Kits\10\bin')) {
+    foreach ($root in @('E:\Windows Kits\10\bin', 'C:\Program Files (x86)\Windows Kits\10\bin', 'E:\Program Files (x86)\Windows Kits\10\bin')) {
         if (Test-Path $root) {
             $hit = Get-ChildItem -Path $root -Recurse -Filter $name -ErrorAction SilentlyContinue |
                 Sort-Object FullName -Descending | Select-Object -First 1

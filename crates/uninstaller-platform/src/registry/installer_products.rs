@@ -1,7 +1,8 @@
-// crates/uninstaller-platform/src/registry/installer_products.rs v0.1.0
+// crates/uninstaller-platform/src/registry/installer_products.rs v0.1.1
 //! Windows Installer 产品枚举（`MsiEnumProductsW` / `MsiGetProductInfoW`；§6.1）。
 //!
 //! 当 `msi.dll` 不可用或调用失败时返回带降级原因的空结果，不伪造「成功枚举 0 条」。
+//! 属性读取先探测所需长度再精确分配，避免定长缓冲区截断与溢出。
 
 use uninstaller_core::errors::codes::SCAN_SOURCE_DEGRADED;
 use uninstaller_core::provider::records::RawAppRecord;
@@ -82,13 +83,30 @@ pub fn scan_msi_products() -> RegistryOutcome {
     outcome
 }
 
-/// 读取单个 MSI 产品属性；失败返回 `None`。
+/// 读取单个 MSI 产品属性；先探测长度再精确分配，失败返回 `None`。
 fn read_property(product_code: &str, property: &str) -> Option<String> {
-    let mut buf = [0u16; 512];
-    let mut len = u32::try_from(buf.len()).unwrap_or(512);
     let code = to_wide(product_code);
     let prop = to_wide(property);
-    // SAFETY: code/prop 为 NUL 结尾 UTF-16；buf 可写且 len 为其字符容量
+    let mut needed = 0u32;
+    // SAFETY: lpValueBuf 传空只写所需字符数；code/prop 为 NUL 结尾 UTF-16
+    let probe = unsafe {
+        MsiGetProductInfoW(
+            PWSTR::from_raw(code.as_ptr().cast_mut()),
+            PWSTR::from_raw(prop.as_ptr().cast_mut()),
+            None,
+            Some(&mut needed),
+        )
+    };
+    if probe != ERROR_MORE_DATA {
+        return None;
+    }
+    let cap = usize::try_from(needed).unwrap_or(0).saturating_add(1);
+    if cap <= 1 || cap > 32_768 {
+        return None;
+    }
+    let mut buf = vec![0u16; cap];
+    let mut len = u32::try_from(cap).unwrap_or(0);
+    // SAFETY: buf 容量为 cap 个字符，len 与实际容量一致
     let status = unsafe {
         MsiGetProductInfoW(
             PWSTR::from_raw(code.as_ptr().cast_mut()),
@@ -97,28 +115,6 @@ fn read_property(product_code: &str, property: &str) -> Option<String> {
             Some(&mut len),
         )
     };
-    if status == ERROR_MORE_DATA {
-        let needed = usize::try_from(len).unwrap_or(0).saturating_add(1);
-        if needed > 32_768 {
-            return None;
-        }
-        let mut big = vec![0u16; needed];
-        let mut big_len = u32::try_from(needed).unwrap_or(0);
-        // SAFETY: big 容量为 needed 个字符，big_len 与实际容量一致
-        let retry = unsafe {
-            MsiGetProductInfoW(
-                PWSTR::from_raw(code.as_ptr().cast_mut()),
-                PWSTR::from_raw(prop.as_ptr().cast_mut()),
-                Some(PWSTR::from_raw(big.as_mut_ptr())),
-                Some(&mut big_len),
-            )
-        };
-        if retry == ERROR_SUCCESS {
-            let text = from_wide_buf(&big);
-            return if text.is_empty() { None } else { Some(text) };
-        }
-        return None;
-    }
     if status != ERROR_SUCCESS {
         return None;
     }
