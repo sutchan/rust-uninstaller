@@ -47,9 +47,15 @@ impl UiApp {
         let _ = std::fs::create_dir_all(&data_root);
         let (db, note) = DbHandle::spawn_with_note(&data_root.join("apps_cache.db"));
         state.attach_cache(db);
-        if note.is_some() {
-            // TC-DB-003：库文件来自更新版本 → 停用缓存并说明「数据未被改动」。
-            state.status = t(keys::STATUS_CACHE_VERSION_NEWER).to_string();
+        if let Some(note) = note {
+            // TC-DB-003 / TC-DB-002：库文件来自更新版本 → 停用缓存；迁移失败 → 只读降级。
+            state.status = match note {
+                DbNote::VersionNewer => t(keys::STATUS_CACHE_VERSION_NEWER).to_string(),
+                DbNote::MigrationFailed => {
+                    tf(keys::STATUS_DB_MIGRATION_FAILED, &["请导出日志后反馈"])
+                }
+                DbNote::Busy => t(keys::STATUS_CACHE_VERSION_NEWER).to_string(),
+            };
         }
         if let Some(apps) = state.db.as_ref().and_then(DbHandle::load_cached) {
             // TC-DB-009：`scanned_at` 超 7 天或为空即丢弃缓存，只走全量扫描。

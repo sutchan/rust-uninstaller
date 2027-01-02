@@ -20,11 +20,20 @@ impl SqliteStore {
     ///
     /// TC-DB-006：遇 `SQLITE_BUSY` 按 50/100/200ms 退避重试 3 次，最终仍失败则返回
     /// 稳定码 `db.busy`（调用方据此提示「另一个实例正在写入」而非崩溃）。
+    /// TC-DB-002：只读降级时跳过写入（缓存不更新，扫描与界面照常）。
     pub fn upsert_apps(
         &self,
         apps: &[InstalledApp],
         source_fingerprint: &str,
     ) -> Result<(), CoreError> {
+        if self.read_only {
+            tracing::info!(
+                code = "db.read_only_skip",
+                count = apps.len(),
+                "缓存处于只读降级，跳过写回"
+            );
+            return Ok(());
+        }
         with_busy_retry(|| self.upsert_once(apps, source_fingerprint))
     }
 
@@ -110,6 +119,26 @@ impl SqliteStore {
         .optional()
         .map(|v| v.unwrap_or_default())
         .map_err(|e| db_error("query_fingerprint", "apps_cache", &e))
+    }
+
+    /// 当前 `PRAGMA user_version`（迁移自检用）。
+    pub fn user_version(&self) -> Result<i64, CoreError> {
+        let conn = self.lock_conn()?;
+        conn.pragma_query_value(None, "user_version", |row| row.get(0))
+            .map_err(|e| db_error("pragma_user_version", "user_version", &e))
+    }
+
+    /// 指定名字的索引是否存在（迁移自检用）。
+    pub fn has_index(&self, name: &str) -> Result<bool, CoreError> {
+        let conn = self.lock_conn()?;
+        let count: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = ?1",
+                [name],
+                |row| row.get(0),
+            )
+            .map_err(|e| db_error("query_index", name, &e))?;
+        Ok(count > 0)
     }
 
     /// 取连接锁（中毒视为错误，不 panic）。

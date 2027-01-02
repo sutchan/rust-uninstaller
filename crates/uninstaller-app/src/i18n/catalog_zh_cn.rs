@@ -147,6 +147,10 @@ pub const ENTRIES: &[(&str, &str)] = &[
         "另一个实例正在写入缓存，稍后自动重试：{0}",
     ),
     (
+        "status.db_migration_failed",
+        "缓存升级失败，已回滚并降级为只读（原文件未被改动）：{0}",
+    ),
+    (
         "status.scan_failed",
         "扫描异常已中止（已隔离失败项，详见日志）：{0}",
     ),

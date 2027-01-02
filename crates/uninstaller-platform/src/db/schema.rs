@@ -30,6 +30,11 @@ CREATE INDEX IF NOT EXISTS idx_apps_scanned      ON apps_cache(scanned_at);
 CREATE INDEX IF NOT EXISTS idx_apps_source_fp    ON apps_cache(source_fingerprint);
 ";
 
+/// 迁移 v1 → v2：磁盘占用排序索引（`apps_cache` 按大小排序时常走它，TC-DB-002 的升级路径）。
+pub const MIGRATE_V2_SIZE_INDEX: &str = r"
+CREATE INDEX IF NOT EXISTS idx_apps_size ON apps_cache(size_bytes DESC);
+";
+
 /// 覆盖式 UPSERT（避免 DELETE+INSERT 的读空窗，B-04）。
 pub const UPSERT_APP: &str = r"
 INSERT INTO apps_cache (

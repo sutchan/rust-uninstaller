@@ -18,6 +18,9 @@ pub enum DbNote {
     /// 写回遇 `SQLITE_BUSY` 退避重试仍失败：另一实例正在写入（TC-DB-006）。
     #[cfg_attr(not(feature = "cache"), allow(dead_code))]
     Busy,
+    /// schema 迁移失败，缓存降级为只读（TC-DB-002）。
+    #[cfg_attr(not(feature = "cache"), allow(dead_code))]
+    MigrationFailed,
 }
 
 #[cfg(feature = "cache")]
@@ -45,11 +48,13 @@ mod imp {
     }
 
     impl DbHandle {
-        /// 同 [`Self::spawn`]，并回传需要提示给用户的降级原因（TC-DB-003）。
+        /// 同 [`Self::spawn`]，并回传需要提示给用户的降级原因（TC-DB-003 / TC-DB-002）。
         ///
         /// 文件损坏时走 `open_or_recover`：先把损坏文件隔离成 `*.corrupt.<ts>` 再重建（TC-DB-001）；
-        /// 「来自更新版本」不隔离、不改写，只降级并回 `DbNote::VersionNewer`。
+        /// 「来自更新版本」不隔离、不改写，只降级并回 `DbNote::VersionNewer`；
+        /// 「迁移失败」回滚后以只读连接继续（缓存能读、不写），回 `DbNote::MigrationFailed`。
         pub fn spawn_with_note(path: &Path) -> (Option<Self>, Option<DbNote>) {
+            let mut pending = None;
             let store = match SqliteStore::open_or_recover(path) {
                 Ok((store, backup)) => {
                     if let Some(backup) = backup {
@@ -58,10 +63,21 @@ mod imp {
                     store
                 }
                 Err(error) => {
-                    tracing::warn!(error = %error, "apps_cache 不可用，缓存降级关闭");
-                    let note =
-                        (error.code().stable == "db.version_newer").then_some(DbNote::VersionNewer);
-                    return (None, note);
+                    let code = error.code().stable;
+                    if code != "db.migration_failed" {
+                        tracing::warn!(error = %error, "apps_cache 不可用，缓存降级关闭");
+                        let note = (code == "db.version_newer").then_some(DbNote::VersionNewer);
+                        return (None, note);
+                    }
+                    tracing::warn!(error = %error, "apps_cache 迁移失败，降级为只读");
+                    pending = Some(DbNote::MigrationFailed);
+                    match SqliteStore::open_read_only(path) {
+                        Ok(store) => store,
+                        Err(error) => {
+                            tracing::warn!(error = %error, "只读打开也失败，缓存关闭");
+                            return (None, pending);
+                        }
+                    }
                 }
             };
             let (tx, rx): (Sender<DbRequest>, Receiver<DbRequest>) = channel();
@@ -85,7 +101,7 @@ mod imp {
             if !spawned {
                 return (None, None);
             }
-            (Some(Self { tx, note }), None)
+            (Some(Self { tx, note }), pending)
         }
 
         /// 取走待提示的降级原因（UI 每帧调用，取后清空）。
