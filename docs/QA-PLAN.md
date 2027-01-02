@@ -652,6 +652,7 @@ tests/fixtures/
 | TC-PERF-009 | 10k 数据集，阶段 B 进行中 | 滚动列表并操作详情 | 阶段 B 不阻塞列表滚动、筛选与详情切换；下一次 F5 可取消阶段 B，已完成部分仍可复用 | VM / NFR-01、ARCHITECTURE §9.1 / R-09 / M1 |
 
 > **M1 本机参考值（2027-01-01，工程自检；**非基准机 ENV-06，不作验收通过**）**：`cargo build --release` 产物 `rust-uninstaller-0.1.0.exe` 在开发机（Win10 x64、非固定数据集、真实注册表 470 原始条目 → 353 条去重后）上，进程启动到主窗口出现 3 轮采样 = `3111 / 1420 / 1800 ms`（首次 3111ms，中位 1800ms）；对应 TC-PERF-002 的「首次无缓存 ≤8s」在当前实现下余量充足，**但 `apps_cache`（SQLite）未启用**，TC-PERF-001 的「缓存命中 P95 ≤2s」无数据可测，故 AC-01-1 的性能口径仍判「外部环境未验证」。TC-PERF-003 的阶段 A 纯逻辑值见 `crates/uninstaller-core` 的 `STAGE_A_10K_P95_MS=1881`（预算 3000ms，`dev` profile）；TC-PERF-004 的搜索呈现见 `SEARCH_10K_PRESENT_MS=7.0`（预算 100ms）；TC-PERF-005~009 需基准机与 10k 数据集，未测。
+> **M1 本机参考值补充（2027-01-02，`apps_cache` 接线后；仍非基准机，不作验收）**：新增 app feature `cache`（= `uninstaller-platform/sqlite`，**非默认**，bundled SQLite 需 C 编译器）与 `state::{db_actor,bg_scan}`——`DbActor` 线程独占连接，首帧前读缓存（回执超时 300ms），全量扫描移到 `ru-scan` 线程、UI 每 100ms 轮询。实测 `--features cache` release 产物（便携目录 + `portable.flag`）：无缓存首轮窗口 `1966 ms`，随后 `data\apps_cache.db`（1 064 960 B）落盘；缓存命中 3 轮窗口 `1753 / 496 / 1350 ms`（P95=1753ms ≤ 2s，**但只有 3 个采样、远少于 §6.18 要求的 20 次，且非基准机 → 仅作参考，不作验收**）；命中首屏确有数据（截图：`Apps(353)`、355 项、27.8 GB），状态栏先显示「已载入缓存 353 条，正在后台重扫…」、后台完成后替换为「扫描完成…」。TC-PERF-001 仍判「外部环境未验证」，但**「缓存未接线」这一实现缺口已闭合**。
 
 ### 6.19 COMPAT 兼容性矩阵（NFR-02、R-06、R-13）
 

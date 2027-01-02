@@ -5,12 +5,14 @@
 //! 因此界面逻辑有且只有一条渲染路径。
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use uninstaller_core::provider::PlatformProvider;
 use uninstaller_platform::WindowsProvider;
 
 use crate::{
-    state::{load_config, save_config, AppState},
+    i18n::{keys, tf},
+    state::{load_config, save_config, AppState, BgScan, DbHandle},
     ui,
 };
 
@@ -24,6 +26,8 @@ pub struct UiApp {
     pub gl_failure: Option<ui::gl_error::GlFailure>,
     /// 是否已完成首帧 GL 检查（只查一次）。
     gl_checked: bool,
+    /// 后台扫描句柄（首帧起，完成后清空）。
+    bg: Option<BgScan>,
 }
 
 impl UiApp {
@@ -39,11 +43,20 @@ impl UiApp {
             state.status = warning;
         }
         state.scan_on_start = true;
+        // 冷启动首屏：缓存命中先画行，全量扫描移到后台线程（TC-PERF-001）。
+        let _ = std::fs::create_dir_all(&data_root);
+        state.attach_cache(DbHandle::spawn(&data_root.join("apps_cache.db")));
+        if let Some(apps) = state.db.as_ref().and_then(DbHandle::load_cached) {
+            let count = state.prime_from_cache(apps);
+            state.status = tf(keys::STATUS_CACHE_LOADED, &[&count.to_string()]);
+            tracing::info!(count, "首屏使用 apps_cache 命中");
+        }
         Self {
             state,
             data_root,
             gl_failure: None,
             gl_checked: false,
+            bg: None,
         }
     }
 
@@ -56,6 +69,7 @@ impl UiApp {
             data_root: std::env::temp_dir().join("ru-offline"),
             gl_failure: None,
             gl_checked: true,
+            bg: None,
         }
     }
 
@@ -105,8 +119,21 @@ impl eframe::App for UiApp {
             self.state.status = status;
             return;
         }
-        if self.state.scan_on_start && !self.state.scanned {
-            self.state.refresh();
+        if self.state.scan_on_start && !self.state.scanned && self.bg.is_none() {
+            self.bg = Some(BgScan::start(self.state.config.clone()));
+        }
+        if let Some(bg) = &self.bg {
+            if let Some(outcome) = bg.poll() {
+                tracing::info!(
+                    cold_start_ms = bg.elapsed_ms(),
+                    cache_hit = self.state.cache_hit,
+                    "后台扫描完成"
+                );
+                self.state.apply_outcome(outcome);
+                self.bg = None;
+            } else {
+                ui.ctx().request_repaint_after(Duration::from_millis(100));
+            }
         }
         ui::show(ui, &mut self.state);
     }

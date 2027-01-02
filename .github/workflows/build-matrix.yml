@@ -34,6 +34,8 @@ jobs:
         run: cargo test --workspace -- --test-threads=1
       - name: B-04 sqlite feature 测试
         run: cargo test -p uninstaller-platform --features sqlite -- --test-threads=1
+      - name: 应用缓存（apps_cache 接线）测试
+        run: cargo test -p uninstaller-app --features cache -- --test-threads=1
 
   build-matrix:
     name: ${{ matrix.job }}

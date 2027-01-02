@@ -24,6 +24,8 @@ manifest-installed = []
 manifest-portable = []
 # 透传 core/platform 的测试替代
 test-support = ["uninstaller-core/test-support", "uninstaller-platform/test-support"]
+# 应用缓存（apps_cache SQLite 端 + 冷启动首屏命中）；非默认：bundled SQLite 需 C 编译器
+cache = ["uninstaller-platform/sqlite"]
 
 [dependencies]
 uninstaller-core = { path = "../uninstaller-core", version = "0.1.0" }

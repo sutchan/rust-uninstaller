@@ -59,7 +59,8 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 18. **Windows SDK 与 VS 组件实况（2027-01-02 重新勘查）**：本机 **E: 盘存在 `E:\Windows Kits\10`**（`bin\10.0.26100.0\{x64,x86}\rc.exe`、`mt.exe` 齐全；`Lib\10.0.26100.0\{um,ucrt}\{x64,x86}` 齐全），另有 **`E:\Program Files\Microsoft Visual Studio\18\Community`**（MSVC 14.52.37025，含 `lib\x86` 与 `lib\x64`）。因此「没有 Windows SDK」的旧结论只对 `C:` 的 BuildTools 14.44 成立；真正缺的是 SDK 的 `include\10.0.26100.0\shared` 目录残缺（仅 9 个驱动头，缺 `winapifamily.h` 等），这挡住所有走 `cl.exe` 编 C 的路径（`vswhom-sys`、`--features sqlite`）。`lib\x86` 与 i686 运行库因此也不再是 B2/B4 的硬阻塞。
 19. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
 20. **i686（B2/B4）构建配方（2027-01-02 实测通过）**：`rustup target add i686-pc-windows-msvc --toolchain stable-x86_64-pc-windows-msvc`；`RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`、`PATH` 前置 `E:\Windows Kits\10\bin\10.0.26100.0\x86`（`rc.exe`，避免 64 位 `windres` 产出 x64 COFF → `LNK1112`）、`CARGO_TARGET_I686_PC_WINDOWS_MSVC_LINKER=…\bin\Hostx64\x86\link.exe`、`CARGO_TARGET_I686_PC_WINDOWS_MSVC_RUSTFLAGS='-C target-feature=+crt-static -L native=<VC lib\x86> -L native=<SDK um\x86> -L native=<SDK ucrt\x86>'`、`CFLAGS/CXXFLAGS=-I.tmp\sdk-include`。**关键：不要设全局 `LINK`**——环境变量会被 host build script 继承：塞 x86 会 `LNK4272`/`LNK1120 152`，塞 x64 则 i686 目标先命中 x64 的 `libvcruntime.lib`（无 `_memcpy`）报 `LNK1120 43`。产物 `pei-i386`，B2 含 `requireAdministrator`、B4 含 `asInvoker`，冒烟均正常。
-21. **CI 入口已建但未实跑（2027-01-02）**：`.github/workflows/build-matrix.yml`（GATE-01~03 + B-04 sqlite + B1~B4 矩阵 + B5 反向 + B6 版本一致性，`windows-latest` / `rustup 1.99`）。本机无 runner 可复现，YAML 仅通过 `yaml.safe_load` 结构校验；**不得据文件存在判 CI 门禁通过**，首次真实运行结论须回写 `docs/QA-PLAN.md` §3.3。
+21. **CI 入口已建但未实跑（2027-01-02）**：`.github/workflows/build-matrix.yml`（GATE-01~03 + B-04 sqlite + 应用缓存 feature 测试 + B1~B4 矩阵 + B5 反向 + B6 版本一致性，`windows-latest` / `rustup 1.99`）。本机无 runner 可复现，YAML 仅通过 `yaml.safe_load` 结构校验；**不得据文件存在判 CI 门禁通过**，首次真实运行结论须回写 `docs/QA-PLAN.md` §3.3。
+22. **`apps_cache` 已接入运行链（2027-01-02）**：app 加 `cache` feature（`= ["uninstaller-platform/sqlite"]`，**非默认**——bundled SQLite 需 C 编译器，默认构建保持无需 SDK）；`state/db_actor.rs` 的 `DbHandle::spawn` 起 `ru-db` 线程独占 `SqliteStore`，`load_cached()` 回执超时 300ms、`upsert()` 用 core `source_fingerprint` 写指纹；`state/bg_scan.rs` 把首次全量扫描移出 UI 线程（`ru-scan`），`App::ui` 每 100ms `request_repaint_after` 轮询，命中缓存时先 `prime_from_cache` 再后台覆盖。实测：无缓存首轮窗口 1966ms → `data\apps_cache.db` 1 064 960 B；缓存命中 3 轮 1753/496/1350ms；命中首屏 `Apps(353)`/355 项/27.8 GB。**采样数只有 3、机器非基准机 ENV-06 → TC-PERF-001 仍不作验收**，但「缓存未接线」缺口闭合。
 
 ---
 
@@ -105,6 +106,16 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 | `CHANGELOG.md` | 修改：`[Unreleased] → 修正` 增补「32 位构建矩阵闭合」条 |
 | `reports/perf/m1-baseline-2027-01-02.md` | 修改：构建矩阵 B2/B4 改「通过」并补 md5 摘要与冒烟数据；结论阻断项收敛为 D11 + QA 验收 |
 | `reports/artifact/` | 新增：`rust-uninstaller-0.1.0-i686-msvc-installed.exe`、`…-i686-msvc-portable.exe`；`sha256.txt` 由 4 行扩到 6 行 |
-| `.github/workflows/build-matrix.yml` | 新增：GATE-01~03 + B-04 sqlite + B1~B4 矩阵（manifest 级别断言 + sha256 + artifact）+ B5 反向 + B6 版本一致性（未在真实 CI 上跑过） |
+| `crates/uninstaller-app/src/state/db_actor.rs` | 新增：`DbHandle`（`ru-db` 线程 + `SqliteStore`，`cache` feature）/空句柄（默认） |
+| `crates/uninstaller-app/src/state/bg_scan.rs` | 新增：`BgScan`（`ru-scan` 线程 + `poll`/`elapsed_ms`）+ 1 单测 |
+| `crates/uninstaller-app/src/state/scan_bridge.rs` | 修改：拆出 `apply_outcome`（前台/后台共用收口，含写回 `apps_cache`） |
+| `crates/uninstaller-app/src/state/app_state.rs` | 修改：`db`/`cache_hit` 字段、`attach_cache`、`prime_from_cache` |
+| `crates/uninstaller-app/src/app.rs` | 修改：首帧读缓存 + 起 `BgScan`、每帧轮询、完成后记 `cold_start_ms` |
+| `crates/uninstaller-app/src/i18n/{keys,catalog_zh_cn}.rs` | 修改：新增 `status.cache_loaded`（0. 词条与常量） |
+| `crates/uninstaller-app/Cargo.toml` | 修改：新增 `cache = ["uninstaller-platform/sqlite"]`（非默认） |
+| `docs/ARCHITECTURE.md` | 修改：§4.2.1 增 `state/{db_actor,bg_scan}.rs` 差异行 |
+| `.github/workflows/build-matrix.yml` | 修改：`gates` 增 `cargo test -p uninstaller-app --features cache` |
+| `docs/QA-PLAN.md` | 修改：§3.3 B2/B4 闭合条；§6.18 增「`apps_cache` 接线后本机参考值」（无缓存 1966ms / 命中 1753·496·1350ms，3 采样不作验收） |
+| `CHANGELOG.md` | 修改：`[Unreleased] → 新增` 增补缓存接线与后台扫描、`文档` 增补 CI 与判据回写 |
 
-> 本轮未改动任何 Rust 源码（`crates/` 零 diff）。`VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`、`scripts/build-matrix.ps1` 均未动。
+> `crates/` 本轮新增 `state/{db_actor,bg_scan}.rs` 并改动 `app.rs`/`state/*`/`Cargo.toml`；`VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`、`scripts/build-matrix.ps1` 均未动。

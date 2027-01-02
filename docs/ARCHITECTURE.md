@@ -400,6 +400,7 @@ docs/
 | `crates/uninstaller-app/src/ui/{tests_ui,tests_perf,tests_ids,tests_theme}.rs` | 蓝图未列测试文件 | 按用途拆分：查询型断言 / 性能预算 / id 审计 / 对比度守卫（§4.3 的测试文件规则） |
 | `crates/uninstaller-app/src/ui/list/row_menu.rs` | 蓝图未列 | 列表行右键菜单（四项跳转 + Ctrl 快捷键共用 `state::actions::Jump`） |
 | `crates/uninstaller-app/src/state/{actions,config_io}.rs` | 蓝图只列 `app_state`/`scan_bridge`/`tasks`/`db_actor` | `actions`：跳转判定与执行；`config_io`：`config.json` 读写（临时文件 + rename） |
+| `crates/uninstaller-app/src/state/{db_actor,bg_scan}.rs` | 蓝图列 `db_actor`（`DbActor` 独占连接）/ 无 `bg_scan` | `db_actor` 落地为 `DbHandle::spawn` + `ru-db` 线程（`SqliteStore` 实现 `DbSink`，`cache` feature 下启用；关闭时为空句柄）；`bg_scan`：`ru-scan` 线程 + UI 轮询，首帧不再阻塞全量扫描（TC-PERF-001） |
 | `crates/uninstaller-platform/src/paths.rs` | 蓝图无 | 运行形态与数据根解析（`portable.flag`/`data` → `<exe_dir>\data`，否则 `%LOCALAPPDATA%\rust-uninstaller`），对应 §6.5 路径表与 FR-12 |
 | `crates/uninstaller-app/build_support.rs` | 蓝图只列 `build.rs` | 资源渲染与编译（`render_rc` 含 `1 24` manifest、`windres` 回退），由 `build.rs` `include!` 展开（§15.4 契约第 7 条） |
 | `crates/uninstaller-app/src/ui/widgets/virtual_list.rs` + `ui/list/{app_list,columns}.rs` | `src/ui/list/app_list.rs` / `widgets/virtual_list.rs` | 蓝图一致，无差异（列出以免误判为新增） |

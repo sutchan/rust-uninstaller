@@ -59,9 +59,14 @@ pub fn scan(config: &AppConfig) -> ScanOutcome {
 }
 
 impl AppState {
-    /// 重新扫描并刷新列表（首帧与 F5 共用）。
+    /// 重新扫描并刷新列表（F5 与工具栏「刷新」：始终全量，TC-DB-009）。
     pub fn refresh(&mut self) {
         let outcome = scan(&self.config);
+        self.apply_outcome(outcome);
+    }
+
+    /// 把一次扫描结果落到状态上（前台刷新与后台扫描共用一条收口）。
+    pub fn apply_outcome(&mut self, outcome: ScanOutcome) {
         self.last_scan_ms = outcome.elapsed_ms;
         self.set_apps(outcome.apps);
         self.scanned = true;
@@ -79,6 +84,9 @@ impl AppState {
                 &format!("{:.0}", outcome.elapsed_ms),
             ],
         );
+        if let Some(db) = &self.db {
+            db.upsert(&self.apps);
+        }
     }
 }
 

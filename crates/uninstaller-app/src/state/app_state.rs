@@ -13,6 +13,8 @@ use uninstaller_core::types::group::AppGroup;
 
 use crate::version::footer_text;
 
+use super::db_actor::DbHandle;
+
 /// 主视图全部可变状态。
 pub struct AppState {
     /// 应用配置（排序/列宽/行高在内存中即时更新，落盘见 T13）。
@@ -47,6 +49,10 @@ pub struct AppState {
     pub scanned: bool,
     /// 下一帧把焦点交给搜索框（Ctrl+F）。
     pub focus_search: bool,
+    /// 应用缓存句柄（无 `cache` feature 或数据库不可用时为 `None`）。
+    pub db: Option<DbHandle>,
+    /// 首屏来自缓存命中（TC-PERF-001 记录用）。
+    pub cache_hit: bool,
 }
 
 impl AppState {
@@ -71,7 +77,22 @@ impl AppState {
             scan_on_start: true,
             scanned: false,
             focus_search: false,
+            db: None,
+            cache_hit: false,
         }
+    }
+
+    /// 挂上应用缓存句柄（`cache` feature 下由 `app::UiApp::new` 调用）。
+    pub fn attach_cache(&mut self, db: Option<DbHandle>) {
+        self.db = db;
+    }
+
+    /// 首屏用缓存条目先行呈现（随后后台扫描会覆盖）。
+    pub fn prime_from_cache(&mut self, apps: Vec<InstalledApp>) -> usize {
+        let count = apps.len();
+        self.set_apps(apps);
+        self.cache_hit = true;
+        count
     }
 
     /// 离线/测试路径：直接给条目集，不触发真实扫描。

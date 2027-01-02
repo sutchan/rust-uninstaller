@@ -124,6 +124,10 @@ pub const ENTRIES: &[(&str, &str)] = &[
         "status.registry_blocked",
         "只读模式：注册表跳转已拦截（AC-13-2 写操作拦截清单）",
     ),
+    (
+        "status.cache_loaded",
+        "已载入缓存 {0} 条，正在后台重扫…",
+    ),
     ("status.registry_failed", "注册表跳转失败，已复制来源键"),
     ("status.registry_opened", "已定位注册表来源键"),
     (
