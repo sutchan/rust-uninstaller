@@ -50,8 +50,9 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 9. **文档回写（本轮同时闭合待架构师事项）**：`docs/ARCHITECTURE.md` §3 模块表补 `platform::gl`、`app::i18n`、`app::ui::gl_error` 与 `state/{actions,config_io}` 说明；§15.6 补规则 7「M1 只落 zh-CN 词条表」；`docs/API-REFERENCE.md` §8 映射表补同三项、§6.3 补第 6 条；根 `Cargo.toml` 去掉重复的 `Win32_UI_Shell` feature 行（该 feature 本就在 §15.1 清单内，T13 的 `ShellExecuteW`/`CommandLineToArgvW` 无需新增 feature）。
 10. **TC-THEME-005 对比度复核（T16 判据，本轮闭合可执行部分）**：新增 `crates/uninstaller-app/src/ui/theme.rs`（16 个 token 表 + `parse_hex` + WCAG `relative_luminance`/`contrast_ratio`（测试期）+ `apply` 把 token 写入 `ctx.global_style()`，幂等，不改布局间距）与 `ui/tests_theme.rs`（5 用例：token 可解析、文本 12 组 ≥4.5、`border.strong` ≥3、`border.default` 装饰性 ≥1.3 且弱于 strong、`apply` 幂等）；`ui/shell.rs` 首行接线 `theme::apply(ui.ctx())`。**实测**：文本类全达标（明最低 5.81、暗最低 5.78），`border.default` 明/暗 1.42/1.41、`border.strong` 原值 1.97/2.04 不达 3:1 → 按 §7.1 规则把 `border.strong` 改为明 `#7F858F`/暗 `#7A8290`（3.71/4.17），`border.default` 判为装饰性 hairline 保持原值（豁免口径待 QA/主理人确认），`state.disabled_*` 按禁用控件豁免；三处结论已回写 `docs/UI-UX-SPEC.md` §7.1 与 `docs/QA-PLAN.md` §6.11。截图复核暗色首屏与改前一致，无回归。
 11. **§6.18 性能基线（本机参考值）**：release 产物 `reports/artifact/rust-uninstaller-0.1.0.exe` 进程启动到主窗口出现 3 轮 = `3111 / 1420 / 1800 ms`（首次 3111ms，中位 1800ms），优于 TC-PERF-002 的首次无缓存 ≤8s 放宽线；`apps_cache` 未启用故 TC-PERF-001 的缓存命中 P95 无数据；已记录 `docs/QA-PLAN.md` §6.18 注记并标明「非基准机 ENV-06，不作验收通过」。
-12. **构建矩阵 B1/B3 解阻（T16 判据，本轮新增）**：本机只有 MSVC BuildTools 14.44.35207（Hostx64 + `lib\x64`，**无 Windows SDK/UCRT**）。放弃 `RUSTFLAGS` 传 `/LIBPATH`（带空格路径会报 `multiple input filenames provided`），改用 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=<BuildTools>\Hostx64\x64\link.exe` + `LINK=/LIBPATH:"…\lib\x64"` + `RUSTFLAGS="-C target-feature=+crt-static"`（覆盖 `.cargo/config.toml` 的同名设置）：**B1 构建成功**（10 887 680 B，`hwnd` 非 0、标题 `rust-uninstaller 0.1.0`，覆盖 `reports/artifact/rust-uninstaller-0.1.0-msvc-installed.exe`，sha256 `6d02aea5…98fe1`），**B3 便携模式构建成功**（`--no-default-features --features manifest-portable`，2m44s）。**仍缺**：`embed-resource` 因缺 `rc.exe`/`windres` 跳过资源编译，manifest 与图标未嵌入（B1/B3 的 manifest 断言不成立，故整体记「部分通过」）；i686（B2/B4）链接报 `LNK2001: 无法解析的外部符号 _memcpy`，根因是 MSVC 未装 `lib\x86`；`--features sqlite` 加 `CC=cl.exe` 后仍报 `sqlite3.c(356): fatal error C1034: stdarg.h: 不包括路径集`，确认根因是缺 UCRT/SDK 头文件。明细已写 `docs/QA-PLAN.md` §3.3 与 `docs/TASKS.md` T16。
-13. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
+12. **manifest 嵌入修复（2027-01-02，B1/B3 判据闭合）**：根因两条——`build.rs` 生成的 `resources/app.rc` **从未包含 `RT_MANIFEST`**（只有图标 + VERSIONINFO），且 `embed-resource` 无 `rc.exe` 时整段跳过。处置：① `render_rc` 增 `1 24 "<manifest>"`（`CREATEPROCESS_MANIFEST_RESOURCE_ID`）；② 渲染与资源编译从 `build.rs` 拆到新文件 `crates/uninstaller-app/build_support.rs`（用 `include!` 展开，两边均 ≤200 行：build.rs 139 行、build_support.rs 104 行）；③ 新增回退路径「自建 `windres` 调用 → `cargo:rustc-link-arg`」，由 `RC_WINDRES`（缺省查 PATH）与 `RC_PREPROCESSOR`（如 `cl.exe /EP`）驱动，皆缺时才告警跳过。**实测**：B1 产物 10 908 672 B、sha256 `d9b9dc99…b4610`，二进制内命中 `level="requireAdministrator"`；B3 便携产物同尺寸、sha256 `8251622f…5965a`，命中 `level="asInvoker"`；`.rsrc` 段 0x5068（`objdump -h` 核）。顺带发现 `windres` 缺 GCC 预处理器，故用 `cl.exe /EP /nologo` 作 `--preprocessor`；`windres` 生成的 COFF 对象 `link.exe` 与 `rust-lld` 均接受。门禁复跑：fmt 0、clippy 0、test（app 50 / core 90 / platform 18）全绿。
+13. **构建矩阵其余项**：B2/B4（i686）仍报 `LNK2001: 无法解析的外部符号 _memcpy`，根因是 MSVC 未装 `lib\x86`；`--features sqlite` 加 `CC=cl.exe` 后仍报 `sqlite3.c(356): fatal error C1034: stdarg.h`（缺 UCRT/SDK 头）；B3 的「便携 zip 含 `portable.flag`」打包物尚未产出（随 M5 打包脚本）。明细写 `docs/QA-PLAN.md` §3.3 与 `docs/TASKS.md` T16。
+14. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
 
 ---
 
@@ -69,7 +70,7 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 10. **`clippy::undocumented_unsafe_blocks` 也在 `-D warnings` 下生效**：app crate 未 deny 该 lint，但 workspace 级 `-D warnings` 会把缺 `// SAFETY:` 的 `unsafe` 块判成 error（`gl.get_parameter_string` 首帧调用即此坑）。
 11. **core 的 `search_10k_entries_meets_100ms_budget` 对负载敏感**：与其它用例并行时会偶发超 100ms（本轮首跑 99ms 边缘失败），复跑与单跑均通过；判据以 `cargo test -p uninstaller-core --release` 的 `SEARCH_10K_P95_MS` 为准。
 12. **`apps_cache` SQLite 端不可编译验证（阻塞 T10 的 B-04 运行判据）**：`--features sqlite` 下 `libsqlite3-sys` bundled 构建需 `cl.exe`，该 feature 默认关闭。
-13. **MSVC 链接需手工指定 linker 与 LIBPATH**：本机无 Windows SDK，但 `rustc` 的 msvc std 自带所需 import libs，只要 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER` 指向 BuildTools 的 `Hostx64\x64\link.exe`、`LINK=/LIBPATH:"…\lib\x64"`、`RUSTFLAGS` 带 `+crt-static`（否则覆盖 config 导致 CRT 冲突），x64 可链接成功；**i686 不可链接**（缺 `lib\x86`，报 `_memcpy` 未解析）；`rc.exe` 缺失导致 manifest/图标一律未嵌入。
+13. **MSVC 链接需手工指定 linker 与 LIBPATH**：本机无 Windows SDK，但 `rustc` 的 msvc std 自带所需 import libs，只要 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER` 指向 BuildTools 的 `Hostx64\x64\link.exe`、`LINK=/LIBPATH:"…\lib\x64"`、`RUSTFLAGS` 带 `+crt-static`（否则覆盖 config 导致 CRT 冲突），x64 可链接成功；**i686 不可链接**（缺 `lib\x86`，报 `_memcpy` 未解析）。manifest/图标靠新增的 `windres` 回退路径嵌入（`RC_WINDRES` + `RC_PREPROCESSOR=cl.exe /EP`），`rc.exe` 缺失不再是阻塞。
 14. **覆盖率不可实测（GATE-04 降级 ③）**：`cargo llvm-cov` 报 `error[E0463]: can't find crate for profiler_builtins`，**不得记为通过**。
 15. **kittest / app 测试口径**：`cargo test -p uninstaller-app` 既定 `-- --test-threads=1`；platform 侧测试可并行。
 16. **文件行数红线**：`crates/uninstaller-core/src/provider.rs` 恰 200 行、`crates/uninstaller-app/src/i18n/catalog_zh_cn.rs` 152 行逼近——再加词条前先按域拆分（§15.6 规则 6 允许 `catalog_zh_cn/<domain>.rs`）。
@@ -106,8 +107,10 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 | `crates/uninstaller-app/src/ui/tests_ui.rs` | 修改：删除搜索预算用例、`serialize`/`harness` 改 `pub(super)`（205→179 行） |
 | `crates/uninstaller-app/src/ui/shell.rs` | 修改：首行接线 `theme::apply(ui.ctx())` |
 | `docs/UI-UX-SPEC.md` | 修改：§7.1 `border.strong` 色值 + 复核结论与待裁决项 |
-| `docs/QA-PLAN.md` | 修改：§3.3 M1 构建矩阵实测（B1/B3 通过、B2/B4 与 manifest 受阻）、§6.11 逐 token 实测、§6.18 本机性能参考值 |
+| `docs/QA-PLAN.md` | 修改：§3.3 M1 构建矩阵实测（B1/B3 通过、manifest 嵌入解阻、B2/B4 受阻）、§6.11 逐 token 实测、§6.18 本机性能参考值 |
 | `docs/TASKS.md` | 修改：T15/T16 状态与判据实测记录（含构建矩阵实测） |
+| `crates/uninstaller-app/build_support.rs` | 新增：`render_rc`（含 `1 24` manifest 资源）、`version_tuple`、`embed_resources`、`windres_embed` 回退、`which` |
+| `crates/uninstaller-app/build.rs` | 修改：资源渲染/编译移入 `build_support.rs`（`include!`），本文件 139 行 |
 | `docs/STATE.md` | 修改：重写为 T15 轮（本文件） |
 | `CHANGELOG.md` | 修改：`[Unreleased]` 增补 T15 新增/变更条目，修正 `config_io` 语言用例条目被截断的畸形行 |
 

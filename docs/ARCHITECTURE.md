@@ -400,6 +400,7 @@ docs/
 | `crates/uninstaller-app/src/ui/{tests_ui,tests_perf,tests_ids,tests_theme}.rs` | 蓝图未列测试文件 | 按用途拆分：查询型断言 / 性能预算 / id 审计 / 对比度守卫（§4.3 的测试文件规则） |
 | `crates/uninstaller-app/src/ui/list/row_menu.rs` | 蓝图未列 | 列表行右键菜单（四项跳转 + Ctrl 快捷键共用 `state::actions::Jump`） |
 | `crates/uninstaller-app/src/state/{actions,config_io}.rs` | 蓝图只列 `app_state`/`scan_bridge`/`tasks`/`db_actor` | `actions`：跳转判定与执行；`config_io`：`config.json` 读写（临时文件 + rename） |
+| `crates/uninstaller-app/build_support.rs` | 蓝图只列 `build.rs` | 资源渲染与编译（`render_rc` 含 `1 24` manifest、`windres` 回退），由 `build.rs` `include!` 展开（§15.4 契约第 7 条） |
 | `crates/uninstaller-app/src/ui/widgets/virtual_list.rs` + `ui/list/{app_list,columns}.rs` | `src/ui/list/app_list.rs` / `widgets/virtual_list.rs` | 蓝图一致，无差异（列出以免误判为新增） |
 
 ### 4.3 文件规模与拆分规则
@@ -1530,10 +1531,13 @@ cargo build --release -p uninstaller-app --no-default-features --features manife
 
 1. 读仓库根 `VERSION`（如 `0.1.0`）→ 与 `CARGO_PKG_VERSION` 比对，不一致即 `panic!`。
 2. 生成 build 号：`yymmddhhmm`（两位年+月+日+时+分），来源优先 `BUILD_ID` 环境变量，缺失时按**构建时 UTC 时间**即时生成并 `cargo:rustc-env=APP_BUILD_ID=<yymmddhhmm>`；同时 `cargo:rustc-env=APP_VERSION=<VERSION>`。**只注入、不回写**：`build.rs` 不得修改 `VERSION`/`CHANGELOG.md`/`README` 等任何仓库文件（D8/Q-08，`VERSION` 为唯一来源）。
-3. 写 `resources/app.rc`（运行时生成，不入库）：图标 `assets/app.ico`、版本资源（ProductName/FileVersion/ProductVersion 由上述两个值拼 `V0.1.0· build 2612301639`）。
-4. 按 feature 二选一 `embed-resource` 嵌入 manifest：`manifest-installed` → `app.manifest`；`manifest-portable` → `app.portable.manifest`。
+3. 写 `resources/app.rc`（运行时生成，不入库）：图标 `assets/app.ico`、`RT_MANIFEST`（`1 24 "<manifest 绝对路径>"`，**manifest 真正嵌入的位置**；M1 曾漏写，见 §15.4 注记）、版本资源（ProductName/FileVersion/ProductVersion 由上述两个值拼 `V0.1.0· build 2612301639`）。
+4. 按 feature 二选一嵌入 manifest：`manifest-installed` → `app.manifest`；`manifest-portable` → `app.portable.manifest`；嵌入走 `embed-resource`（需 `rc.exe`/`windres`），失败回退自建 `windres` 调用（`RC_WINDRES` 指程序、`RC_PREPROCESSOR` 指预处理器如 `cl.exe /EP`，产物经 `cargo:rustc-link-arg` 交链接器），两者都不可用才 `cargo:warning` 跳过且不崩溃。
 5. `cargo:rerun-if-changed=VERSION`、`cargo:rerun-if-changed=resources/`、`cargo:rerun-if-env-changed=BUILD_ID`。
-6. **禁止**在 `build.rs` 中做网络访问或执行外部程序（NFR-08）。
+6. **禁止**在 `build.rs` 中做网络访问；外部程序只允许「资源编译器」（`embed-resource` 或其 `windres` 回退），不得执行其它命令（NFR-08）。
+7. 渲染与资源编译代码放在 `crates/uninstaller-app/build_support.rs`，由 `build.rs` 以 `include!` 展开，保证两侧文件均 ≤200 行（§4.3）。
+
+> **M1 实测注记（2027-01-02）**：第 3 条的 `RT_MANIFEST` 曾缺失，导致 B1/B3 的「manifest 级别」断言长期不成立——`embed-resource` 报成功时也不会有 manifest。修复后以「二进制内检索 `level="requireAdministrator"` / `level="asInvoker"`」（manifest 以 UTF-8 原样存放，不是 UTF-16）与 `objdump -h` 的 `.rsrc` 段为校验手段；本机无 `rc.exe` 时用 `windres` + `cl.exe /EP` 回退已可完整嵌入 manifest 与图标。
 
 **哈希与标识生成规则（写死，可单测；与 `docs/DATA-MODEL.md` §2.3/§3.1 一致）**
 

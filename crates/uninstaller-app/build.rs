@@ -3,17 +3,20 @@
 //! 1. 读仓库根 `VERSION` 与 `CARGO_PKG_VERSION` 比对，不一致即 `panic!`（B6）；
 //! 2. 生成 build 号 `yymmddhhmm`（`BUILD_ID` 环境变量优先，否则取构建时 UTC 时间），
 //!    只注入 `APP_VERSION` / `APP_BUILD_ID`，**不回写任何仓库文件**（D8/Q-08）；
-//! 3. 写 `resources/app.rc`（运行时生成，不入库）：图标 + VERSIONINFO；
+//! 3. 写 `resources/app.rc`（运行时生成，不入库）：图标 + `RT_MANIFEST` + VERSIONINFO；
 //! 4. 按 feature 二选一嵌入 manifest（`manifest-installed` → `app.manifest`；
-//!    `manifest-portable` → `app.portable.manifest`），**同时开启即终止构建**（B5），都未开按默认；
-//! 5. 输出 `rerun-if-changed` / `rerun-if-env-changed`；禁止网络访问与执行外部程序，
-//!    资源编译由 `embed-resource` 完成，缺 `rc.exe` 时只告警跳过、不崩溃。
+//!    `manifest-portable` → `app.portable.manifest`），**同时开启即终止构建**（B5）；
+//! 5. 资源编译走 `embed-resource`，失败回退自建 `windres` 调用，仍失败只告警不崩溃。
+//!
+//! 渲染与资源编译实现在 `build_support.rs`（`include!` 展开，本文件保持 ≤200 行红线）。
 
 use std::env;
 use std::fs;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+include!("build_support.rs");
 
 fn main() {
     println!("cargo:rerun-if-changed=VERSION");
@@ -60,23 +63,20 @@ fn main() {
         panic!("缺少 manifest 文件：{}", manifest_path.display());
     }
 
-    // 4. 生成 resources/app.rc（图标 + VERSIONINFO）
+    // 4. 生成 resources/app.rc（图标 + RT_MANIFEST + VERSIONINFO）
     let icon_path = repo_root.join("assets").join("app.ico");
     let rc_path = resources_dir.join("app.rc");
-    let rc_source = render_rc(&icon_path, &version, &build_id);
+    let rc_source = render_rc(&icon_path, &manifest_path, &version, &build_id);
     if let Err(err) = fs::write(&rc_path, rc_source) {
         panic!("写入 {} 失败：{err}", rc_path.display());
     }
-    println!("cargo:rerun-if-changed={}", icon_path.display());
-    println!("cargo:rerun-if-changed={}", manifest_path.display());
-    println!(
-        "cargo:rerun-if-changed={}",
-        resources_dir.join("app.manifest").display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        resources_dir.join("app.portable.manifest").display()
-    );
+    for watched in [
+        icon_path,
+        resources_dir.join("app.manifest"),
+        resources_dir.join("app.portable.manifest"),
+    ] {
+        println!("cargo:rerun-if-changed={}", watched.display());
+    }
 
     // 5. 嵌入资源：rc.exe / windres 缺失时优雅跳过，不使 build.rs 崩溃
     embed_resources(&rc_path);
@@ -136,63 +136,4 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     let day = u32::try_from(doy - (153 * mp + 2) / 5 + 1).unwrap_or(1);
     let month = u32::try_from(if mp < 10 { mp + 3 } else { mp - 9 }).unwrap_or(1);
     (if month <= 2 { year + 1 } else { year }, month, day)
-}
-
-/// 生成 `resources/app.rc` 内容（UTF-8 BOM + code_page 65001，保证 `·` 不乱码）。
-fn render_rc(icon_path: &Path, version: &str, build_id: &str) -> String {
-    let icon = icon_path.to_string_lossy().replace('\\', "\\\\");
-    let (v1, v2, v3) = version_tuple(version);
-    let product_version = format!("V{version}\u{00B7} build {build_id}");
-    let mut out = String::new();
-    out.push('\u{FEFF}');
-    out.push_str("#pragma code_page(65001)\n");
-    out.push_str("1 ICON \"");
-    out.push_str(&icon);
-    out.push_str("\"\n\n");
-    out.push_str("1 VERSIONINFO\n");
-    out.push_str(&format!("FILEVERSION {v1},{v2},{v3},0\n"));
-    out.push_str(&format!("PRODUCTVERSION {v1},{v2},{v3},0\n"));
-    out.push_str(
-        "FILEFLAGSMASK 0x3fL\nFILEFLAGS 0x0L\nFILEOS 0x40004L\nFILETYPE 0x1L\nFILESUBTYPE 0x0L\n",
-    );
-    out.push_str("BEGIN\n  BLOCK \"StringFileInfo\"\n  BEGIN\n    BLOCK \"040904b0\"\n    BEGIN\n");
-    for (key, value) in [
-        ("CompanyName", "rust-uninstaller contributors"),
-        ("FileDescription", "rust-uninstaller"),
-        ("FileVersion", version),
-        ("InternalName", "rust-uninstaller"),
-        ("OriginalFilename", "rust-uninstaller.exe"),
-        ("ProductName", "rust-uninstaller"),
-        ("ProductVersion", product_version.as_str()),
-    ] {
-        out.push_str(&format!("      VALUE \"{key}\", \"{value}\"\n"));
-    }
-    out.push_str("    END\n  END\n  BLOCK \"VarFileInfo\"\n  BEGIN\n    VALUE \"Translation\", 0x409, 1200\n  END\nEND\n");
-    out
-}
-
-/// 把 `0.1.0` 拆成 VERSIONINFO 用的三段数值（非数字段按 0）。
-fn version_tuple(version: &str) -> (u32, u32, u32) {
-    let mut parts = version.split('.').map(|p| p.parse::<u32>().unwrap_or(0));
-    (
-        parts.next().unwrap_or(0),
-        parts.next().unwrap_or(0),
-        parts.next().unwrap_or(0),
-    )
-}
-
-/// 调用 `embed-resource` 编译 `.rc` 并嵌入；`rc.exe`/`windres` 缺失或失败时只告警不崩溃。
-fn embed_resources(rc_path: &Path) {
-    let outcome = catch_unwind(AssertUnwindSafe(|| {
-        embed_resource::compile(rc_path, embed_resource::NONE).manifest_required()
-    }));
-    let reason = match outcome {
-        Ok(Ok(())) => return,
-        Ok(Err(err)) => err.to_string(),
-        Err(_) => "资源编译器不可用或执行失败".to_string(),
-    };
-    println!(
-        "cargo:warning=资源编译已跳过（{reason}）：缺少 rc.exe/windres 或 Windows SDK；\
-         安装/发布构建须在带 Windows SDK 的环境重新构建以嵌入 manifest 与图标"
-    );
 }
