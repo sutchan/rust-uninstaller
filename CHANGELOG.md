@@ -104,11 +104,13 @@
 - 仓库计数与 README 结构树同步：按 `git ls-files --cached --others --exclude-standard` 实测统一计数为工作树 **122 个文件**（文档侧 23 + 工程侧 99；`docs/` 16 份、全仓库 Markdown 20 份），重画 `README.md`「仓库结构」逐文件树（0 缺失 0 虚构）并同步 `.github/CONTRIBUTING.md` §10、`docs/PROJECT-KICKOFF.md` §4.1/§6.2/§8.1/§8.2、`docs/IMPLEMENTATION-SPEC.md` §0、`docs/TASKS.md` 与 `CHANGELOG.md` `[Unreleased]`。
 - `CHANGELOG.md` `[Unreleased]` 同类小节合并：将两组重复的「### 新增」「### 变更」按 Keep a Changelog 单小节惯例归并为「新增 / 变更 / 文档 / 待实现」各一节，不丢条目、不改 `## [0.1.0] - 2026-12-30` 小节。
 - 版本与一致性自检：保持版本 `0.1.0` / `V0.1.0· build 2612301639` / `## [0.1.0] - 2026-12-30` 三处一致，复核内部链接与目录锚点、H1 唯一、标题层级、表格列数、JSON/JSONL 示例块可解析及全部 `文件:行号` 引用不越界且语义支撑。
+- 新增 CI 入口 `.github/workflows/build-matrix.yml`（文档侧登记，未在真实 runner 上执行）：`gates` job 跑 GATE-01~03 + `--features sqlite` 测试；`build-matrix` job 按 `{x86_64, i686} × {安装, 便携}` 构建 B1~B4 并断言 manifest 级别、输出 sha256、上传 artifact；`negative-and-version` job 断言 B5 必须失败与 B6 版本一致。YAML 仅通过 `yaml.safe_load` 结构校验，结论待首次真实运行回写 `docs/QA-PLAN.md` §3.3。
+- 构建矩阵判据回写：`docs/QA-PLAN.md` §3.3 与 `docs/TASKS.md` T16 的 B2/B4 由「受阻」改为「通过」，`docs/STATE.md` §2 第 20 条记录 i686 配方、第 12/13/14 条标注已解除，§4 的 SDK 授权项改为「已绕行解决」。
 
 ### 待实现
 
 - M1 的 T13~T16（详情面板四项跳转与 UAC 权限框架、简中文案 i18n、Win7/GL 实测、M1 出口门禁）尚未实现；T11 的 `AppConfig` 落盘/重启读回随 T13 收口；当前源码覆盖 T07 工作区骨架、T08 core 规则基座、T09/T10 数据源与扫描、T11 搜索视图链路、T12 egui 列表界面。
-- 受环境阻塞的 M1 判据尚无实测结果：B1~B4 四条 release 构建（本机缺 Windows SDK：`kernel32.lib`/`rc.exe`）、`cargo test --workspace`（GNU host 缺 `dlltool` 所需 binutils）、GATE-04 覆盖率（`cargo llvm-cov` 缺 `profiler_builtins`）；详见 `docs/STATE.md` 已知坑。测试与质量保证方案见 `docs/QA-PLAN.md`。
+- 受环境阻塞（D11）的 M1 判据仍无实测结果：`docs/QA-PLAN.md` §6.19 首轮冒烟（ENV-01~09、Win7 SP1 / RDP）、§6.18 性能基准机（ENV-06）与 10k 数据集、以及 T13~T16 的 QA 独立验收；B1~B4 构建、覆盖率与 `--features sqlite` 已在本机实测通过（见上），CI 复跑待真实 runner。测试与质量保证方案见 `docs/QA-PLAN.md`。
 
 ---
 

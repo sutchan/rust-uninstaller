@@ -1,0 +1,113 @@
+name: build-matrix
+
+# T16 §3.3 构建矩阵（B1~B6）与质量门禁（GATE-01~03）的 CI 复跑入口。
+# 说明：本机（T5820）已用等价配方手工跑通 B1~B4（见 docs/QA-PLAN.md §3.3），
+# 本工作流用于在 GitHub Windows runner（自带完整 Windows SDK）上独立复跑。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  # 与仓库 .cargo/config.toml 一致：msvc 目标静态链接 CRT（Win7 兼容）
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  gates:
+    name: GATE-01~03（fmt / clippy / test）
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装工具链（按 rust-toolchain.toml 锁定 1.99）
+        run: |
+          rustup toolchain install 1.99 --component rustfmt clippy --profile minimal --no-self-update
+          rustup default 1.99
+          rustc --version
+      - name: GATE-01 fmt
+        run: cargo fmt --all -- --check
+      - name: GATE-02 clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: GATE-03 test
+        run: cargo test --workspace -- --test-threads=1
+      - name: B-04 sqlite feature 测试
+        run: cargo test -p uninstaller-platform --features sqlite -- --test-threads=1
+
+  build-matrix:
+    name: ${{ matrix.job }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: B1 x86_64 安装模式
+            target: x86_64-pc-windows-msvc
+            features: ""
+            artifact: rust-uninstaller-msvc-installed
+            manifest_level: requireAdministrator
+          - job: B2 i686 安装模式
+            target: i686-pc-windows-msvc
+            features: ""
+            artifact: rust-uninstaller-i686-msvc-installed
+            manifest_level: requireAdministrator
+          - job: B3 x86_64 便携模式
+            target: x86_64-pc-windows-msvc
+            features: "--no-default-features --features manifest-portable"
+            artifact: rust-uninstaller-msvc-portable
+            manifest_level: asInvoker
+          - job: B4 i686 便携模式
+            target: i686-pc-windows-msvc
+            features: "--no-default-features --features manifest-portable"
+            artifact: rust-uninstaller-i686-msvc-portable
+            manifest_level: asInvoker
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装工具链 + 目标
+        run: |
+          rustup toolchain install 1.99 --component rust-src --profile minimal --no-self-update
+          rustup default 1.99
+          rustup target add ${{ matrix.target }}
+      - name: 构建（${{ matrix.job }}）
+        run: cargo build --release -p uninstaller-app --target ${{ matrix.target }} ${{ matrix.features }}
+      - name: 断言 manifest 级别 + 归档 sha256
+        shell: pwsh
+        run: |
+          $exe = "target/${{ matrix.target }}/release/rust-uninstaller.exe"
+          if (-not (Test-Path $exe)) { throw "产物缺失：$exe" }
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path $exe))
+          $text = [Text.Encoding]::ASCII.GetString($bytes)
+          $want = 'level="${{ matrix.manifest_level }}"'
+          if (-not $text.Contains($want)) { throw "manifest 断言失败：未找到 $want" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "artifact=$exe size=$($bytes.Length) sha256=$hash" | Tee-Object -FilePath sha256.txt -Append
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            target/${{ matrix.target }}/release/rust-uninstaller.exe
+            sha256.txt
+
+  negative-and-version:
+    name: B5 反向用例 + B6 版本一致性
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装工具链
+        run: |
+          rustup toolchain install 1.99 --component rust-src --profile minimal --no-self-update
+          rustup default 1.99
+      - name: B5 互斥 feature 必须失败
+        shell: pwsh
+        run: |
+          cargo build -p uninstaller-app --features manifest-installed,manifest-portable 2>&1 | Tee-Object -FilePath b5.log
+          if ($LASTEXITCODE -eq 0) { throw "B5 未按预期失败：互斥 feature 构建竟然成功" }
+          "B5 exit=$LASTEXITCODE（按预期失败）"
+      - name: B6 版本一致性
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $cargo = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if ($version -ne $cargo) { throw "VERSION($version) 与 Cargo.toml($cargo) 不一致" }
+          "版本一致：$version"

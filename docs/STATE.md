@@ -59,6 +59,7 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 18. **Windows SDK 与 VS 组件实况（2027-01-02 重新勘查）**：本机 **E: 盘存在 `E:\Windows Kits\10`**（`bin\10.0.26100.0\{x64,x86}\rc.exe`、`mt.exe` 齐全；`Lib\10.0.26100.0\{um,ucrt}\{x64,x86}` 齐全），另有 **`E:\Program Files\Microsoft Visual Studio\18\Community`**（MSVC 14.52.37025，含 `lib\x86` 与 `lib\x64`）。因此「没有 Windows SDK」的旧结论只对 `C:` 的 BuildTools 14.44 成立；真正缺的是 SDK 的 `include\10.0.26100.0\shared` 目录残缺（仅 9 个驱动头，缺 `winapifamily.h` 等），这挡住所有走 `cl.exe` 编 C 的路径（`vswhom-sys`、`--features sqlite`）。`lib\x86` 与 i686 运行库因此也不再是 B2/B4 的硬阻塞。
 19. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
 20. **i686（B2/B4）构建配方（2027-01-02 实测通过）**：`rustup target add i686-pc-windows-msvc --toolchain stable-x86_64-pc-windows-msvc`；`RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`、`PATH` 前置 `E:\Windows Kits\10\bin\10.0.26100.0\x86`（`rc.exe`，避免 64 位 `windres` 产出 x64 COFF → `LNK1112`）、`CARGO_TARGET_I686_PC_WINDOWS_MSVC_LINKER=…\bin\Hostx64\x86\link.exe`、`CARGO_TARGET_I686_PC_WINDOWS_MSVC_RUSTFLAGS='-C target-feature=+crt-static -L native=<VC lib\x86> -L native=<SDK um\x86> -L native=<SDK ucrt\x86>'`、`CFLAGS/CXXFLAGS=-I.tmp\sdk-include`。**关键：不要设全局 `LINK`**——环境变量会被 host build script 继承：塞 x86 会 `LNK4272`/`LNK1120 152`，塞 x64 则 i686 目标先命中 x64 的 `libvcruntime.lib`（无 `_memcpy`）报 `LNK1120 43`。产物 `pei-i386`，B2 含 `requireAdministrator`、B4 含 `asInvoker`，冒烟均正常。
+21. **CI 入口已建但未实跑（2027-01-02）**：`.github/workflows/build-matrix.yml`（GATE-01~03 + B-04 sqlite + B1~B4 矩阵 + B5 反向 + B6 版本一致性，`windows-latest` / `rustup 1.99`）。本机无 runner 可复现，YAML 仅通过 `yaml.safe_load` 结构校验；**不得据文件存在判 CI 门禁通过**，首次真实运行结论须回写 `docs/QA-PLAN.md` §3.3。
 
 ---
 
@@ -98,31 +99,12 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 
 | 文件 | 动作 |
 | --- | --- |
-| `crates/uninstaller-platform/src/gl.rs` | 新增：`MIN_MAJOR`、`parse_gl_version`、`supports_required` + 3 单测 |
-| `crates/uninstaller-platform/src/lib.rs` | 修改：挂出 `pub mod gl` |
-| `crates/uninstaller-app/src/ui/gl_error.rs` | 新增：`GlFailure` 与独立错误界面（三项建议 + 保存日志）+ 3 单测 |
-| `crates/uninstaller-app/src/ui/mod.rs` | 修改：挂出 `pub mod gl_error` |
-| `crates/uninstaller-app/src/app.rs` | 修改：`gl_failure`/`gl_checked`、`check_gl`（含 SAFETY 注释与 debug `RU_FORCE_GL_VERSION`）、`App::ui` 早检分支 |
-| `crates/uninstaller-app/src/i18n/keys.rs` | 修改：GL 相关 10 个键常量 |
-| `crates/uninstaller-app/src/i18n/catalog_zh_cn.rs` | 修改：对应简中词条 |
-| `docs/ARCHITECTURE.md` | 修改：§15.1 OpenGL 行回写落点 + 「E-02 落点结论（T15）」注记 |
-| `crates/uninstaller-app/src/ui/theme.rs` | 新增：16 个 token 表、`parse_hex`、`apply`、测试期 WCAG 计算 |
-| `crates/uninstaller-app/src/ui/tests_theme.rs` | 新增：对比度阈值守卫 5 用例 |
-| `crates/uninstaller-app/src/ui/tests_ids.rs` | 新增：id 登记表审计 3 用例（33 项唯一 / 子集 / 真实接线） |
-| `crates/uninstaller-app/src/ui/tests_perf.rs` | 新增：搜索呈现预算用例（自 `tests_ui.rs` 拆出） |
-| `crates/uninstaller-app/src/ui/tests_ui.rs` | 修改：删除搜索预算用例、`serialize`/`harness` 改 `pub(super)`（205→179 行） |
-| `crates/uninstaller-app/src/ui/shell.rs` | 修改：首行接线 `theme::apply(ui.ctx())` |
-| `docs/UI-UX-SPEC.md` | 修改：§7.1 `border.strong` 色值 + 复核结论与待裁决项 |
-| `docs/QA-PLAN.md` | 修改：§3.3 M1 构建矩阵实测（B1/B3 通过、manifest 嵌入解阻、B2/B4 受阻）、§6.11 逐 token 实测、§6.18 本机性能参考值 |
-| `docs/TASKS.md` | 修改：T15/T16 状态与判据实测记录（含构建矩阵实测） |
-| `crates/uninstaller-app/build_support.rs` | 新增：`render_rc`（仅图标 + `VERSIONINFO`，`ProductVersion` 改 ASCII）、`version_tuple`、`embed_resources`、`windres_embed` 回退、`which` |
-| `crates/uninstaller-app/build.rs` | 修改：资源渲染/编译移入 `build_support.rs`（`include!`），本文件 139 行 |
-| `resources/app.manifest`、`resources/app.portable.manifest` | 修改：内容改 ASCII、UTF-8 存储（M1 不嵌入，保留作 SDK 环境备用） |
-| `reports/perf/m1-baseline-2027-01-02.md` | 新增：M1 基准与门禁自检报告（按 `docs/QA-PLAN.md` §10.1 模板；`reports/` 不入库） |
-| `crates/uninstaller-platform/src/paths.rs` | 新增：`resolve_data_root`（便携 `portable.flag`/`data` 判定）+ 4 单测 |
-| `crates/uninstaller-platform/src/windows_impl.rs` | 修改：数据根改走 `resolve_data_root(&exe_dir(), &local_app_data)`，新增 `exe_dir()` |
-| `crates/uninstaller-platform/src/lib.rs` | 修改：挂出 `pub mod paths` |
-| `docs/STATE.md` | 修改：重写为 T15 轮（本文件） |
-| `CHANGELOG.md` | 修改：`[Unreleased]` 增补 T15 新增/变更条目，修正 `config_io` 语言用例条目被截断的畸形行 |
+| `docs/QA-PLAN.md` | 修改：§3.3 新增「B2/B4 32 位闭合」实测条（msvc host + 目标专属 `RUSTFLAGS` 配方、全局 `LINK` 留空的原因）；结论行与「本机现状（D11）」改为 B1~B4 通过、只剩 CI 复跑 |
+| `docs/TASKS.md` | 修改：T16 的 B2/B4 段改为闭合记录（两产物尺寸 / sha256 / `pei-i386` / manifest 级别 / 冒烟数据）、`sha256.txt` 6 行 |
+| `docs/STATE.md` | 修改：§2 第 12/13/14 条标注已解除，新增第 20 条 i686 构建配方；§4 ② 标记绕行解决、下一轮任务收敛为 D11 冒烟 + 升版 |
+| `CHANGELOG.md` | 修改：`[Unreleased] → 修正` 增补「32 位构建矩阵闭合」条 |
+| `reports/perf/m1-baseline-2027-01-02.md` | 修改：构建矩阵 B2/B4 改「通过」并补 md5 摘要与冒烟数据；结论阻断项收敛为 D11 + QA 验收 |
+| `reports/artifact/` | 新增：`rust-uninstaller-0.1.0-i686-msvc-installed.exe`、`…-i686-msvc-portable.exe`；`sha256.txt` 由 4 行扩到 6 行 |
+| `.github/workflows/build-matrix.yml` | 新增：GATE-01~03 + B-04 sqlite + B1~B4 矩阵（manifest 级别断言 + sha256 + artifact）+ B5 反向 + B6 版本一致性（未在真实 CI 上跑过） |
 
-> `VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md` 未改动；`docs/DATA-MODEL.md` 无变更。
+> 本轮未改动任何 Rust 源码（`crates/` 零 diff）。`VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`、`scripts/build-matrix.ps1` 均未动。
