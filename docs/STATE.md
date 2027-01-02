@@ -50,8 +50,8 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 9. **文档回写（本轮同时闭合待架构师事项）**：`docs/ARCHITECTURE.md` §3 模块表补 `platform::gl`、`app::i18n`、`app::ui::gl_error` 与 `state/{actions,config_io}` 说明；§15.6 补规则 7「M1 只落 zh-CN 词条表」；`docs/API-REFERENCE.md` §8 映射表补同三项、§6.3 补第 6 条；根 `Cargo.toml` 去掉重复的 `Win32_UI_Shell` feature 行（该 feature 本就在 §15.1 清单内，T13 的 `ShellExecuteW`/`CommandLineToArgvW` 无需新增 feature）。
 10. **TC-THEME-005 对比度复核（T16 判据，本轮闭合可执行部分）**：新增 `crates/uninstaller-app/src/ui/theme.rs`（16 个 token 表 + `parse_hex` + WCAG `relative_luminance`/`contrast_ratio`（测试期）+ `apply` 把 token 写入 `ctx.global_style()`，幂等，不改布局间距）与 `ui/tests_theme.rs`（5 用例：token 可解析、文本 12 组 ≥4.5、`border.strong` ≥3、`border.default` 装饰性 ≥1.3 且弱于 strong、`apply` 幂等）；`ui/shell.rs` 首行接线 `theme::apply(ui.ctx())`。**实测**：文本类全达标（明最低 5.81、暗最低 5.78），`border.default` 明/暗 1.42/1.41、`border.strong` 原值 1.97/2.04 不达 3:1 → 按 §7.1 规则把 `border.strong` 改为明 `#7F858F`/暗 `#7A8290`（3.71/4.17），`border.default` 判为装饰性 hairline 保持原值（豁免口径待 QA/主理人确认），`state.disabled_*` 按禁用控件豁免；三处结论已回写 `docs/UI-UX-SPEC.md` §7.1 与 `docs/QA-PLAN.md` §6.11。截图复核暗色首屏与改前一致，无回归。
 11. **§6.18 性能基线（本机参考值）**：release 产物 `reports/artifact/rust-uninstaller-0.1.0.exe` 进程启动到主窗口出现 3 轮 = `3111 / 1420 / 1800 ms`（首次 3111ms，中位 1800ms），优于 TC-PERF-002 的首次无缓存 ≤8s 放宽线；`apps_cache` 未启用故 TC-PERF-001 的缓存命中 P95 无数据；已记录 `docs/QA-PLAN.md` §6.18 注记并标明「非基准机 ENV-06，不作验收通过」。
-12. **manifest 嵌入尝试与结论（2027-01-02）**：`app.rc` 原本确实从未写 `RT_MANIFEST`（只有图标 + VERSIONINFO）。补上 `1 24` 后三路尝试全部失败：① `windres -c 65001` raw 嵌入 → Windows SxS「无效的 Xml 语法」，exe 无法启动；② manifest 改 UTF-16LE+BOM → 仍失败（SxS 不接受 UTF-16 清单）；③ MSVC `/MANIFEST:EMBED /MANIFESTINPUT:` → `LNK1327: 运行 mt.exe 期间出错`（本机无 `mt.exe`）。**最终决定：M1 不嵌 manifest**，`render_rc` 回到「图标 + VERSIONINFO」，但保留新拆出的 `build_support.rs` 与 `windres` 回退（`RC_WINDRES` + `RC_PREPROCESSOR`），使 MSVC 目标也能嵌入图标与版本资源；manifest 判据明确挂 Windows SDK（`rc.exe`/`mt.exe`）。实测：B1 sha256 `8abc8c54…4d73f`、B3 `e487575d…76751`（各 10 908 160 B），均正常启动。
-13. **B3 便携判据闭合（2027-01-02）**：打包 `reports/artifact/rust-uninstaller-portable-0.1.0-x86_64.zip`（4 463 167 B，sha256 `14b9dec1…6b363`，含 `rust-uninstaller-portable.exe` + `portable.flag`）；解压启动冒烟：窗口出现、标题 `rust-uninstaller 0.1.0`、`WM_CLOSE` 正常退出，并在 `<exe_dir>\data\config.json` 落盘——**FR-12 便携相对路径端到端成立**。
+12. **manifest 嵌入：真正的根因与修复（2027-01-02）**：两层原因——① `app.rc` 从未写 `RT_MANIFEST`（只有图标 + VERSIONINFO）；② `app.portable.manifest` 的 XML 注释里含连续两个连字符（`--no-default-features --features …`），XML 规范禁止，manifest 本身不是合法 XML → Windows SxS 报「无效的 Xml 语法」并拒绝创建进程。**逐字节核验**：`windres -c 65001` 的 raw 嵌入不改写内容（`.rsrc` 数据 2103 B 与源文件完全一致），故与资源编译器/编码/UTF-16/`mt.exe` 全都无关，早前「回退到不嵌 manifest」的结论是误判。修复：`render_rc` 恢复 `1 24 "<manifest 绝对路径>"`（三参改四参，`build.rs` 传 `manifest_path`）、manifest 注释去 `--` 并加警示、`ProductVersion` 保持 ASCII。实测：B1 含 `level="requireAdministrator"`、B3 含 `level="asInvoker"`（各 10 910 208 B），GNU release 亦嵌入且启动/退出正常——**B1/B3 的 manifest 判据成立，不需要 Windows SDK**。
+13. **B3 便携判据闭合（2027-01-02）**：便携 zip `reports/artifact/rust-uninstaller-portable-0.1.0-x86_64.zip`（4 464 622 B，sha256 `9b212518…ccf72a`，含 `rust-uninstaller-portable.exe` + `portable.flag`）；解压启动冒烟：窗口出现、标题 `rust-uninstaller 0.1.0`、`CloseMainWindow` 正常退出（退出码 0），并在 `<exe_dir>\data\config.json`（1285 B）落盘——**FR-12 便携相对路径端到端成立**。
 14. **便携模式数据根解析（FR-12 缺口补齐）**：原先 `WindowsProvider::new()` 恒用 `%LOCALAPPDATA%\rust-uninstaller`，B3 便携版也会往用户目录写。新增 `crates/uninstaller-platform/src/paths.rs`：`resolve_data_root(exe_dir, local_app_data)` 按「`portable.flag` 是文件 → 同级 `data` 是目录 → 安装默认」三层判定，返回 `DataRoot { path, mode }`（`RunMode::{Installed,Portable}`），纯函数可测（4 用例）；`windows_impl` 改为 `resolve_data_root(&exe_dir(), &local_app_data)`，`exe_dir()` 取 `current_exe().parent()`（失败退回 `.`）。platform 测试 18→22 passed。
 15. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
 
@@ -71,7 +71,7 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 10. **`clippy::undocumented_unsafe_blocks` 也在 `-D warnings` 下生效**：app crate 未 deny 该 lint，但 workspace 级 `-D warnings` 会把缺 `// SAFETY:` 的 `unsafe` 块判成 error（`gl.get_parameter_string` 首帧调用即此坑）。
 11. **core 的 `search_10k_entries_meets_100ms_budget` 对负载敏感**：与其它用例并行时会偶发超 100ms（本轮首跑 99ms 边缘失败），复跑与单跑均通过；判据以 `cargo test -p uninstaller-core --release` 的 `SEARCH_10K_P95_MS` 为准。
 12. **`apps_cache` SQLite 端不可编译验证（阻塞 T10 的 B-04 运行判据）**：`--features sqlite` 下 `libsqlite3-sys` bundled 构建需 `cl.exe`，该 feature 默认关闭。
-13. **MSVC 链接需手工指定 linker 与 LIBPATH**：本机无 Windows SDK，但 `rustc` 的 msvc std 自带所需 import libs，只要 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER` 指向 BuildTools 的 `Hostx64\x64\link.exe`、`LINK=/LIBPATH:"…\lib\x64"`、`RUSTFLAGS` 带 `+crt-static`（否则覆盖 config 导致 CRT 冲突），x64 可链接成功；**i686 不可链接**（缺 `lib\x86`，报 `_memcpy` 未解析）。manifest/图标靠新增的 `windres` 回退路径嵌入（`RC_WINDRES` + `RC_PREPROCESSOR=cl.exe /EP`），`rc.exe` 缺失不再是阻塞。
+13. **MSVC 链接需手工指定 linker 与 LIBPATH**：本机无 Windows SDK，但 `rustc` 的 msvc std 自带所需 import libs，只要 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER` 指向 BuildTools 的 `Hostx64\x64\link.exe`、`LINK=/LIBPATH:"…\lib\x64"`、`RUSTFLAGS` 带 `+crt-static`（否则覆盖 config 导致 CRT 冲突），x64 可链接成功；**i686 不可链接**（缺 `lib\x86`，报 `_memcpy` 未解析）。图标、`VERSIONINFO` 与 **manifest** 均由新增的 `windres` 回退路径嵌入（`RC_WINDRES` + `RC_PREPROCESSOR=cl.exe /EP`），**manifest 已实测可嵌**，`rc.exe`/`mt.exe` 不再是前置条件。
 14. **覆盖率不可实测（GATE-04 降级 ③）**：`cargo llvm-cov` 报 `error[E0463]: can't find crate for profiler_builtins`，**不得记为通过**。
 15. **kittest / app 测试口径**：`cargo test -p uninstaller-app` 既定 `-- --test-threads=1`；platform 侧测试可并行。
 16. **文件行数红线**：`crates/uninstaller-core/src/provider.rs` 恰 200 行、`crates/uninstaller-app/src/i18n/catalog_zh_cn.rs` 152 行逼近——再加词条前先按域拆分（§15.6 规则 6 允许 `catalog_zh_cn/<domain>.rs`）。
@@ -81,10 +81,10 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 
 ## 4. 下一步
 
-- **需主理人**：① 确认 T15 归档口径（当前按「代码完成、ENV 判据受阻」留在 §5 进行区，未移入 §3）；② 是否安装 **Windows SDK**（解 `rc.exe` manifest 嵌入 + `--features sqlite` 头文件 + GATE-04/05）与 **MSVC `lib\x86` 组件**（解 B2/B4 i686）——两项均为系统级安装需授权；③ 确认 §6.18 本机参考值是否可作为 M1 基线报告的首个参考点（当前标注"非基准机，不作验收"）。
+- **需主理人**：① 确认 T15 归档口径（当前按「代码完成、ENV 判据受阻」留在 §5 进行区，未移入 §3）；② 是否安装 **Windows SDK**（解 `rc.exe`/`mt.exe` 的 manifest 嵌入 + `--features sqlite` 头文件 + GATE-04/05）与 **MSVC `lib\x86` 组件**（解 B2/B4 i686）——两项均为系统级安装需授权；③ 是否接受 `reports/perf/m1-baseline-2027-01-02.md` 的本机参考值作为 M1 基线报告首个参考点（现标注「非基准机，不作验收」）。
 - **需 QA**：T13/T14/T15/T16 独立验收——`state/actions.rs` 5 个单测、`state/config_io.rs` 4 个单测、i18n 8 用例、`ui/gl_error.rs` 3 个单测、`ui/theme.rs` 对比度 5 用例、`ui/tests_ids.rs` 3 用例、GL 早检在真机（GL ≥ 2.0）下不误触发、AC-03-1/03-2/03-3、AC-09-1、AC-13-2/13-3 与 R-13 口径；**待裁决**：`border.default` 装饰性豁免是否接受（若要求行分隔线也达 3:1，需加深到约明 `#868B94`/暗 `#737B89`）。
 - **需架构师**：`docs/ARCHITECTURE.md` §3 模块表已补 `platform::gl`、`app::i18n`、`app::ui::gl_error`、`state/{actions,config_io}`，§15.6 已补规则 7，**§4.2.1 已补「M1 落地与蓝图的差异」表**（`platform/gl.rs`、`ui/{theme,gl_error,tests_*}.rs`、`app/i18n/`、`ui/list/row_menu.rs`、`state/{actions,config_io}.rs`），`docs/API-REFERENCE.md` §8/§6.3 已同步——架构回写项已全部闭合。
-- **下一轮工程师任务**：M1 剩余判据全部依赖外部环境（D11 的 ENV-01~16 快照 VM、Windows SDK 的 `rc.exe`、MSVC `lib\x86`、`profiler_builtins`），解阻前不再新增功能；解阻顺序建议为 ① Windows SDK（同时解 manifest 嵌入、`--features sqlite`、GATE-04/05）→ ② MSVC `lib\x86`（解 B2/B4）→ ③ Win7/ENV 冒烟 → ④ T16 出口门禁与 `0.2.0` 升版。**x64 两模式已可构建可运行**，manifest 补齐后 B1/B3 即可闭环。
+- **下一轮工程师任务**：M1 剩余判据全部依赖外部环境（D11 的 ENV-01~16 快照 VM、Windows SDK 的 `rc.exe`/`mt.exe`、MSVC `lib\x86`、`profiler_builtins`），解阻前不再新增功能；解阻顺序建议为 ① Windows SDK（同时解 manifest 嵌入、`--features sqlite`、GATE-04/05）→ ② MSVC `lib\x86`（解 B2/B4）→ ③ Win7/ENV 冒烟 → ④ T16 出口门禁与 `0.2.0` 升版。**x64 两模式已可构建可运行**（图标与版本资源已嵌入），manifest 补齐后 B1/B3 即闭环。
 - **版本**：保持 `0.1.0` / `V0.1.0· build 2612301639` **不升版**，T16 通过时统一升 `0.2.0`。
 
 ---
@@ -110,8 +110,10 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 | `docs/UI-UX-SPEC.md` | 修改：§7.1 `border.strong` 色值 + 复核结论与待裁决项 |
 | `docs/QA-PLAN.md` | 修改：§3.3 M1 构建矩阵实测（B1/B3 通过、manifest 嵌入解阻、B2/B4 受阻）、§6.11 逐 token 实测、§6.18 本机性能参考值 |
 | `docs/TASKS.md` | 修改：T15/T16 状态与判据实测记录（含构建矩阵实测） |
-| `crates/uninstaller-app/build_support.rs` | 新增：`render_rc`（含 `1 24` manifest 资源）、`version_tuple`、`embed_resources`、`windres_embed` 回退、`which` |
+| `crates/uninstaller-app/build_support.rs` | 新增：`render_rc`（仅图标 + `VERSIONINFO`，`ProductVersion` 改 ASCII）、`version_tuple`、`embed_resources`、`windres_embed` 回退、`which` |
 | `crates/uninstaller-app/build.rs` | 修改：资源渲染/编译移入 `build_support.rs`（`include!`），本文件 139 行 |
+| `resources/app.manifest`、`resources/app.portable.manifest` | 修改：内容改 ASCII、UTF-8 存储（M1 不嵌入，保留作 SDK 环境备用） |
+| `reports/perf/m1-baseline-2027-01-02.md` | 新增：M1 基准与门禁自检报告（按 `docs/QA-PLAN.md` §10.1 模板；`reports/` 不入库） |
 | `crates/uninstaller-platform/src/paths.rs` | 新增：`resolve_data_root`（便携 `portable.flag`/`data` 判定）+ 4 单测 |
 | `crates/uninstaller-platform/src/windows_impl.rs` | 修改：数据根改走 `resolve_data_root(&exe_dir(), &local_app_data)`，新增 `exe_dir()` |
 | `crates/uninstaller-platform/src/lib.rs` | 修改：挂出 `pub mod paths` |

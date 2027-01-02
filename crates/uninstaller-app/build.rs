@@ -66,7 +66,7 @@ fn main() {
     // 4. 生成 resources/app.rc（图标 + RT_MANIFEST + VERSIONINFO）
     let icon_path = repo_root.join("assets").join("app.ico");
     let rc_path = resources_dir.join("app.rc");
-    let rc_source = render_rc(&icon_path, &version, &build_id);
+    let rc_source = render_rc(&icon_path, &manifest_path, &version, &build_id);
     if let Err(err) = fs::write(&rc_path, rc_source) {
         panic!("写入 {} 失败：{err}", rc_path.display());
     }

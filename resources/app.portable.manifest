@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  rust-uninstaller portable build manifest (feature manifest-portable,
-  --no-default-features --features manifest-portable).
+  rust-uninstaller portable build manifest (feature manifest-portable).
   Refs: docs/ARCHITECTURE.md 6.6 / 15.4; docs/IMPLEMENTATION-SPEC.md 5.2 (D6 portable, no exceptions).
+  NOTE: an XML comment must not contain two consecutive hyphens, and a manifest that fails to
+  parse makes Windows refuse to start the process ("side by side configuration is incorrect").
+  That was the actual cause of the earlier T16 manifest failure: keep comments hyphen-safe.
   - requestedExecutionLevel = asInvoker: least privilege; actions needing admin are disabled with a
     hint to use the installed build, and no elevation write path exists.
   - Mutually exclusive with resources/app.manifest (build.rs panics, QA-PLAN B5).
-  - Keep this file ASCII-only (except the XML declaration): resource compilers may transcode
-    raw manifest bytes, and a broken XML makes Windows fail with "side-by-side configuration is incorrect".
+  - Keep this file ASCII-only: resource compilers may transcode raw manifest bytes.
 -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <assemblyIdentity version="0.1.0.0" processorArchitecture="*" name="rust-uninstaller-portable" type="win32" />
