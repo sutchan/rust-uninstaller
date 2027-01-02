@@ -2,6 +2,7 @@
 //! 缓存读写（UPSERT / 冷启动读取 / 来源指纹）与连接锁。
 
 use std::sync::MutexGuard;
+use std::time::Duration;
 
 use rusqlite::{Connection, OptionalExtension};
 use uninstaller_core::errors::{CoreError, ErrorCode};
@@ -11,9 +12,30 @@ use super::error::{db_error, db_error_of, group_name};
 use super::schema;
 use super::SqliteStore;
 
+/// `SQLITE_BUSY` 的退避间隔（毫秒，TC-DB-006：50/100/200 三次）。
+pub const BUSY_RETRY_DELAYS_MS: [u64; 3] = [50, 100, 200];
+
 impl SqliteStore {
     /// 覆盖式 UPSERT 应用缓存（`ON CONFLICT(id) DO UPDATE`，附来源指纹）。
+    ///
+    /// TC-DB-006：遇 `SQLITE_BUSY` 按 50/100/200ms 退避重试 3 次，最终仍失败则返回
+    /// 稳定码 `db.busy`（调用方据此提示「另一个实例正在写入」而非崩溃）。
     pub fn upsert_apps(
+        &self,
+        apps: &[InstalledApp],
+        source_fingerprint: &str,
+    ) -> Result<(), CoreError> {
+        with_busy_retry(|| self.upsert_once(apps, source_fingerprint))
+    }
+
+    /// 调整 `busy_timeout`（毫秒；测试与便携场景可缩短以快速暴露 BUSY）。
+    pub fn set_busy_timeout(&self, ms: u32) -> Result<(), CoreError> {
+        let conn = self.lock_conn()?;
+        conn.pragma_update(None, "busy_timeout", ms)
+            .map_err(|e| db_error("pragma_busy_timeout", "busy_timeout", &e))
+    }
+
+    fn upsert_once(
         &self,
         apps: &[InstalledApp],
         source_fingerprint: &str,
@@ -101,5 +123,23 @@ impl SqliteStore {
                 "数据库连接锁已中毒",
             )
         })
+    }
+}
+
+/// `db.busy` 退避重试（TC-DB-006）；其它错误直接上抛。
+fn with_busy_retry<T>(mut op: impl FnMut() -> Result<T, CoreError>) -> Result<T, CoreError> {
+    let mut attempt = 0usize;
+    loop {
+        match op() {
+            Ok(value) => return Ok(value),
+            Err(error) => {
+                let busy = error.code().stable == "db.busy";
+                if !busy || attempt >= BUSY_RETRY_DELAYS_MS.len() {
+                    return Err(error);
+                }
+                std::thread::sleep(Duration::from_millis(BUSY_RETRY_DELAYS_MS[attempt]));
+                attempt += 1;
+            }
+        }
     }
 }

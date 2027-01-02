@@ -15,9 +15,31 @@ pub fn group_name(group: AppGroup) -> &'static str {
     }
 }
 
+/// `SQLITE_BUSY` / `SQLITE_LOCKED`：另一实例正持有写锁（TC-DB-006）。
+#[must_use]
+pub fn is_busy(err: &rusqlite::Error) -> bool {
+    matches!(
+        err,
+        rusqlite::Error::SqliteFailure(e, _)
+            if matches!(
+                e.code,
+                rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked
+            )
+    )
+}
+
 /// 把 `rusqlite::Error` 转为带原始扩展码的 `CoreError`。
 #[must_use]
 pub fn db_error(op: &'static str, target: &str, err: &rusqlite::Error) -> CoreError {
+    if is_busy(err) {
+        return CoreError::new(
+            ErrorCode::new("db.busy", 0x8000_0005),
+            op,
+            target,
+            "hint.retry",
+            format!("数据库被另一实例占用: {err}"),
+        );
+    }
     let raw = match err {
         rusqlite::Error::SqliteFailure(e, _) => e.extended_code.get().unsigned_abs(),
         _ => 0,

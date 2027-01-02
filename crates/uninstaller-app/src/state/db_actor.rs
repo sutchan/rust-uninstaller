@@ -9,18 +9,22 @@
 #[cfg(feature = "cache")]
 pub const CACHE_REPLY_TIMEOUT_MS: u64 = 300;
 
-/// 打开缓存库时值得告知用户的降级原因（`cache` 开关两侧都存在的类型，避免调用方分叉）。
+/// 打开缓存库或后台写回时值得告知用户的降级原因（`cache` 开关两侧都存在的类型，避免调用方分叉）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DbNote {
     /// 库文件来自更新版本（`user_version` 高于支持值），已停用缓存且未改动文件（TC-DB-003）。
     #[cfg_attr(not(feature = "cache"), allow(dead_code))]
     VersionNewer,
+    /// 写回遇 `SQLITE_BUSY` 退避重试仍失败：另一实例正在写入（TC-DB-006）。
+    #[cfg_attr(not(feature = "cache"), allow(dead_code))]
+    Busy,
 }
 
 #[cfg(feature = "cache")]
 mod imp {
     use std::path::Path;
     use std::sync::mpsc::{channel, Receiver, Sender};
+    use std::sync::{Arc, Mutex};
     use std::thread;
     use std::time::Duration;
 
@@ -36,6 +40,8 @@ mod imp {
     /// 缓存 actor 句柄（句柄可跨线程使用，连接只在 actor 线程内）。
     pub struct DbHandle {
         tx: Sender<DbRequest>,
+        /// actor 线程记录、UI 线程取走的降级提示（TC-DB-006）。
+        note: Arc<Mutex<Option<DbNote>>>,
     }
 
     impl DbHandle {
@@ -59,12 +65,19 @@ mod imp {
                 }
             };
             let (tx, rx): (Sender<DbRequest>, Receiver<DbRequest>) = channel();
+            let note = Arc::new(Mutex::new(None));
+            let worker_note = Arc::clone(&note);
             let spawned = thread::Builder::new()
                 .name("ru-db".to_string())
                 .spawn(move || {
                     while let Ok(req) = rx.recv() {
                         if let Err(error) = store.enqueue(req) {
                             tracing::warn!(error = %error, "apps_cache 请求失败");
+                            if error.code().stable == "db.busy" {
+                                if let Ok(mut slot) = worker_note.lock() {
+                                    *slot = Some(DbNote::Busy);
+                                }
+                            }
                         }
                     }
                 })
@@ -72,7 +85,12 @@ mod imp {
             if !spawned {
                 return (None, None);
             }
-            (Some(Self { tx }), None)
+            (Some(Self { tx, note }), None)
+        }
+
+        /// 取走待提示的降级原因（UI 每帧调用，取后清空）。
+        pub fn take_note(&self) -> Option<DbNote> {
+            self.note.lock().ok().and_then(|mut slot| slot.take())
         }
 
         /// 读缓存条目（超时、空库或失败都返回 `None`，调用方随后走全量扫描）。
@@ -130,6 +148,11 @@ mod imp_off {
 
         /// 空实现。
         pub fn upsert(&self, _apps: &[InstalledApp]) {}
+
+        /// 无缓存也就没有降级提示。
+        pub fn take_note(&self) -> Option<DbNote> {
+            None
+        }
     }
 }
 
@@ -137,60 +160,5 @@ mod imp_off {
 pub use imp_off::DbHandle;
 
 #[cfg(all(test, feature = "cache"))]
-mod tests {
-    use uninstaller_core::db::{DbRequest, DbSink};
-    use uninstaller_core::types::app::InstalledApp;
-
-    use super::DbHandle;
-
-    fn sample_app() -> InstalledApp {
-        crate::test_fixture::sample_apps()
-            .into_iter()
-            .next()
-            .expect("夹具至少 1 条")
-    }
-
-    /// 句柄 → actor 线程 → SQLite 的往返：写入后能读回同一条目。
-    #[test]
-    fn upsert_then_load_returns_cached_apps() {
-        let dir = std::env::temp_dir().join(format!("ru-db-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("临时目录可建");
-        let handle = DbHandle::spawn_with_note(&dir.join("apps_cache.db"))
-            .0
-            .expect("临时库可打开");
-
-        assert!(handle.load_cached().is_none(), "空库不应有缓存");
-        let app = sample_app();
-        handle.upsert(std::slice::from_ref(&app));
-
-        let mut cached = None;
-        for _ in 0..50 {
-            if let Some(apps) = handle.load_cached() {
-                cached = Some(apps);
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(20));
-        }
-        let cached = cached.expect("写回后应能读到缓存");
-        assert_eq!(cached.len(), 1);
-        assert_eq!(cached[0].id, app.id);
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// 数据库不可建时降级为 `None`，`NullDbSink` 仍可接受请求。
-    #[test]
-    fn missing_database_degrades_to_no_cache() {
-        let path = std::env::temp_dir()
-            .join("ru-db-missing")
-            .join("no-such-dir")
-            .join("x.db");
-        assert!(
-            DbHandle::spawn_with_note(&path).0.is_none(),
-            "父目录不存在时应降级"
-        );
-        assert!(uninstaller_core::db::NullDbSink
-            .enqueue(DbRequest::Flush { reply: None })
-            .is_ok());
-    }
-}
+#[path = "db_actor_tests.rs"]
+mod tests;

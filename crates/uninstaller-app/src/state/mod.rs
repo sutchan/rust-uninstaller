@@ -12,5 +12,5 @@ mod view_cache;
 pub use app_state::AppState;
 pub use bg_scan::BgScan;
 pub use config_io::{load_config, save_config};
-pub use db_actor::DbHandle;
+pub use db_actor::{DbHandle, DbNote};
 pub use view_cache::GROUP_ORDER;

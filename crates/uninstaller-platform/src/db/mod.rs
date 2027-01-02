@@ -11,6 +11,9 @@ pub mod schema;
 pub mod sink;
 pub mod store;
 
+#[cfg(all(test, feature = "sqlite"))]
+mod tests_db;
+
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 

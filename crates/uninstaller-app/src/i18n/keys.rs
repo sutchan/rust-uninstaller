@@ -118,6 +118,7 @@ pub const STATUS_CONFIG_LANGUAGE_INVALID: &str = "status.config_language_invalid
 pub const STATUS_CONFIG_PARSE_FAILED: &str = "status.config_parse_failed";
 pub const STATUS_CONFIG_READ_FAILED: &str = "status.config_read_failed";
 pub const STATUS_CONFIG_WRITE_FAILED: &str = "status.config_write_failed";
+pub const STATUS_DB_BUSY: &str = "status.db_busy";
 pub const STATUS_COPIED_SOURCE_KEY: &str = "status.copied_source_key";
 pub const STATUS_ELEVATE_FAILED: &str = "status.elevate_failed";
 pub const STATUS_ELEVATE_REQUESTED: &str = "status.elevate_requested";
@@ -248,6 +249,7 @@ pub const ALL: &[&str] = &[
     STATUS_CONFIG_PARSE_FAILED,
     STATUS_CONFIG_READ_FAILED,
     STATUS_CONFIG_WRITE_FAILED,
+    STATUS_DB_BUSY,
     STATUS_COPIED_SOURCE_KEY,
     STATUS_ELEVATE_FAILED,
     STATUS_ELEVATE_REQUESTED,

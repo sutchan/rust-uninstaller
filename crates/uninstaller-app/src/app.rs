@@ -12,7 +12,7 @@ use uninstaller_platform::WindowsProvider;
 
 use crate::{
     i18n::{keys, t, tf},
-    state::{load_config, save_config, AppState, BgScan, DbHandle},
+    state::{load_config, save_config, AppState, BgScan, DbHandle, DbNote},
     ui,
 };
 
@@ -130,6 +130,12 @@ impl eframe::App for UiApp {
         }
         if self.state.scan_on_start && !self.state.scanned && self.bg.is_none() {
             self.bg = Some(BgScan::start(self.state.config.clone()));
+        }
+        // TC-DB-006：缓存写回撞上另一实例的写锁（退避重试仍失败）→ 状态栏提示，不崩。
+        if let Some(note) = self.state.db.as_ref().and_then(DbHandle::take_note) {
+            if note == DbNote::Busy {
+                self.state.status = tf(keys::STATUS_DB_BUSY, &["已退避 3 次（50/100/200 ms）"]);
+            }
         }
         if let Some(bg) = &self.bg {
             if let Some(outcome) = bg.poll() {
