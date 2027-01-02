@@ -86,6 +86,7 @@
 
 ### 文档
 
+- 刷新 M1 门禁数据（2027-01-02 复跑）：GATE-03 测试数 app 52 / core 92 / platform 22（`--features cache` 54、`--features sqlite` 23）；GATE-04 覆盖率 core 行 87.32%（region 78.81%、fn 85.01%）、platform 75.81%（`--features sqlite` 口径，db 模块首次计入分母）、app 78.31%，`--fail-under-lines 80` 退出 0；`reports/perf/m1-baseline-2027-01-02.md` 的门禁表与性能行同步更新（含缓存接线后的 TC-PERF-001 参考值与 20 采样噪声结论）。
 - 补 `docs/ARCHITECTURE.md` §4.2.1「M1 落地与蓝图的差异」表：登记 `platform/gl.rs`、`app/ui/theme.rs`（蓝图原列 `src/theme/mod.rs`）、`ui/gl_error.rs`、`app/ui/{tests_ui,tests_perf,tests_ids,tests_theme}.rs`、`ui/list/row_menu.rs`、`state/{actions,config_io}.rs` 与 `app/i18n/` 的实际落点，架构回写项闭合。
 
 - 新增 `docs/PROJECT-KICKOFF.md`：项目启动规格书，汇编产品、架构、QA 三维度审查结论，覆盖项目目标与核心功能范围、目标用户与使用场景、关键需求与验收标准、交付物及其优先级、技术约束与限制条件、阶段划分与里程碑时间预期、探索性任务与风险点、输出要求与可交付完成度；如实列出 M1 开工前的 P0 阻塞 B-01~B-10、新发现技术矛盾 N-01~N-07 与待裁决项（Q-11 权限模型两案并列、便携零注册表例外、partial_path 处置、超时默认动作、Q-04/06/07/08）。产品版本 `0.1.0` 与 build `2612301639` 不变，属 M0 文档基线内补记。
