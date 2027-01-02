@@ -60,6 +60,35 @@ fn corrupt_cache_file_is_quarantined_and_rebuilt() {
 
 #[cfg(feature = "sqlite")]
 #[test]
+fn newer_schema_version_is_refused_and_file_left_intact() {
+    // TC-DB-003：user_version 高于支持值 → 拒绝写入、不隔离不改写。
+    let dir = std::env::temp_dir().join(format!("ru-newer-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("apps_cache.db");
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.pragma_update(None, "user_version", 99).unwrap();
+    }
+    let before = std::fs::read(&path).unwrap();
+
+    let error = SqliteStore::open_or_recover(&path)
+        .err()
+        .expect("更高版本必须拒绝");
+    assert_eq!(error.code().stable, "db.version_newer");
+    assert_eq!(std::fs::read(&path).unwrap(), before, "不得改写或隔离文件");
+    assert!(
+        !std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .any(|entry| entry.file_name().to_string_lossy().contains(".corrupt.")),
+        "更高版本的库不得被隔离"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(feature = "sqlite")]
+#[test]
 fn apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent() {
     let store = SqliteStore::open_in_memory().unwrap();
     let app = InstalledApp {

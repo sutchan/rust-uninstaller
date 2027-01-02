@@ -11,7 +11,7 @@ use uninstaller_core::provider::PlatformProvider;
 use uninstaller_platform::WindowsProvider;
 
 use crate::{
-    i18n::{keys, tf},
+    i18n::{keys, t, tf},
     state::{load_config, save_config, AppState, BgScan, DbHandle},
     ui,
 };
@@ -45,7 +45,12 @@ impl UiApp {
         state.scan_on_start = true;
         // 冷启动首屏：缓存命中先画行，全量扫描移到后台线程（TC-PERF-001）。
         let _ = std::fs::create_dir_all(&data_root);
-        state.attach_cache(DbHandle::spawn(&data_root.join("apps_cache.db")));
+        let (db, note) = DbHandle::spawn_with_note(&data_root.join("apps_cache.db"));
+        state.attach_cache(db);
+        if note.is_some() {
+            // TC-DB-003：库文件来自更新版本 → 停用缓存并说明「数据未被改动」。
+            state.status = t(keys::STATUS_CACHE_VERSION_NEWER).to_string();
+        }
         if let Some(apps) = state.db.as_ref().and_then(DbHandle::load_cached) {
             // TC-DB-009：`scanned_at` 超 7 天或为空即丢弃缓存，只走全量扫描。
             let now_sec = provider.clock().now_utc() / 1000;

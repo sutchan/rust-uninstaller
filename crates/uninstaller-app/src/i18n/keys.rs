@@ -113,6 +113,7 @@ pub const MENU_UNINSTALL: &str = "menu.uninstall";
 pub const MENU_VIEW: &str = "menu.view";
 
 pub const STATUS_CACHE_LOADED: &str = "status.cache_loaded";
+pub const STATUS_CACHE_VERSION_NEWER: &str = "status.cache_version_newer";
 pub const STATUS_CONFIG_LANGUAGE_INVALID: &str = "status.config_language_invalid";
 pub const STATUS_CONFIG_PARSE_FAILED: &str = "status.config_parse_failed";
 pub const STATUS_CONFIG_READ_FAILED: &str = "status.config_read_failed";
@@ -241,6 +242,7 @@ pub const ALL: &[&str] = &[
     MENU_UNINSTALL,
     MENU_VIEW,
     STATUS_CACHE_LOADED,
+    STATUS_CACHE_VERSION_NEWER,
     STATUS_CONFIG_LANGUAGE_INVALID,
     STATUS_CONFIG_PARSE_FAILED,
     STATUS_CONFIG_READ_FAILED,

@@ -9,6 +9,14 @@
 #[cfg(feature = "cache")]
 pub const CACHE_REPLY_TIMEOUT_MS: u64 = 300;
 
+/// 打开缓存库时值得告知用户的降级原因（`cache` 开关两侧都存在的类型，避免调用方分叉）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DbNote {
+    /// 库文件来自更新版本（`user_version` 高于支持值），已停用缓存且未改动文件（TC-DB-003）。
+    #[cfg_attr(not(feature = "cache"), allow(dead_code))]
+    VersionNewer,
+}
+
 #[cfg(feature = "cache")]
 mod imp {
     use std::path::Path;
@@ -23,16 +31,19 @@ mod imp {
 
     use super::CACHE_REPLY_TIMEOUT_MS;
 
+    pub use super::DbNote;
+
     /// 缓存 actor 句柄（句柄可跨线程使用，连接只在 actor 线程内）。
     pub struct DbHandle {
         tx: Sender<DbRequest>,
     }
 
     impl DbHandle {
-        /// 打开 `apps_cache` 并起 actor 线程；数据库不可用（只读介质、路径不可建）时返回 `None`。
+        /// 同 [`Self::spawn`]，并回传需要提示给用户的降级原因（TC-DB-003）。
         ///
-        /// 文件损坏时走 `open_or_recover`：先把损坏文件隔离成 `*.corrupt.<ts>` 再重建（TC-DB-001）。
-        pub fn spawn(path: &Path) -> Option<Self> {
+        /// 文件损坏时走 `open_or_recover`：先把损坏文件隔离成 `*.corrupt.<ts>` 再重建（TC-DB-001）；
+        /// 「来自更新版本」不隔离、不改写，只降级并回 `DbNote::VersionNewer`。
+        pub fn spawn_with_note(path: &Path) -> (Option<Self>, Option<DbNote>) {
             let store = match SqliteStore::open_or_recover(path) {
                 Ok((store, backup)) => {
                     if let Some(backup) = backup {
@@ -42,11 +53,13 @@ mod imp {
                 }
                 Err(error) => {
                     tracing::warn!(error = %error, "apps_cache 不可用，缓存降级关闭");
-                    return None;
+                    let note =
+                        (error.code().stable == "db.version_newer").then_some(DbNote::VersionNewer);
+                    return (None, note);
                 }
             };
             let (tx, rx): (Sender<DbRequest>, Receiver<DbRequest>) = channel();
-            thread::Builder::new()
+            let spawned = thread::Builder::new()
                 .name("ru-db".to_string())
                 .spawn(move || {
                     while let Ok(req) = rx.recv() {
@@ -55,8 +68,11 @@ mod imp {
                         }
                     }
                 })
-                .ok()?;
-            Some(Self { tx })
+                .is_ok();
+            if !spawned {
+                return (None, None);
+            }
+            (Some(Self { tx }), None)
         }
 
         /// 读缓存条目（超时、空库或失败都返回 `None`，调用方随后走全量扫描）。
@@ -95,14 +111,16 @@ pub use imp::DbHandle;
 mod imp_off {
     use uninstaller_core::types::app::InstalledApp;
 
+    use super::DbNote;
+
     /// 未启用 `cache` feature 时的空句柄：不打开数据库，读缓存恒为空。
     #[derive(Clone, Copy, Debug, Default)]
     pub struct DbHandle;
 
     impl DbHandle {
-        /// 始终返回 `None`：本构建不做持久缓存。
-        pub fn spawn(_path: &std::path::Path) -> Option<Self> {
-            None
+        /// 始终 `(None, None)`：无缓存也就没有降级提示。
+        pub fn spawn_with_note(_path: &std::path::Path) -> (Option<Self>, Option<DbNote>) {
+            (None, None)
         }
 
         /// 始终返回 `None`（无缓存）。
@@ -138,7 +156,9 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ru-db-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("临时目录可建");
-        let handle = DbHandle::spawn(&dir.join("apps_cache.db")).expect("临时库可打开");
+        let handle = DbHandle::spawn_with_note(&dir.join("apps_cache.db"))
+            .0
+            .expect("临时库可打开");
 
         assert!(handle.load_cached().is_none(), "空库不应有缓存");
         let app = sample_app();
@@ -165,7 +185,10 @@ mod tests {
             .join("ru-db-missing")
             .join("no-such-dir")
             .join("x.db");
-        assert!(DbHandle::spawn(&path).is_none(), "父目录不存在时应降级");
+        assert!(
+            DbHandle::spawn_with_note(&path).0.is_none(),
+            "父目录不存在时应降级"
+        );
         assert!(uninstaller_core::db::NullDbSink
             .enqueue(DbRequest::Flush { reply: None })
             .is_ok());

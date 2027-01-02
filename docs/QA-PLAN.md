@@ -703,6 +703,8 @@ tests/fixtures/
 >
 > **读取口径修正**：`SqliteStore::load_apps` 现按 `SELECT payload_json, scanned_at` 读两列，并以 `scanned_at` **列值覆盖** payload 内副本——此前只读 payload，列仅用于索引，若两处不一致（或外部改写列）TTL 判据会失效。契约单测 `apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent` 已断言往返后 `scanned_at` 取列值。
 >
+> **TC-DB-003 本机实现与实测（2027-01-02）**：`SqliteStore::apply_schema` 先读 `PRAGMA user_version`，高于 `SUPPORTED_USER_VERSION = 1` 即返回 `db.version_newer` 并**在写任何 PRAGMA/DDL 之前退出**；`open_or_recover` 对该稳定码**不做隔离**（否则会毁掉更高版本用户的库），`DbHandle::spawn_with_note` 回 `DbNote::VersionNewer`，首屏状态栏显示「缓存文件来自更新版本，已停用缓存（数据未被改动）」（`status.cache_version_newer`）。契约单测 `newer_schema_version_is_refused_and_file_left_intact` 断言稳定码、文件字节不变、未产生 `.corrupt.` 文件。端到端：把 `apps_cache.db` 的 `user_version` 设为 99 后启动，文件 sha256 前后一致（`F0F7E9FA…6B93`）、无 `-wal`/`-shm` 生成、无隔离文件、窗口 1100×720 正常，状态栏确见该提示（截图 `db_newer_fast.png`）。
+>
 > **TC-DB-001 / TC-DB-008 本机实现与实测（2027-01-02）**：① 缓存库损坏 → `SqliteStore::open_or_recover` 打开失败且原路径是文件时，把主库改名 `apps_cache.db.corrupt.<ts>` 并清理 `-wal`/`-shm`，再重建并应用 schema（父目录缺失/权限不足等「无法换文件」的失败不做隔离，原错误照旧上抛），`DbHandle::spawn` 记 Warn `apps_cache 损坏，已隔离并重建`；契约单测 `corrupt_cache_file_is_quarantined_and_rebuilt` 断言备份字节与原文件一致、新库可用。② `config.json` 解析失败 → 备份 `config.corrupt.<ts>.json` 并按默认配置重建（`save_config` 临时文件 + rename），按文件名时间戳只保留最近 3 份；单测 `broken_file_is_backed_up_and_rebuilt_with_last_three_kept`。**端到端**（debug `--features cache,manifest-portable` 便携目录）：把主库写成 4 KiB 非 SQLite 字节（并删除 `-wal`/`-shm`，否则 WAL 仍可读、不算损坏）且 `config.json` 写坏后启动 —— 窗口 1100×720 正常、无崩溃无阻塞，生成 `apps_cache.db.corrupt.1798890035`（4096 B，字节与原文件一致）与 `config.corrupt.*.json`（两份，旧的保留），随后全量扫描完成 470 条 / 353 项、`config.json` 重建为 1285 B 默认配置，缓存重写可用。
 
 ### 6.22 验收标准（AC）→ 用例映射（56 条逐条覆盖）

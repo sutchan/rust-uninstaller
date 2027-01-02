@@ -128,6 +128,10 @@ pub const ENTRIES: &[(&str, &str)] = &[
         "status.cache_loaded",
         "已载入缓存 {0} 条，正在后台重扫…",
     ),
+    (
+        "status.cache_version_newer",
+        "缓存文件来自更新版本，已停用缓存（数据未被改动）",
+    ),
     ("status.registry_failed", "注册表跳转失败，已复制来源键"),
     ("status.registry_opened", "已定位注册表来源键"),
     (

@@ -17,6 +17,9 @@ use uninstaller_core::types::app::InstalledApp;
 
 use self::error::{db_error, db_error_of, group_name};
 
+/// 本版本支持的 `apps_cache` schema 版本（`PRAGMA user_version`）。
+pub const SUPPORTED_USER_VERSION: i64 = 1;
+
 /// SQLite 缓存存储（实现 core 的 `DbSink`）。
 pub struct SqliteStore {
     conn: Mutex<Connection>,
@@ -47,6 +50,10 @@ impl SqliteStore {
         match Self::open(path) {
             Ok(store) => Ok((store, None)),
             Err(first) => {
+                // TC-DB-003：来自更新版本的库绝不隔离重建，否则会毁掉用户的未来数据。
+                if first.code().stable == "db.version_newer" {
+                    return Err(first);
+                }
                 if !path.is_file() {
                     return Err(first);
                 }
@@ -69,8 +76,23 @@ impl SqliteStore {
     }
 
     /// 幂等建表与 `PRAGMA user_version = 1`（§6.1）。
+    ///
+    /// TC-DB-003：库文件的 `user_version` 高于本版本支持值（1）时**拒绝写入**并报 `db.version_newer`，
+    /// 不降级、不改动文件（调用方据此降级为无缓存 / 只读提示）。
     pub fn apply_schema(&self) -> Result<(), CoreError> {
         let conn = self.lock_conn()?;
+        let current: i64 = conn
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .map_err(|e| db_error("pragma_user_version", "user_version", &e))?;
+        if current > SUPPORTED_USER_VERSION {
+            return Err(CoreError::new(
+                ErrorCode::new("db.version_newer", 0),
+                "db_version_newer",
+                "apps_cache",
+                "hint.refresh_list",
+                format!("数据库来自更新版本（user_version={current} > {SUPPORTED_USER_VERSION}）"),
+            ));
+        }
         let _ = conn
             .pragma_update(None, "journal_mode", "WAL")
             .map_err(|e| db_error("pragma_journal", "journal_mode", &e))?;
