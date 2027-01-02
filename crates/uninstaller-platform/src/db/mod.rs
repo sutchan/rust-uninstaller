@@ -116,13 +116,17 @@ impl SqliteStore {
             .prepare(schema::SELECT_APPS)
             .map_err(|e| db_error("prepare", "apps_cache", &e))?;
         let rows = stmt
-            .query_map([], |row| row.get::<_, String>(0))
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+            })
             .map_err(|e| db_error("query", "apps_cache", &e))?;
         let mut apps = Vec::new();
         for row in rows {
-            let json = row.map_err(|e| db_error("row", "apps_cache", &e))?;
-            let app = serde_json::from_str(&json)
+            let (json, scanned_at) = row.map_err(|e| db_error("row", "apps_cache", &e))?;
+            let mut app: InstalledApp = serde_json::from_str(&json)
                 .map_err(|e| db_error_of("deserialize", "apps_cache", &e))?;
+            // 以 `scanned_at` 列为权威（有索引、可被 TTL 查询命中），覆盖 payload 内的副本。
+            app.scanned_at = scanned_at;
             apps.push(app);
         }
         Ok(apps)

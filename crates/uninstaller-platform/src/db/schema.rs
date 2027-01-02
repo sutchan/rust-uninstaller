@@ -59,9 +59,9 @@ ON CONFLICT(id) DO UPDATE SET
   payload_json = excluded.payload_json
 ";
 
-/// 冷启动首屏读取（按分组与名称排序）。
+/// 冷启动首屏读取（按分组与名称排序；`scanned_at` 取列值，列为唯一权威）。
 pub const SELECT_APPS: &str =
-    "SELECT payload_json FROM apps_cache ORDER BY grp, display_name_norm, id";
+    "SELECT payload_json, scanned_at FROM apps_cache ORDER BY grp, display_name_norm, id";
 
 /// 读取已有缓存的来源指纹。
 pub const SELECT_FINGERPRINT: &str = "SELECT source_fingerprint FROM apps_cache LIMIT 1";

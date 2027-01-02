@@ -49,12 +49,10 @@ impl UiApp {
         if let Some(apps) = state.db.as_ref().and_then(DbHandle::load_cached) {
             // TC-DB-009：`scanned_at` 超 7 天或为空即丢弃缓存，只走全量扫描。
             let now_sec = provider.clock().now_utc() / 1000;
-            if uninstaller_core::scan::cache_is_usable(&apps, now_sec) {
-                let count = state.prime_from_cache(apps);
+            let count = state.prime_from_cache_if_usable(apps, now_sec);
+            if count > 0 {
                 state.status = tf(keys::STATUS_CACHE_LOADED, &[&count.to_string()]);
                 tracing::info!(count, "首屏使用 apps_cache 命中");
-            } else {
-                tracing::info!("apps_cache 已过期，丢弃并全量扫描");
             }
         }
         Self {

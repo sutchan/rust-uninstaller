@@ -86,9 +86,15 @@ fn apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent() {
         scanned_at: 0,
     };
     let fp = source_fingerprint(&[app.clone()]);
+    let app = InstalledApp {
+        scanned_at: 1_798_700_000,
+        ..app
+    };
     store.upsert_apps(&[app.clone()], &fp).unwrap();
     store.upsert_apps(&[app.clone()], &fp).unwrap();
     assert_eq!(store.load_apps().unwrap().len(), 1);
+    // `scanned_at` 以列为权威（TTL 判据依赖它，不受 payload 副本影响）。
+    assert_eq!(store.load_apps().unwrap()[0].scanned_at, 1_798_700_000);
     assert_eq!(store.current_fingerprint().unwrap(), fp);
 
     let (tx, rx) = std::sync::mpsc::channel::<DbReply>();

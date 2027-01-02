@@ -95,6 +95,15 @@ impl AppState {
         count
     }
 
+    /// 缓存可用才先行呈现（TC-DB-009）：过期/空集返回 0 且不置 `cache_hit`，
+    /// 由调用方走全量扫描；判据统一取 core `scan::cache_is_usable`。
+    pub fn prime_from_cache_if_usable(&mut self, apps: Vec<InstalledApp>, now_sec: i64) -> usize {
+        if !uninstaller_core::scan::cache_is_usable(&apps, now_sec) {
+            return 0;
+        }
+        self.prime_from_cache(apps)
+    }
+
     /// 离线/测试路径：直接给条目集，不触发真实扫描。
     #[cfg(test)]
     #[must_use]
@@ -229,5 +238,26 @@ mod tests {
         assert!(state.clear_query());
         assert!(state.query_buffer.is_empty());
         assert!(!state.clear_query(), "空搜索词再按 Esc 返回 false");
+    }
+
+    #[test]
+    fn stale_or_empty_cache_is_not_primed() {
+        let now = 1_800_000_000_i64;
+        let mut fresh = sample_apps();
+        for app in &mut fresh {
+            app.scanned_at = now - 60;
+        }
+        let mut state = AppState::with_apps(Vec::new());
+        assert_eq!(state.prime_from_cache_if_usable(fresh.clone(), now), 3);
+        assert!(state.cache_hit);
+
+        let mut stale = sample_apps();
+        for app in &mut stale {
+            app.scanned_at = now - 8 * 24 * 3_600;
+        }
+        let mut state = AppState::with_apps(Vec::new());
+        assert_eq!(state.prime_from_cache_if_usable(stale, now), 0);
+        assert!(!state.cache_hit, "过期缓存不置激励标记，交由全量扫描");
+        assert_eq!(state.prime_from_cache_if_usable(Vec::new(), now), 0);
     }
 }

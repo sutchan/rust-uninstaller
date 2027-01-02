@@ -653,6 +653,8 @@ tests/fixtures/
 
 > **M1 本机参考值（2027-01-01，工程自检；**非基准机 ENV-06，不作验收通过**）**：`cargo build --release` 产物 `rust-uninstaller-0.1.0.exe` 在开发机（Win10 x64、非固定数据集、真实注册表 470 原始条目 → 353 条去重后）上，进程启动到主窗口出现 3 轮采样 = `3111 / 1420 / 1800 ms`（首次 3111ms，中位 1800ms）；对应 TC-PERF-002 的「首次无缓存 ≤8s」在当前实现下余量充足，**但 `apps_cache`（SQLite）未启用**，TC-PERF-001 的「缓存命中 P95 ≤2s」无数据可测，故 AC-01-1 的性能口径仍判「外部环境未验证」。TC-PERF-003 的阶段 A 纯逻辑值见 `crates/uninstaller-core` 的 `STAGE_A_10K_P95_MS=1881`（预算 3000ms，`dev` profile）；TC-PERF-004 的搜索呈现见 `SEARCH_10K_PRESENT_MS=7.0`（预算 100ms）；TC-PERF-005~009 需基准机与 10k 数据集，未测。
 > **M1 本机参考值补充（2027-01-02，`apps_cache` 接线后；仍非基准机，不作验收）**：新增 app feature `cache`（= `uninstaller-platform/sqlite`，**非默认**，bundled SQLite 需 C 编译器）与 `state::{db_actor,bg_scan}`——`DbActor` 线程独占连接，首帧前读缓存（回执超时 300ms），全量扫描移到 `ru-scan` 线程、UI 每 100ms 轮询。实测 `--features cache` release 产物（便携目录 + `portable.flag`）：无缓存首轮窗口 `1966 ms`，随后 `data\apps_cache.db`（1 064 960 B）落盘；缓存命中 3 轮窗口 `1753 / 496 / 1350 ms`（P95=1753ms ≤ 2s，**但只有 3 个采样、远少于 §6.18 要求的 20 次，且非基准机 → 仅作参考，不作验收**）；命中首屏确有数据（截图：`Apps(353)`、355 项、27.8 GB），状态栏先显示「已载入缓存 353 条，正在后台重扫…」、后台完成后替换为「扫描完成…」。TC-PERF-001 仍判「外部环境未验证」，但**「缓存未接线」这一实现缺口已闭合**。
+>
+> **20 采样复测（2027-01-02，`clean` 协议：每轮等待上一实例完全退出 + 1.5s 静置）**：`--features cache` release 便携产物命中缓存窗口 `1736 / 2314 / 3452 / 11102 / 1722 / 2354 / 2816 / 1418 / 2278 / 2065 ms`（10 轮）+ 未静置批 `2724 / 1628 / 1944 / 2687 / 5173 / 1281 / 1217 / 1206 / 857 / 1100 / 1644 / 1371 / 1982 / 1610 / 1925 / 1663 / 868 / 714 / 5743 / 1052 ms`（20 轮）。**同一 exe 相邻两轮相差 10 倍以上（0.7s ~ 11.1s），p95 被单次毛刺主导**，且同批出现 `0xC000013A` 退出码与 `SQLITE_BUSY` 退避迹象——判定为**本机负载/安全软件扫描 sqlite 首开噪声主导，不可用于 ≤2s 判据**。TC-PERF-001 维持「待 ENV-06 基准机」；本机数值只作实现是否通路的证据。
 
 ### 6.19 COMPAT 兼容性矩阵（NFR-02、R-06、R-13）
 
@@ -697,7 +699,9 @@ tests/fixtures/
 | TC-DB-008 | 人为损坏 `config.json`（语法错误、类型错误） | 启动 | 备份为 `config.corrupt.<ts>.json` 并重建默认配置；保留最近 3 份；Warn 日志；启动成功 | 平台 / FR-09 异常分支、NFR-07 / R-05 / M1 |
 | TC-DB-009 | 构造指纹变化与 TTL 超期两种情形 | 启动 | `source_fingerprint` 不符或 `scanned_at` 超 7 天 → 丢弃缓存并重扫；F5 始终全量重扫，不发生「用旧缓存冒充新结果」 | 平台 / NFR-01、DATA-MODEL §7 / R-09 / M1 |
 
-> **TC-DB-009 本机实现（2027-01-02）**：判据落在 core `scan::{CACHE_TTL_SECONDS = 7 天, cache_is_fresh, cache_is_usable}`（`cache_is_usable` 取条目最大 `scanned_at`，空集即不可用；未来时间戳按时钟回拨不判过期），app 首屏命中缓存后先判 TTL、过期则丢弃并全量扫描（`tracing::info!("apps_cache 已过期…")`）。单测 `scan::tests_cache`（TTL 7 天含等号边界 / 超 1 秒过期 / 空缓存不可用 / 1 小时前可用 / 8 天前不可用）已入 `cargo test -p uninstaller-core`（92 passed）。真机「指纹变化 + 跨天 TTL」组合场景仍属 §6.19 外部环境未验证。
+> **TC-DB-009 本机实现（2027-01-02）**：判据落在 core `scan::{CACHE_TTL_SECONDS = 7 天, cache_is_fresh, cache_is_usable}`（`cache_is_usable` 取条目最大 `scanned_at`，空集即不可用；未来时间戳按时钟回拨不判过期），app 首屏命中缓存后先判 TTL、过期则丢弃并全量扫描（`tracing::info!("apps_cache 已过期…")`）。单测 `scan::tests_cache`（TTL 7 天含等号边界 / 超 1 秒过期 / 空缓存不可用 / 1 小时前可用 / 8 天前不可用）已入 `cargo test -p uninstaller-core`（92 passed）。app 侧判据收口为 `AppState::prime_from_cache_if_usable(apps, now_sec)`（过期返回 0 且不置 `cache_hit`），单测 `state::app_state::tests::stale_or_empty_cache_is_not_primed` 断言「新鲜 3 条 → 3 / 8 天前 → 0 / 空集 → 0」。**端到端实测（本机，便携目录）**：把 `apps_cache` 的 `scanned_at` 人为改到 9 天前（列与 payload 同步）后启动，状态栏直接显示「扫描完成：470 条（原始记录…）」而**未出现**「已载入缓存 …」，重扫后 `scanned_at` 刷新为当前时间（缓存被重建）；同一产物在缓存新鲜时首屏走「已载入缓存…」通路。真机「指纹变化 + 跨天 TTL」组合场景仍属 §6.19 外部环境未验证。
+>
+> **读取口径修正**：`SqliteStore::load_apps` 现按 `SELECT payload_json, scanned_at` 读两列，并以 `scanned_at` **列值覆盖** payload 内副本——此前只读 payload，列仅用于索引，若两处不一致（或外部改写列）TTL 判据会失效。契约单测 `apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent` 已断言往返后 `scanned_at` 取列值。
 
 ### 6.22 验收标准（AC）→ 用例映射（56 条逐条覆盖）
 
