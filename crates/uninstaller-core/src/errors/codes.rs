@@ -26,6 +26,8 @@ pub const SCAN_STORE_UNSUPPORTED: ErrorCode = ErrorCode::new("scan.store_unsuppo
 pub const SCAN_SIZE_UNAVAILABLE: ErrorCode = ErrorCode::new("scan.size_unavailable", 0);
 /// Scan 域：图标提取失败（回退默认图标）。
 pub const SCAN_ICON_FAILED: ErrorCode = ErrorCode::new("scan.icon_failed", 0);
+/// Scan 域：单条条目处理 panic 已隔离（该项记 Warn 并跳过）。
+pub const SCAN_ITEM_ISOLATED: ErrorCode = ErrorCode::new("scan.item_isolated", 0);
 /// Policy 域：命中白名单/黑名单/受保护发布者。
 pub const POLICY_PROTECTED_HIT: ErrorCode = ErrorCode::new("policy.protected_hit", 0);
 /// Policy 域：检测到 junction/symlink 穿越或词法逃逸。
@@ -60,6 +62,7 @@ pub const ALL: &[ErrorCode] = &[
     SCAN_STORE_UNSUPPORTED,
     SCAN_SIZE_UNAVAILABLE,
     SCAN_ICON_FAILED,
+    SCAN_ITEM_ISOLATED,
     POLICY_PROTECTED_HIT,
     POLICY_PATH_TRAVERSAL,
     POLICY_BACKUP_FAILED,

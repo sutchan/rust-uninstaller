@@ -5,13 +5,13 @@
 
 use crate::errors::codes::{SCAN_SOURCE_DEGRADED, SCAN_STORE_UNSUPPORTED};
 use crate::errors::ErrorCode;
-use crate::provider::records::{RawAppRecord, StoreScanOutcome, Timestamp};
+use crate::provider::records::{RawAppRecord, StoreScanOutcome};
 use crate::types::app::{InstalledApp, SizeUnavailable};
 use crate::types::trace::TraceRecord;
 
 use super::cleanup::{cleanup_item_from_trace, selection_totals, RiskContext};
 use super::convert::dedup_key_of;
-use super::dedup::merge_installed_with_records;
+use super::degrade_log::log_isolated;
 use super::group::group_counts;
 use super::size::{apply_estimated_sizes, SizeBudget};
 use super::{ScanConfig, ScanDegradation, ScanResult};
@@ -59,7 +59,13 @@ impl ScanPipeline {
             );
             return full;
         }
-        result.apps = merge_installed_with_records(cached, extra_records, &self.config);
+        let (apps, isolated) = super::dedup::merge_installed_with_records_isolated(
+            cached,
+            extra_records,
+            &self.config,
+        );
+        result.apps = apps;
+        log_isolated(&mut result.degradations, isolated);
         result.groups = group_counts(&result.apps);
         result.total_raw = cached.len() + extra_records.len();
         result
@@ -90,7 +96,9 @@ impl ScanPipeline {
         }
         let mut all = records.to_vec();
         all.extend(store.records.iter().cloned());
-        result.apps = super::dedup::merge_records(&all, &self.config);
+        let (apps, isolated) = super::dedup::merge_records_isolated(&all, &self.config);
+        result.apps = apps;
+        log_isolated(&mut result.degradations, isolated);
         result.groups = group_counts(&result.apps);
         result
     }
@@ -105,8 +113,14 @@ impl ScanPipeline {
         estimator: &dyn Fn(&str) -> Result<u64, SizeUnavailable>,
     ) {
         if !extra_records.is_empty() {
-            result.apps = merge_installed_with_records(&result.apps, extra_records, &self.config);
+            let (apps, isolated) = super::dedup::merge_installed_with_records_isolated(
+                &result.apps,
+                extra_records,
+                &self.config,
+            );
+            result.apps = apps;
             result.total_raw += extra_records.len();
+            log_isolated(&mut result.degradations, isolated);
         }
         if self.config.estimate_sizes {
             let degradations =
@@ -121,7 +135,8 @@ impl ScanPipeline {
 
     /// 增量刷新：仅替换受影响来源键对应条目，不重建全表（AC-01-3）。
     pub fn incremental_refresh(&self, result: &mut ScanResult, changed: &[RawAppRecord]) {
-        let incoming = super::dedup::merge_records(changed, &self.config);
+        let (incoming, isolated) = super::dedup::merge_records_isolated(changed, &self.config);
+        log_isolated(&mut result.degradations, isolated);
         for app in incoming {
             let key = dedup_key_of(&app);
             if let Some(pos) = result.apps.iter().position(|a| dedup_key_of(a) == key) {
@@ -173,14 +188,4 @@ impl ScanPipeline {
 }
 
 /// 统一输出 `scan.*` Warn 日志（稳定错误码可在日志中检索）。
-pub fn warn_degradation(code: ErrorCode, target: &str, message: &str) {
-    tracing::warn!(
-        code = code.stable,
-        target = target,
-        message = message,
-        "扫描降级"
-    );
-}
-
-/// 供单元测试复用的时间参数别名。
-pub type ScanTimestamp = Timestamp;
+pub use super::degrade_log::{warn_degradation, ScanTimestamp};

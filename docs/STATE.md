@@ -67,6 +67,7 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 26. **损坏文件恢复（TC-DB-001/008，2027-01-02）**：`SqliteStore::open_or_recover` 在打开失败且原路径是文件时，把主库改名 `apps_cache.db.corrupt.<ts>` 并清理 `-wal`/`-shm` 后重建 schema；父目录缺失/权限不足等「无法换文件」的失败不隔离、原错误上抛，`DbHandle::spawn_with_note` 记 Warn。`config_io::load_config` 解析失败时备份 `config.corrupt.<ts>.json`（按文件名时间戳只留最近 3 份）并用 `save_config` 重建默认配置。端到端：4 KiB 垃圾主库（须删 `-wal`/`-shm`，否则 WAL 仍可读）＋坏 `config.json` 启动 → 无崩溃、隔离/备份文件生成、全量扫描 470 条、`config.json` 重建 1285 B。
 27. **未来版本库拒绝写入（TC-DB-003，2027-01-02）**：`apply_schema` 先读 `PRAGMA user_version`，> `SUPPORTED_USER_VERSION (1)` 立即返回 `db.version_newer`（不写任何 PRAGMA/DDL）；`open_or_recover` 对该码不隔离；`DbHandle::spawn_with_note` → `DbNote::VersionNewer` → 状态栏 `status.cache_version_newer`。实测 `user_version=99` 启动：文件 sha256 不变、无 WAL/SHM、无隔离文件、提示可见。**注意**：此前 `open_or_recover` 会把「更高版本」也当损坏隔离重建，属会毁数据的隐患，已由该稳定码短路修复。
 28. **`-wal`/`-shm` 存在时主库「假损坏」（2027-01-02）**：仅改写 `apps_cache.db` 主文件、保留 WAL 时，SQLite 仍能从 WAL 读出 470 行（python 亦可读），TTL/恢复类实验必须同时删除 `-wal`/`-shm` 才能构造真损坏。
+29. **单条与任务级 panic 隔离（TC-DB-007，2027-01-02）**：core `scan/isolate.rs` 提供 `isolate()`（`catch_unwind` + `AssertUnwindSafe`）；`merge_records_isolated` / `merge_installed_with_records_isolated` 逐条隔离并回传 `scan.item_isolated` 降级，管线的 `stage_a` / `stage_a_from_cache` / `stage_b` / `incremental_refresh` 全部走该通路（日志出口拆到 `scan/degrade_log.rs`，`pipeline.rs` 191 行守住 200 行红线）。任务级：后台扫描线程与 F5 前台刷新都 wrap `scan()`，panic → `ScanOutcome::from_panic`（`failed=true`）→ 状态栏 `status.scan_failed`；降级不再中断整次扫描，完成率仍 100%。
 
 ---
 

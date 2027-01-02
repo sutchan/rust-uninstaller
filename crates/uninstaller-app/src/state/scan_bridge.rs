@@ -29,6 +29,23 @@ pub struct ScanOutcome {
     pub elapsed_ms: f64,
     /// 扫描是否完成（恒为 `true`，降级单独计数）。
     pub completed: bool,
+    /// 任务级 panic 已隔离（TC-DB-007：转失败摘要而非让线程崩溃）。
+    pub failed: bool,
+}
+
+impl ScanOutcome {
+    /// 任务级 panic 后的失败摘要（条目清空，界面走 `status.scan_failed`）。
+    #[must_use]
+    pub fn from_panic(_message: &str, elapsed_ms: f64) -> Self {
+        Self {
+            apps: Vec::new(),
+            total_raw: 0,
+            degradations: 1,
+            elapsed_ms,
+            completed: false,
+            failed: true,
+        }
+    }
 }
 
 /// 用真实 Windows 数据源执行阶段 A 扫描。
@@ -54,6 +71,7 @@ pub fn scan(config: &AppConfig) -> ScanOutcome {
         degradations: result.degradations.len(),
         elapsed_ms: started.elapsed().as_secs_f64() * 1000.0,
         completed: result.completed,
+        failed: false,
         apps: result.apps,
     }
 }
@@ -61,13 +79,27 @@ pub fn scan(config: &AppConfig) -> ScanOutcome {
 impl AppState {
     /// 重新扫描并刷新列表（F5 与工具栏「刷新」：始终全量，TC-DB-009）。
     pub fn refresh(&mut self) {
-        let outcome = scan(&self.config);
+        let started = Instant::now();
+        let outcome = match uninstaller_core::scan::isolate::isolate(|| scan(&self.config)) {
+            Ok(outcome) => outcome,
+            Err(message) => {
+                tracing::error!(message, "前台刷新异常，已转失败摘要");
+                ScanOutcome::from_panic(&message, started.elapsed().as_secs_f64() * 1000.0)
+            }
+        };
         self.apply_outcome(outcome);
     }
 
     /// 把一次扫描结果落到状态上（前台刷新与后台扫描共用一条收口）。
     pub fn apply_outcome(&mut self, outcome: ScanOutcome) {
         self.last_scan_ms = outcome.elapsed_ms;
+        if outcome.failed {
+            self.status = tf(
+                keys::STATUS_SCAN_FAILED,
+                &[&format!("{:.0}", outcome.elapsed_ms)],
+            );
+            return;
+        }
         self.set_apps(outcome.apps);
         self.scanned = true;
         let key = if outcome.completed {
@@ -96,6 +128,23 @@ mod tests {
 
     use super::scan;
     use uninstaller_core::types::config::AppConfig;
+
+    /// 任务级 panic 走失败摘要：状态栏提示而非清空后停在「扫描中」（TC-DB-007）。
+    #[test]
+    fn panic_outcome_sets_scan_failed_status() {
+        let mut state = super::AppState::new(
+            AppConfig::default(),
+            uninstaller_core::provider::PlatformCapabilities::default(),
+        );
+        state.apply_outcome(super::ScanOutcome::from_panic("boom", 12.0));
+        assert!(
+            state.status.contains("扫描异常已中止"),
+            "实际: {}",
+            state.status
+        );
+        assert!(state.apps.is_empty());
+        assert!((state.last_scan_ms - 12.0).abs() < f64::EPSILON);
+    }
 
     /// 真实注册表扫描：本机（Win10 x64）至少应枚举出 1 条卸载键。
     #[test]

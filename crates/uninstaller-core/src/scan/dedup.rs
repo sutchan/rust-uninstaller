@@ -14,15 +14,37 @@ use crate::types::group::AppGroup;
 use super::convert::{dedup_key_of, to_installed_app};
 use super::dedup_merge::{append_sources, fill_missing, sort_apps, source_priority};
 use super::group::{classify_group, GroupInput};
-use super::ScanConfig;
+use super::isolate::isolate;
+use super::{ScanConfig, ScanDegradation};
 
 /// 原始记录列表 → 去重后的 `InstalledApp`（保持首次出现顺序，组内按名称升序）。
 #[must_use]
 pub fn merge_records(records: &[RawAppRecord], config: &ScanConfig) -> Vec<InstalledApp> {
+    merge_records_isolated(records, config).0
+}
+
+/// 同 [`merge_records`]，但单条记录转换 panic 时记降级并跳过该条（TC-DB-007）。
+#[must_use]
+pub fn merge_records_isolated(
+    records: &[RawAppRecord],
+    config: &ScanConfig,
+) -> (Vec<InstalledApp>, Vec<ScanDegradation>) {
     let mut order: Vec<DedupKey> = Vec::new();
     let mut merged: HashMap<DedupKey, InstalledApp> = HashMap::new();
+    let mut degradations: Vec<ScanDegradation> = Vec::new();
     for rec in records {
-        let app = to_installed_app(rec, config);
+        let app = match isolate(|| to_installed_app(rec, config)) {
+            Ok(app) => app,
+            Err(message) => {
+                let target = rec
+                    .source
+                    .as_ref()
+                    .map(|s| s.source_key.clone())
+                    .unwrap_or_else(|| rec.display_name.clone());
+                degradations.push(super::isolate::degradation(&target, &message));
+                continue;
+            }
+        };
         if app.display_name_norm.is_empty() {
             continue;
         }
@@ -39,7 +61,7 @@ pub fn merge_records(records: &[RawAppRecord], config: &ScanConfig) -> Vec<Insta
         .filter_map(|key| merged.remove(&key))
         .collect();
     sort_apps(&mut apps);
-    apps
+    (apps, degradations)
 }
 
 /// 合并已缓存的 `InstalledApp` 与新增原始记录（阶段 B 补充来源）。
@@ -49,8 +71,18 @@ pub fn merge_installed_with_records(
     extra: &[RawAppRecord],
     config: &ScanConfig,
 ) -> Vec<InstalledApp> {
+    merge_installed_with_records_isolated(existing, extra, config).0
+}
+
+/// 同 [`merge_installed_with_records`]，并回传单条隔离产生的降级记录（TC-DB-007）。
+#[must_use]
+pub fn merge_installed_with_records_isolated(
+    existing: &[InstalledApp],
+    extra: &[RawAppRecord],
+    config: &ScanConfig,
+) -> (Vec<InstalledApp>, Vec<ScanDegradation>) {
     let mut apps = existing.to_vec();
-    let extra_apps = merge_records(extra, config);
+    let (extra_apps, degradations) = merge_records_isolated(extra, config);
     for incoming in extra_apps {
         let key = dedup_key_of(&incoming);
         if let Some(current) = apps.iter_mut().find(|a| dedup_key_of(a) == key) {
@@ -60,7 +92,7 @@ pub fn merge_installed_with_records(
         }
     }
     sort_apps(&mut apps);
-    apps
+    (apps, degradations)
 }
 
 /// 主记录字段为空时从副记录补齐；来源标签追加去重；标志位取逻辑或。

@@ -131,6 +131,7 @@ pub const STATUS_REGISTRY_BLOCKED: &str = "status.registry_blocked";
 pub const STATUS_REGISTRY_FAILED: &str = "status.registry_failed";
 pub const STATUS_REGISTRY_OPENED: &str = "status.registry_opened";
 pub const STATUS_SCAN_DONE: &str = "status.scan_done";
+pub const STATUS_SCAN_FAILED: &str = "status.scan_failed";
 pub const STATUS_SCAN_INCOMPLETE: &str = "status.scan_incomplete";
 pub const STATUS_SEARCH_CLEARED: &str = "status.search_cleared";
 pub const STATUS_SEARCH_FAILED: &str = "status.search_failed";
@@ -260,6 +261,7 @@ pub const ALL: &[&str] = &[
     STATUS_REGISTRY_FAILED,
     STATUS_REGISTRY_OPENED,
     STATUS_SCAN_DONE,
+    STATUS_SCAN_FAILED,
     STATUS_SCAN_INCOMPLETE,
     STATUS_SEARCH_CLEARED,
     STATUS_SEARCH_FAILED,

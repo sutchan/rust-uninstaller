@@ -25,6 +25,8 @@ impl ErrorCode {
     pub const SCAN_SIZE_UNAVAILABLE: Self = codes::SCAN_SIZE_UNAVAILABLE;
     /// `scan.icon_failed`（图标提取失败）。
     pub const SCAN_ICON_FAILED: Self = codes::SCAN_ICON_FAILED;
+    /// `scan.item_isolated`（单条条目 panic 已隔离）。
+    pub const SCAN_ITEM_ISOLATED: Self = codes::SCAN_ITEM_ISOLATED;
     /// `policy.protected_hit`（命中白名单/黑名单/用户排除）。
     pub const POLICY_PROTECTED_HIT: Self = codes::POLICY_PROTECTED_HIT;
     /// `policy.path_traversal`（穿越或词法逃逸）。

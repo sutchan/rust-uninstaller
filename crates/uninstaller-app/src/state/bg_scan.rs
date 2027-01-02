@@ -27,7 +27,15 @@ impl BgScan {
         let _ = thread::Builder::new()
             .name("ru-scan".to_string())
             .spawn(move || {
-                let outcome = scan(&config);
+                let started = Instant::now();
+                // 任务级 panic 兜底（TC-DB-007）：转失败摘要发给 UI，线程不带着退出码崩掉。
+                let outcome = match uninstaller_core::scan::isolate::isolate(|| scan(&config)) {
+                    Ok(outcome) => outcome,
+                    Err(message) => {
+                        tracing::error!(message, "扫描任务异常，已转失败摘要");
+                        ScanOutcome::from_panic(&message, started.elapsed().as_secs_f64() * 1000.0)
+                    }
+                };
                 let _ = tx.send(outcome);
             });
         Self {

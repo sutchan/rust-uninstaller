@@ -142,6 +142,10 @@ pub const ENTRIES: &[(&str, &str)] = &[
         "status.scan_incomplete",
         "扫描未完成：{0} 条（原始记录 {1} 条，降级 {2} 条，耗时 {3} ms）",
     ),
+    (
+        "status.scan_failed",
+        "扫描异常已中止（已隔离失败项，详见日志）：{0}",
+    ),
     ("status.search_cleared", "已清空搜索"),
     ("status.search_failed", "搜索失败，已复制链接"),
     ("status.searched", "已用默认浏览器搜索该应用"),

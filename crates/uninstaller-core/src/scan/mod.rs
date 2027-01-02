@@ -11,7 +11,9 @@ pub mod convert;
 pub mod convert_date;
 pub mod dedup;
 pub mod dedup_merge;
+pub mod degrade_log;
 pub mod group;
+pub mod isolate;
 pub mod pipeline;
 pub mod size;
 
