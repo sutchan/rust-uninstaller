@@ -41,10 +41,18 @@ pub fn load_config(data_root: &Path) -> (AppConfig, Option<String>) {
                 }
                 (parsed.config, hint)
             }
-            Err(error) => (
-                AppConfig::default(),
-                Some(tf(keys::STATUS_CONFIG_PARSE_FAILED, &[error.code().stable])),
-            ),
+            Err(error) => {
+                // TC-DB-008：损坏文件先备份为 `config.corrupt.<ts>.json`（只留最近 3 份）再重建默认配置。
+                backup_corrupt(&path);
+                let defaults = AppConfig::default();
+                if let Err(failure) = save_config(data_root, &defaults) {
+                    tracing::warn!(error = %failure, "默认配置重建失败");
+                }
+                (
+                    defaults,
+                    Some(tf(keys::STATUS_CONFIG_PARSE_FAILED, &[error.code().stable])),
+                )
+            }
         },
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => (AppConfig::default(), None),
         Err(error) => (
@@ -61,6 +69,42 @@ fn log_issue(level: LogLevel, code: ErrorCode, field: &str, message: &str) {
         LogLevel::Warn => tracing::warn!(code = %code.stable, field, "{message}"),
         LogLevel::Info => tracing::info!(code = %code.stable, field, "{message}"),
         LogLevel::Debug => tracing::debug!(code = %code.stable, field, "{message}"),
+    }
+}
+
+/// 把损坏的 `config.json` 备份为 `config.corrupt.<ts>.json`，并只保留最近 3 份备份。
+fn backup_corrupt(path: &Path) {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let backup = path.with_file_name(format!("config.corrupt.{stamp}.json"));
+    if std::fs::rename(path, &backup).is_ok() {
+        tracing::warn!(backup = %backup.display(), "config.json 损坏，已备份并按默认配置重建");
+    }
+    prune_backups(path);
+}
+
+/// 保留最近 3 份 `config.corrupt.*.json`（按文件名内的时间戳倒序，越旧越先删）。
+fn prune_backups(path: &Path) {
+    let Some(dir) = path.parent() else { return };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut backups: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|candidate| {
+            candidate
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("config.corrupt.") && name.ends_with(".json"))
+        })
+        .collect();
+    backups.sort();
+    let excess = backups.len().saturating_sub(3);
+    for old in backups.into_iter().take(excess) {
+        let _ = std::fs::remove_file(old);
     }
 }
 
@@ -121,6 +165,37 @@ mod tests {
         let (loaded, warning) = load_config(&root);
         assert!(warning.is_some(), "损坏配置必须给出提示（不静默）");
         assert_eq!(loaded, AppConfig::default());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn broken_file_is_backed_up_and_rebuilt_with_last_three_kept() {
+        // TC-DB-008：备份 `config.corrupt.<ts>.json`、重建默认配置、备份最多 3 份。
+        let root = temp_root("backup");
+        std::fs::create_dir_all(&root).expect("建目录");
+        for stamp in 1..=5 {
+            std::fs::write(root.join(format!("config.corrupt.{stamp}.json")), "{ old")
+                .expect("旧备份");
+        }
+        std::fs::write(config_path(&root), "{ not json").expect("写坏文件");
+
+        let (_, warning) = load_config(&root);
+        assert!(warning.is_some());
+        let backups: Vec<String> = std::fs::read_dir(&root)
+            .expect("读目录")
+            .flatten()
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|name| name.starts_with("config.corrupt."))
+            .collect();
+        assert_eq!(backups.len(), 3, "只保留最近 3 份备份：{backups:?}");
+        assert!(
+            backups.iter().any(|name| name != "config.corrupt.1.json"
+                && name != "config.corrupt.2.json"
+                && name != "config.corrupt.3.json"),
+            "新一轮备份应包含当前时间戳：{backups:?}"
+        );
+        let rebuilt = std::fs::read_to_string(config_path(&root)).expect("默认配置已重建");
+        assert!(rebuilt.contains("schema_version"), "重建内容是合法默认配置");
         let _ = std::fs::remove_dir_all(&root);
     }
 

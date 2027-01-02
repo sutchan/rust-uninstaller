@@ -38,6 +38,28 @@ fn windows_provider_satisfies_shared_l2_icon_and_platform_contract() {
 
 #[cfg(feature = "sqlite")]
 #[test]
+fn corrupt_cache_file_is_quarantined_and_rebuilt() {
+    let dir = std::env::temp_dir().join(format!("ru-corrupt-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("apps_cache.db");
+    std::fs::write(&path, b"not a sqlite database at all").unwrap();
+
+    let (store, backup) = SqliteStore::open_or_recover(&path).expect("损坏后可重建");
+    let backup = backup.expect("应隔离损坏文件");
+    assert_eq!(
+        std::fs::read(&backup).unwrap(),
+        b"not a sqlite database at all",
+        "备份保留原始字节"
+    );
+    assert!(path.is_file(), "原路径已是新建的库");
+    assert!(store.load_apps().unwrap().is_empty());
+    assert!(store.current_fingerprint().unwrap().is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(feature = "sqlite")]
+#[test]
 fn apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent() {
     let store = SqliteStore::open_in_memory().unwrap();
     let app = InstalledApp {

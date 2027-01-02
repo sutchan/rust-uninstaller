@@ -64,6 +64,8 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 23. **缓存 TTL 判据（2027-01-02）**：core `scan` 增 `CACHE_TTL_SECONDS = 7*24*3600`、`cache_is_fresh`（`now - scanned_at <= 7 天`，饱和减使未来时间戳不判过期）、`cache_is_usable`（取条目 `scanned_at` 最大值判 TTL，空集即不可用），并从 `uninstaller_core::scan` 导出；app 侧判据收口 `AppState::prime_from_cache_if_usable(apps, now_sec)`（过期返回 0、不置 `cache_hit`），`app.rs` 只在返回值 > 0 时显示「已载入缓存」。单测 `scan/tests_cache.rs` 两例 + `state::app_state::tests::stale_or_empty_cache_is_not_primed`，`cargo test -p uninstaller-core` = 92 passed、app 52 passed（默认）/ 54 passed（`--features cache`）。**端到端**：把 `apps_cache.scanned_at` 改到 9 天前后启动，不命中缓存、状态栏走「扫描完成」、重扫后 `scanned_at` 刷新（缓存重建）；缓存新鲜时首屏走「已载入缓存…」。
 24. **`load_apps` 读取口径修正（2027-01-02）**：`SqliteStore::load_apps` 原只读 `payload_json`，`scanned_at` 列仅作索引 → 两处不一致时 TTL 判据失效。改为 `SELECT payload_json, scanned_at` 并用**列值覆盖** payload 内副本（列为唯一权威），契约单测断言往返后取列值。
 25. **本机 20 采样不可用于 TC-PERF-001（2027-01-02）**：`clean` 协议（每轮等上一实例退出 + 1.5s 静置）下命中缓存窗口 1.4~11.1s、未静置批 0.7~5.7s，同一 exe 相邻两轮差 10 倍，伴随 `0xC000013A` 与 `SQLITE_BUSY` 退避迹象 → 本机负载/安全软件首开 sqlite 噪声主导，≤2s 判据仍待 ENV-06 基准机；数值仅作「缓存通路是否生效」的证据。
+26. **损坏文件恢复（TC-DB-001/008，2027-01-02）**：`SqliteStore::open_or_recover` 在打开失败且原路径是文件时，把主库改名 `apps_cache.db.corrupt.<ts>` 并清理 `-wal`/`-shm` 后重建 schema；父目录缺失/权限不足等「无法换文件」的失败不隔离、原错误上抛，`DbHandle::spawn` 记 Warn。`config_io::load_config` 解析失败时备份 `config.corrupt.<ts>.json`（按文件名时间戳只留最近 3 份）并用 `save_config` 重建默认配置。端到端：4 KiB 垃圾主库（须删 `-wal`/`-shm`，否则 WAL 仍可读）＋坏 `config.json` 启动 → 无崩溃、隔离/备份文件生成、全量扫描 470 条、`config.json` 重建 1285 B。
+27. **`-wal`/`-shm` 存在时主库「假损坏」（2027-01-02）**：仅改写 `apps_cache.db` 主文件、保留 WAL 时，SQLite 仍能从 WAL 读出 470 行（python 亦可读），TTL/恢复类实验必须同时删除 `-wal`/`-shm` 才能构造真损坏。
 
 ---
 
@@ -124,6 +126,9 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 | `crates/uninstaller-app/src/app.rs` | 修改：命中缓存后走 `prime_from_cache_if_usable`（TTL 过期即丢弃） |
 | `crates/uninstaller-app/src/state/app_state.rs` | 修改：新增 `prime_from_cache_if_usable` + 单测 `stale_or_empty_cache_is_not_primed` |
 | `crates/uninstaller-platform/src/db/{mod,schema}.rs` | 修改：`SELECT_APPS` 读 `payload_json, scanned_at`，`load_apps` 以列值覆盖 payload 副本 |
-| `crates/uninstaller-platform/src/contract_tests.rs` | 修改：契约单测断言 `scanned_at` 往返取列值 |
+| `crates/uninstaller-platform/src/contract_tests.rs` | 修改：契约单测断言 `scanned_at` 往返取列值；新增 `corrupt_cache_file_is_quarantined_and_rebuilt` |
+| `crates/uninstaller-platform/src/db/mod.rs` | 修改：新增 `open_or_recover` + `quarantine`（隔离损坏库并重建） |
+| `crates/uninstaller-app/src/state/db_actor.rs` | 修改：`spawn` 改走 `open_or_recover`，隔离发生时记 Warn |
+| `crates/uninstaller-app/src/state/config_io.rs` | 修改：损坏配置备份 `config.corrupt.<ts>.json`（留最近 3 份）+ 默认配置重建，新增 1 单测 |
 
 > `crates/` 本轮新增 `state/{db_actor,bg_scan}.rs` 并改动 `app.rs`/`state/*`/`Cargo.toml`；`VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`、`scripts/build-matrix.ps1` 均未动。

@@ -30,9 +30,16 @@ mod imp {
 
     impl DbHandle {
         /// 打开 `apps_cache` 并起 actor 线程；数据库不可用（只读介质、路径不可建）时返回 `None`。
+        ///
+        /// 文件损坏时走 `open_or_recover`：先把损坏文件隔离成 `*.corrupt.<ts>` 再重建（TC-DB-001）。
         pub fn spawn(path: &Path) -> Option<Self> {
-            let store = match SqliteStore::open(path) {
-                Ok(store) => store,
+            let store = match SqliteStore::open_or_recover(path) {
+                Ok((store, backup)) => {
+                    if let Some(backup) = backup {
+                        tracing::warn!(backup = %backup.display(), "apps_cache 损坏，已隔离并重建");
+                    }
+                    store
+                }
                 Err(error) => {
                     tracing::warn!(error = %error, "apps_cache 不可用，缓存降级关闭");
                     return None;

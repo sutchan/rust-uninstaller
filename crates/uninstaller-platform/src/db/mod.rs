@@ -7,7 +7,7 @@
 pub mod error;
 pub mod schema;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
@@ -37,6 +37,24 @@ impl SqliteStore {
         };
         store.apply_schema()?;
         Ok(store)
+    }
+
+    /// 打开缓存库；文件损坏时先隔离损坏文件再重建（TC-DB-001）。
+    ///
+    /// 返回是否发生过隔离（备份路径供日志与提示使用）；父目录缺失、权限不足等
+    /// 「无法在磁盘上换文件」的失败不做隔离，原错误照旧上抛。
+    pub fn open_or_recover(path: &Path) -> Result<(Self, Option<PathBuf>), CoreError> {
+        match Self::open(path) {
+            Ok(store) => Ok((store, None)),
+            Err(first) => {
+                if !path.is_file() {
+                    return Err(first);
+                }
+                let backup = quarantine(path)?;
+                let store = Self::open(path)?;
+                Ok((store, Some(backup)))
+            }
+        }
     }
 
     /// 内存数据库（用于契约测试与无盘降级）。
@@ -154,6 +172,32 @@ impl SqliteStore {
             )
         })
     }
+}
+
+/// 把损坏的缓存文件改名隔离（连同 `-wal`/`-shm` 伴生文件），返回备份路径。
+fn quarantine(path: &Path) -> Result<PathBuf, CoreError> {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let name = path.file_name().map_or_else(
+        || "apps_cache.db".to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    );
+    let backup = path.with_file_name(format!("{name}.corrupt.{stamp}"));
+    std::fs::rename(path, &backup).map_err(|e| {
+        CoreError::new(
+            ErrorCode::new("db.error", 0),
+            "db_quarantine",
+            path.to_string_lossy().as_ref(),
+            "hint.refresh_list",
+            format!("损坏缓存文件重命名失败：{e}"),
+        )
+    })?;
+    for sidecar in ["-wal", "-shm"] {
+        let _ = std::fs::remove_file(path.with_file_name(format!("{name}{sidecar}")));
+    }
+    Ok(backup)
 }
 
 impl DbSink for SqliteStore {
