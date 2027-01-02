@@ -58,6 +58,7 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 17. **便携模式数据根解析（FR-12 缺口补齐）**：原先 `WindowsProvider::new()` 恒用 `%LOCALAPPDATA%\rust-uninstaller`，B3 便携版也会往用户目录写。新增 `crates/uninstaller-platform/src/paths.rs`：`resolve_data_root(exe_dir, local_app_data)` 按「`portable.flag` 是文件 → 同级 `data` 是目录 → 安装默认」三层判定，返回 `DataRoot { path, mode }`（`RunMode::{Installed,Portable}`），纯函数可测（4 用例）；`windows_impl` 改为 `resolve_data_root(&exe_dir(), &local_app_data)`，`exe_dir()` 取 `current_exe().parent()`（失败退回 `.`）。platform 测试 18→22 passed。
 18. **Windows SDK 与 VS 组件实况（2027-01-02 重新勘查）**：本机 **E: 盘存在 `E:\Windows Kits\10`**（`bin\10.0.26100.0\{x64,x86}\rc.exe`、`mt.exe` 齐全；`Lib\10.0.26100.0\{um,ucrt}\{x64,x86}` 齐全），另有 **`E:\Program Files\Microsoft Visual Studio\18\Community`**（MSVC 14.52.37025，含 `lib\x86` 与 `lib\x64`）。因此「没有 Windows SDK」的旧结论只对 `C:` 的 BuildTools 14.44 成立；真正缺的是 SDK 的 `include\10.0.26100.0\shared` 目录残缺（仅 9 个驱动头，缺 `winapifamily.h` 等），这挡住所有走 `cl.exe` 编 C 的路径（`vswhom-sys`、`--features sqlite`）。`lib\x86` 与 i686 运行库因此也不再是 B2/B4 的硬阻塞。
 19. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
+20. **i686（B2/B4）构建配方（2027-01-02 实测通过）**：`rustup target add i686-pc-windows-msvc --toolchain stable-x86_64-pc-windows-msvc`；`RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`、`PATH` 前置 `E:\Windows Kits\10\bin\10.0.26100.0\x86`（`rc.exe`，避免 64 位 `windres` 产出 x64 COFF → `LNK1112`）、`CARGO_TARGET_I686_PC_WINDOWS_MSVC_LINKER=…\bin\Hostx64\x86\link.exe`、`CARGO_TARGET_I686_PC_WINDOWS_MSVC_RUSTFLAGS='-C target-feature=+crt-static -L native=<VC lib\x86> -L native=<SDK um\x86> -L native=<SDK ucrt\x86>'`、`CFLAGS/CXXFLAGS=-I.tmp\sdk-include`。**关键：不要设全局 `LINK`**——环境变量会被 host build script 继承：塞 x86 会 `LNK4272`/`LNK1120 152`，塞 x64 则 i686 目标先命中 x64 的 `libvcruntime.lib`（无 `_memcpy`）报 `LNK1120 43`。产物 `pei-i386`，B2 含 `requireAdministrator`、B4 含 `asInvoker`，冒烟均正常。
 
 ---
 
@@ -74,9 +75,9 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 9. **新增语义 id 不要塞进 `ids::ALL`**：`docs/UI-UX-SPEC.md` §10 固定 33 个 id，`ids::ALL.len()` 有断言；错误界面这类未入表的容器 id 用模块内常量（如 `gl-error-screen`）。
 10. **`clippy::undocumented_unsafe_blocks` 也在 `-D warnings` 下生效**：app crate 未 deny 该 lint，但 workspace 级 `-D warnings` 会把缺 `// SAFETY:` 的 `unsafe` 块判成 error（`gl.get_parameter_string` 首帧调用即此坑）。
 11. **core 的 `search_10k_entries_meets_100ms_budget` 对负载敏感**：与其它用例并行时会偶发超 100ms（本轮首跑 99ms 边缘失败），复跑与单跑均通过；判据以 `cargo test -p uninstaller-core --release` 的 `SEARCH_10K_P95_MS` 为准。
-12. **`apps_cache` SQLite 端不可编译验证（阻塞 T10 的 B-04 运行判据）**：`--features sqlite` 下 `libsqlite3-sys` bundled 构建需 `cl.exe`，该 feature 默认关闭。
-13. **MSVC 链接需手工指定 linker 与 LIBPATH**：本机无 Windows SDK，但 `rustc` 的 msvc std 自带所需 import libs，只要 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER` 指向 BuildTools 的 `Hostx64\x64\link.exe`、`LINK=/LIBPATH:"…\lib\x64"`、`RUSTFLAGS` 带 `+crt-static`（否则覆盖 config 导致 CRT 冲突），x64 可链接成功；**i686 不可链接**（缺 `lib\x86`，报 `_memcpy` 未解析）。图标、`VERSIONINFO` 与 **manifest** 均由新增的 `windres` 回退路径嵌入（`RC_WINDRES` + `RC_PREPROCESSOR=cl.exe /EP`），**manifest 已实测可嵌**，`rc.exe`/`mt.exe` 不再是前置条件。
-14. **覆盖率不可实测（GATE-04 降级 ③）**：`cargo llvm-cov` 报 `error[E0463]: can't find crate for profiler_builtins`，**不得记为通过**。
+12. **`apps_cache` SQLite 端不可编译验证（阻塞 T10 的 B-04 运行判据）**：`--features sqlite` 下 `libsqlite3-sys` bundled 构建需 `cl.exe`，该 feature 默认关闭。（**2027-01-02 已解除**：`E:` 盘 VS18 + `Microsoft.Windows.SDK.CPP` 补头后 sqlite 首次真正编译，并修出 4 处真实缺陷，platform 23 passed，见第 18 条。）
+13. **MSVC 链接需手工指定 linker 与 LIBPATH**：本机无 Windows SDK，但 `rustc` 的 msvc std 自带所需 import libs，只要 `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER` 指向 BuildTools 的 `Hostx64\x64\link.exe`、`LINK=/LIBPATH:"…\lib\x64"`、`RUSTFLAGS` 带 `+crt-static`（否则覆盖 config 导致 CRT 冲突），x64 可链接成功；~~**i686 不可链接**（缺 `lib\x86`，报 `_memcpy` 未解析）~~（**2027-01-02 已解除**：E: 盘装有 `E:\Program Files\Microsoft Visual Studio\18\Community`（MSVC 14.52）与 `E:\Windows Kits\10`，i686 按第 20 条配方可链接）。图标、`VERSIONINFO` 与 **manifest** 均由新增的 `windres` 回退路径嵌入（`RC_WINDRES` + `RC_PREPROCESSOR=cl.exe /EP`），**manifest 已实测可嵌**，`rc.exe`/`mt.exe` 不再是前置条件。
+14. **覆盖率不可实测（GATE-04 降级 ③）**：`cargo llvm-cov` 报 `error[E0463]: can't find crate for profiler_builtins`，**不得记为通过**。（**2027-01-02 已解除**：根因是 gnu host 无 `profiler_builtins`，改用 `stable-x86_64-pc-windows-msvc` host 后 core 行 85.70%、platform 80.21%、app 78.20%，GATE-04/05 通过，见第 17 条。）
 15. **kittest / app 测试口径**：`cargo test -p uninstaller-app` 既定 `-- --test-threads=1`；platform 侧测试可并行。
 16. **文件行数红线**：`crates/uninstaller-core/src/provider.rs` 恰 200 行、`crates/uninstaller-app/src/i18n/catalog_zh_cn.rs` 152 行逼近——再加词条前先按域拆分（§15.6 规则 6 允许 `catalog_zh_cn/<domain>.rs`）。
 17. **外部环境未验证（D11）**：ENV-01~16 快照 VM、性能基准机、Win7 SP1 与 RDP 不可用；GL 早检的真机记录因此只有代码侧与伪造版本串的界面复核。
@@ -85,10 +86,10 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 
 ## 4. 下一步
 
-- **需主理人**：① 确认 T15 归档口径（当前按「代码完成、ENV 判据受阻」留在 §5 进行区，未移入 §3）；② 是否**修复 Windows SDK 的 `include\10.0.26100.0\shared`**（`winsdksetup.exe /quiet` 复跑返回 0x3e8 未修复，需经 VS Installer「Windows 11 SDK」或完整重装；解 `vswhom-sys`/`--features sqlite`/app 覆盖率）——系统级安装需授权；③ 是否接受 `reports/perf/m1-baseline-2027-01-02.md` 的本机参考值作为 M1 基线报告首个参考点（现标注「非基准机，不作验收」）。
+- **需主理人**：① 确认 T15 归档口径（当前按「代码完成、ENV 判据受阻」留在 §5 进行区，未移入 §3）；② ~~是否修复 Windows SDK 的 `include\10.0.26100.0\shared`~~（**2027-01-02 已用 NuGet `Microsoft.Windows.SDK.CPP` 抽 304 个 shared 头到 `.tmp\sdk-include` 绕行解决**，B2/B4、`--features sqlite`、app 覆盖率均已跑通；若要与 CI 彻底一致再考虑 VS Installer 补装，属可选优化）；③ 是否接受 `reports/perf/m1-baseline-2027-01-02.md` 的本机参考值作为 M1 基线报告首个参考点（现标注「非基准机，不作验收」）。
 - **需 QA**：T13/T14/T15/T16 独立验收——`state/actions.rs` 5 个单测、`state/config_io.rs` 4 个单测、i18n 8 用例、`ui/gl_error.rs` 3 个单测、`ui/theme.rs` 对比度 5 用例、`ui/tests_ids.rs` 3 用例、GL 早检在真机（GL ≥ 2.0）下不误触发、AC-03-1/03-2/03-3、AC-09-1、AC-13-2/13-3 与 R-13 口径；**待裁决**：`border.default` 装饰性豁免是否接受（若要求行分隔线也达 3:1，需加深到约明 `#868B94`/暗 `#737B89`）。
 - **需架构师**：`docs/ARCHITECTURE.md` §3 模块表已补 `platform::gl`、`app::i18n`、`app::ui::gl_error`、`state/{actions,config_io}`，§15.6 已补规则 7，**§4.2.1 已补「M1 落地与蓝图的差异」表**（`platform/gl.rs`、`ui/{theme,gl_error,tests_*}.rs`、`app/i18n/`、`ui/list/row_menu.rs`、`state/{actions,config_io}.rs`），`docs/API-REFERENCE.md` §8/§6.3 已同步——架构回写项已全部闭合。
-- **下一轮工程师任务**：M1 剩余判据的本地可执行项已清空（manifest 已嵌、GATE-04/05 已实测、B1/B3 与便携 zip 已归档）。剩余依赖：① 修复 SDK `shared` 头（解 B2/B4、`--features sqlite`、app 覆盖率）→ ② D11 的 ENV-01~16 快照 VM 冒烟 → ③ T16 出口门禁与 `0.2.0` 升版。
+- **下一轮工程师任务**：M1 剩余判据的本地可执行项已全部清空（manifest 已嵌、GATE-04/05 已实测、B1~B4 全部构建并归档、便携 zip 端到端通过）。剩余依赖：① D11 的 ENV-01~16 快照 VM 冒烟 → ② T16 出口门禁与 `0.2.0` 升版。可选项：把 `scripts/build-matrix.ps1` 的 i686 配方按 STATE §2 第 20 条补齐（该脚本为他人文件，按约定不改动）。
 - **版本**：保持 `0.1.0` / `V0.1.0· build 2612301639` **不升版**，T16 通过时统一升 `0.2.0`。
 
 ---
