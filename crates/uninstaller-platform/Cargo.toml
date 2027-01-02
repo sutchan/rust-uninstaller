@@ -15,7 +15,7 @@ workspace = true
 test-support = ["uninstaller-core/test-support"]
 # apps_cache SQLite 端（rusqlite bundled 需本机 C 编译器与 Windows SDK 头文件；
 # 在本机缺 SDK 时默认关闭，保证 T09 的 --target x86_64-pc-windows-msvc 类型检查干净）
-sqlite = ["dep:rusqlite"]
+sqlite = ["dep:rusqlite", "dep:serde_json"]
 
 [dependencies]
 uninstaller-core = { path = "../uninstaller-core", version = "0.1.0" }
@@ -24,6 +24,7 @@ windows-core = { workspace = true }
 windows-future = { workspace = true }
 winreg = { workspace = true }
 rusqlite = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
 image = { workspace = true }
 tracing = { workspace = true }
 

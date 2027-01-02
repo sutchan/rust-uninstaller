@@ -15,7 +15,7 @@ use uninstaller_core::db::{DbReply, DbRequest, DbSink, ReplySender};
 use uninstaller_core::errors::{CoreError, ErrorCode};
 use uninstaller_core::types::app::InstalledApp;
 
-use self::error::{db_error, group_name};
+use self::error::{db_error, db_error_of, group_name};
 
 /// SQLite 缓存存储（实现 core 的 `DbSink`）。
 pub struct SqliteStore {
@@ -71,13 +71,13 @@ impl SqliteStore {
         apps: &[InstalledApp],
         source_fingerprint: &str,
     ) -> Result<(), CoreError> {
-        let conn = self.lock_conn()?;
+        let mut conn = self.lock_conn()?;
         let tx = conn
             .transaction()
             .map_err(|e| db_error("begin_transaction", "apps_cache", &e))?;
         for app in apps {
             let payload =
-                serde_json::to_string(app).map_err(|e| db_error("serialize", &app.id, &e))?;
+                serde_json::to_string(app).map_err(|e| db_error_of("serialize", &app.id, &e))?;
             tx.execute(
                 schema::UPSERT_APP,
                 rusqlite::params![
@@ -122,7 +122,7 @@ impl SqliteStore {
         for row in rows {
             let json = row.map_err(|e| db_error("row", "apps_cache", &e))?;
             let app = serde_json::from_str(&json)
-                .map_err(|e| db_error("deserialize", "apps_cache", &e))?;
+                .map_err(|e| db_error_of("deserialize", "apps_cache", &e))?;
             apps.push(app);
         }
         Ok(apps)
@@ -166,17 +166,17 @@ impl DbSink for SqliteStore {
                 ..
             } => self
                 .upsert_apps(&apps, &source_fingerprint)
-                .map(|()| send_reply(reply, DbReply::Done)),
+                .map(|()| send_reply(&reply, DbReply::Done)),
             DbRequest::LoadApps { .. } => self
                 .load_apps()
-                .map(|apps| send_reply(reply, DbReply::Apps(apps))),
+                .map(|apps| send_reply(&reply, DbReply::Apps(apps))),
             DbRequest::Flush { .. } => {
-                send_reply(reply, DbReply::Done);
+                send_reply(&reply, DbReply::Done);
                 Ok(())
             }
         };
         if let Err(err) = &result {
-            send_reply(reply, DbReply::Failed(err.clone()));
+            send_reply(&reply, DbReply::Failed(err.clone()));
         }
         result
     }
@@ -186,7 +186,7 @@ impl DbSink for SqliteStore {
     }
 }
 
-fn send_reply(reply: Option<ReplySender>, msg: DbReply) {
+fn send_reply(reply: &Option<ReplySender>, msg: DbReply) {
     if let Some(tx) = reply {
         let _ = tx.send(msg);
     }

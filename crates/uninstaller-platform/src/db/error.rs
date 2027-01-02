@@ -19,14 +19,24 @@ pub fn group_name(group: AppGroup) -> &'static str {
 #[must_use]
 pub fn db_error(op: &'static str, target: &str, err: &rusqlite::Error) -> CoreError {
     let raw = match err {
-        rusqlite::Error::SqliteFailure(e, _) => e.extended_code,
+        rusqlite::Error::SqliteFailure(e, _) => e.extended_code.get().unsigned_abs(),
         _ => 0,
     };
+    build(op, target, raw, format!("SQLite 操作失败: {err}"))
+}
+
+/// 非 SQLite 来源的错误（如 `serde_json`）归一为同一错误域（`raw` 记 0）。
+#[must_use]
+pub fn db_error_of(op: &'static str, target: &str, err: &dyn std::fmt::Display) -> CoreError {
+    build(op, target, 0, format!("SQLite 载荷处理失败: {err}"))
+}
+
+fn build(op: &'static str, target: &str, raw: u32, message: String) -> CoreError {
     CoreError::new(
         ErrorCode::new("op.error", raw),
         op,
         target,
         "hint.refresh_list",
-        format!("SQLite 操作失败: {err}"),
+        message,
     )
 }
