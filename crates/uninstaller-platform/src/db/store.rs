@@ -1,0 +1,105 @@
+// crates/uninstaller-platform/src/db/store.rs v0.1.0
+//! 缓存读写（UPSERT / 冷启动读取 / 来源指纹）与连接锁。
+
+use std::sync::MutexGuard;
+
+use rusqlite::{Connection, OptionalExtension};
+use uninstaller_core::errors::{CoreError, ErrorCode};
+use uninstaller_core::types::app::InstalledApp;
+
+use super::error::{db_error, db_error_of, group_name};
+use super::schema;
+use super::SqliteStore;
+
+impl SqliteStore {
+    /// 覆盖式 UPSERT 应用缓存（`ON CONFLICT(id) DO UPDATE`，附来源指纹）。
+    pub fn upsert_apps(
+        &self,
+        apps: &[InstalledApp],
+        source_fingerprint: &str,
+    ) -> Result<(), CoreError> {
+        let mut conn = self.lock_conn()?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| db_error("begin_transaction", "apps_cache", &e))?;
+        for app in apps {
+            let payload =
+                serde_json::to_string(app).map_err(|e| db_error_of("serialize", &app.id, &e))?;
+            tx.execute(
+                schema::UPSERT_APP,
+                rusqlite::params![
+                    app.id,
+                    group_name(app.group),
+                    app.display_name,
+                    app.display_name_norm,
+                    app.publisher_norm,
+                    app.display_version,
+                    app.size_bytes.map(|v| v as i64),
+                    i64::from(app.size_is_estimated),
+                    app.install_date,
+                    app.install_location,
+                    i64::from(app.traced),
+                    i64::from(app.recent_install),
+                    i64::from(app.system_component),
+                    i64::from(app.hidden),
+                    i64::from(app.limited_access),
+                    app.icon_cache_key,
+                    app.scanned_at,
+                    source_fingerprint,
+                    payload,
+                ],
+            )
+            .map_err(|e| db_error("upsert_app", &app.id, &e))?;
+        }
+        tx.commit()
+            .map_err(|e| db_error("commit", "apps_cache", &e))?;
+        Ok(())
+    }
+
+    /// 读取应用缓存（冷启动首屏）。
+    pub fn load_apps(&self) -> Result<Vec<InstalledApp>, CoreError> {
+        let conn = self.lock_conn()?;
+        let mut stmt = conn
+            .prepare(schema::SELECT_APPS)
+            .map_err(|e| db_error("prepare", "apps_cache", &e))?;
+        let rows = stmt
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+            })
+            .map_err(|e| db_error("query", "apps_cache", &e))?;
+        let mut apps = Vec::new();
+        for row in rows {
+            let (json, scanned_at) = row.map_err(|e| db_error("row", "apps_cache", &e))?;
+            let mut app: InstalledApp = serde_json::from_str(&json)
+                .map_err(|e| db_error_of("deserialize", "apps_cache", &e))?;
+            // 以 `scanned_at` 列为权威（有索引、可被 TTL 查询命中），覆盖 payload 内的副本。
+            app.scanned_at = scanned_at;
+            apps.push(app);
+        }
+        Ok(apps)
+    }
+
+    /// 读取当前缓存的来源指纹（无缓存时为空串）。
+    pub fn current_fingerprint(&self) -> Result<String, CoreError> {
+        let conn = self.lock_conn()?;
+        conn.query_row(schema::SELECT_FINGERPRINT, [], |row| {
+            row.get::<_, String>(0)
+        })
+        .optional()
+        .map(|v| v.unwrap_or_default())
+        .map_err(|e| db_error("query_fingerprint", "apps_cache", &e))
+    }
+
+    /// 取连接锁（中毒视为错误，不 panic）。
+    pub(super) fn lock_conn(&self) -> Result<MutexGuard<'_, Connection>, CoreError> {
+        self.conn.lock().map_err(|_| {
+            CoreError::new(
+                ErrorCode::new("op.error", 0),
+                "db_lock",
+                "apps_cache",
+                "hint.refresh_list",
+                "数据库连接锁已中毒",
+            )
+        })
+    }
+}

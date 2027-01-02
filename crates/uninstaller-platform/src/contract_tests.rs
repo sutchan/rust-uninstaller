@@ -153,3 +153,25 @@ fn apps_cache_ddl_has_source_fingerprint_and_upsert_is_idempotent() {
     assert!(matches!(rx.recv().unwrap(), DbReply::Apps(v) if v.len() == 1));
     assert!(store.flush().is_ok());
 }
+
+#[cfg(feature = "sqlite")]
+#[test]
+fn journal_mode_is_wal_on_disk_and_falls_back_elsewhere() {
+    // 磁盘库：WAL 可用（TC-DB-004 的正向分支）。
+    let dir = std::env::temp_dir().join(format!("ru-journal-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("apps_cache.db");
+    let store = SqliteStore::open(&path).expect("磁盘库可打开");
+    assert_eq!(store.journal_mode().unwrap().to_ascii_lowercase(), "wal");
+    drop(store);
+    let _ = std::fs::remove_dir_all(&dir);
+
+    // 内存库：`journal_mode=WAL` 返回 `memory`，`apply_journal` 必须回退 DELETE 且不报错。
+    let memory = SqliteStore::open_in_memory().expect("内存库可打开");
+    let mode = memory.journal_mode().unwrap().to_ascii_lowercase();
+    assert!(
+        mode == "memory" || mode == "delete",
+        "内存库日志模式应为 memory/delete，实际 {mode}"
+    );
+}

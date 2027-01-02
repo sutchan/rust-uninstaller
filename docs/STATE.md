@@ -68,6 +68,7 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 27. **未来版本库拒绝写入（TC-DB-003，2027-01-02）**：`apply_schema` 先读 `PRAGMA user_version`，> `SUPPORTED_USER_VERSION (1)` 立即返回 `db.version_newer`（不写任何 PRAGMA/DDL）；`open_or_recover` 对该码不隔离；`DbHandle::spawn_with_note` → `DbNote::VersionNewer` → 状态栏 `status.cache_version_newer`。实测 `user_version=99` 启动：文件 sha256 不变、无 WAL/SHM、无隔离文件、提示可见。**注意**：此前 `open_or_recover` 会把「更高版本」也当损坏隔离重建，属会毁数据的隐患，已由该稳定码短路修复。
 28. **`-wal`/`-shm` 存在时主库「假损坏」（2027-01-02）**：仅改写 `apps_cache.db` 主文件、保留 WAL 时，SQLite 仍能从 WAL 读出 470 行（python 亦可读），TTL/恢复类实验必须同时删除 `-wal`/`-shm` 才能构造真损坏。
 29. **单条与任务级 panic 隔离（TC-DB-007，2027-01-02）**：core `scan/isolate.rs` 提供 `isolate()`（`catch_unwind` + `AssertUnwindSafe`）；`merge_records_isolated` / `merge_installed_with_records_isolated` 逐条隔离并回传 `scan.item_isolated` 降级，管线的 `stage_a` / `stage_a_from_cache` / `stage_b` / `incremental_refresh` 全部走该通路（日志出口拆到 `scan/degrade_log.rs`，`pipeline.rs` 191 行守住 200 行红线）。任务级：后台扫描线程与 F5 前台刷新都 wrap `scan()`，panic → `ScanOutcome::from_panic`（`failed=true`）→ 状态栏 `status.scan_failed`；降级不再中断整次扫描，完成率仍 100%。
+30. **日志模式回退（TC-DB-004，2027-01-02 部分）**：`db::journal::apply_journal()` 用 `pragma_update_and_check` 读回 `journal_mode` 实际值，非 `wal` 时回退 `DELETE` 并记 Info `db.journal_fallback`；磁盘库实测 `wal`，内存库走回退分支。`db/mod.rs` 按 200 行红线拆成 `mod`(115) + `recover`(32) + `journal`(40) + `store`(101) + `sink`(47)；FAT32/exFAT 真机（ENV-12/13）仍未测。
 
 ---
 
