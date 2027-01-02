@@ -27,8 +27,8 @@ pub mod prelude {
     pub use crate::policy::safe::{SafePath, SafeRegKey};
     pub use crate::policy::PolicyGateway;
     pub use crate::scan::{
-        source_fingerprint, GroupCounts, ScanConfig, ScanDegradation, ScanPipeline, ScanResult,
-        SelectionTotals,
+        cache_is_fresh, cache_is_usable, source_fingerprint, GroupCounts, ScanConfig,
+        ScanDegradation, ScanPipeline, ScanResult, SelectionTotals, CACHE_TTL_SECONDS,
     };
     pub use crate::search::dedup::{app_id_for, DedupAnchor, DedupKey};
     pub use crate::types::cleanup::{CleanupItem, CleanupKind, CleanupOrigin, RiskLevel};

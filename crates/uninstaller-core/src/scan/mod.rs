@@ -33,6 +33,8 @@ pub use size::{apply_estimated_sizes, SizeBudget};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_cache;
+#[cfg(test)]
 mod tests_d7;
 #[cfg(test)]
 mod tests_group;
@@ -132,6 +134,25 @@ impl ScanResult {
             0
         }
     }
+}
+
+/// 缓存有效期（秒）：`apps_cache` 的 `scanned_at` 超过 7 天即视为过期
+/// （`docs/QA-PLAN.md` TC-DB-009、`docs/DATA-MODEL.md` §7）。
+pub const CACHE_TTL_SECONDS: i64 = 7 * 24 * 60 * 60;
+
+/// 缓存是否仍新鲜（`now - scanned_at <= 7 天`，含未来时间戳的时钟回拨情形）。
+#[must_use]
+pub fn cache_is_fresh(scanned_at: i64, now_seconds: i64) -> bool {
+    now_seconds.saturating_sub(scanned_at) <= CACHE_TTL_SECONDS
+}
+
+/// 缓存条目集是否可用：非空且最新一条仍在 TTL 内（TC-DB-009 的丢弃判据）。
+#[must_use]
+pub fn cache_is_usable(apps: &[crate::types::app::InstalledApp], now_seconds: i64) -> bool {
+    apps.iter()
+        .map(|app| app.scanned_at)
+        .max()
+        .is_some_and(|scanned_at| cache_is_fresh(scanned_at, now_seconds))
 }
 
 /// 来源指纹（`apps_cache.source_fingerprint`，B-04）：

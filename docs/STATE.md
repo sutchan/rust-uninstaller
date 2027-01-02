@@ -61,6 +61,7 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 20. **i686（B2/B4）构建配方（2027-01-02 实测通过）**：`rustup target add i686-pc-windows-msvc --toolchain stable-x86_64-pc-windows-msvc`；`RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`、`PATH` 前置 `E:\Windows Kits\10\bin\10.0.26100.0\x86`（`rc.exe`，避免 64 位 `windres` 产出 x64 COFF → `LNK1112`）、`CARGO_TARGET_I686_PC_WINDOWS_MSVC_LINKER=…\bin\Hostx64\x86\link.exe`、`CARGO_TARGET_I686_PC_WINDOWS_MSVC_RUSTFLAGS='-C target-feature=+crt-static -L native=<VC lib\x86> -L native=<SDK um\x86> -L native=<SDK ucrt\x86>'`、`CFLAGS/CXXFLAGS=-I.tmp\sdk-include`。**关键：不要设全局 `LINK`**——环境变量会被 host build script 继承：塞 x86 会 `LNK4272`/`LNK1120 152`，塞 x64 则 i686 目标先命中 x64 的 `libvcruntime.lib`（无 `_memcpy`）报 `LNK1120 43`。产物 `pei-i386`，B2 含 `requireAdministrator`、B4 含 `asInvoker`，冒烟均正常。
 21. **CI 入口已建但未实跑（2027-01-02）**：`.github/workflows/build-matrix.yml`（GATE-01~03 + B-04 sqlite + 应用缓存 feature 测试 + B1~B4 矩阵 + B5 反向 + B6 版本一致性，`windows-latest` / `rustup 1.99`）。本机无 runner 可复现，YAML 仅通过 `yaml.safe_load` 结构校验；**不得据文件存在判 CI 门禁通过**，首次真实运行结论须回写 `docs/QA-PLAN.md` §3.3。
 22. **`apps_cache` 已接入运行链（2027-01-02）**：app 加 `cache` feature（`= ["uninstaller-platform/sqlite"]`，**非默认**——bundled SQLite 需 C 编译器，默认构建保持无需 SDK）；`state/db_actor.rs` 的 `DbHandle::spawn` 起 `ru-db` 线程独占 `SqliteStore`，`load_cached()` 回执超时 300ms、`upsert()` 用 core `source_fingerprint` 写指纹；`state/bg_scan.rs` 把首次全量扫描移出 UI 线程（`ru-scan`），`App::ui` 每 100ms `request_repaint_after` 轮询，命中缓存时先 `prime_from_cache` 再后台覆盖。实测：无缓存首轮窗口 1966ms → `data\apps_cache.db` 1 064 960 B；缓存命中 3 轮 1753/496/1350ms；命中首屏 `Apps(353)`/355 项/27.8 GB。**采样数只有 3、机器非基准机 ENV-06 → TC-PERF-001 仍不作验收**，但「缓存未接线」缺口闭合。
+23. **缓存 TTL 判据（2027-01-02）**：core `scan` 增 `CACHE_TTL_SECONDS = 7*24*3600`、`cache_is_fresh`（`now - scanned_at <= 7 天`，饱和减使未来时间戳不判过期）、`cache_is_usable`（取条目 `scanned_at` 最大值判 TTL，空集即不可用），并从 `uninstaller_core::scan` 导出；app 首屏命中后按 `provider.clock().now_utc()/1000` 判 TTL，过期则丢弃并全量扫描（`apps_cache 已过期，丢弃并全量扫描`）。单测 `scan/tests_cache.rs` 两例，`cargo test -p uninstaller-core` = 92 passed；`clippy --workspace --all-targets -D warnings` 退出 0。
 
 ---
 
@@ -115,7 +116,9 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 | `crates/uninstaller-app/Cargo.toml` | 修改：新增 `cache = ["uninstaller-platform/sqlite"]`（非默认） |
 | `docs/ARCHITECTURE.md` | 修改：§4.2.1 增 `state/{db_actor,bg_scan}.rs` 差异行 |
 | `.github/workflows/build-matrix.yml` | 修改：`gates` 增 `cargo test -p uninstaller-app --features cache` |
-| `docs/QA-PLAN.md` | 修改：§3.3 B2/B4 闭合条；§6.18 增「`apps_cache` 接线后本机参考值」（无缓存 1966ms / 命中 1753·496·1350ms，3 采样不作验收） |
-| `CHANGELOG.md` | 修改：`[Unreleased] → 新增` 增补缓存接线与后台扫描、`文档` 增补 CI 与判据回写 |
+| `docs/QA-PLAN.md` | 修改：§3.3 B2/B4 闭合条，TC-DB-009 本机实现与单测。§6.18 增「`apps_cache` 接线后本机参考值」（无缓存 1966ms / 命中 1753·496·1350ms，3 采样不作验收） |
+| `CHANGELOG.md` | 修改：`[Unreleased] → 新增` 增补缓存接线与后台扫描、TTL 判据，`文档` 增补 CI 与判据回写 |
+| `crates/uninstaller-core/src/scan/{mod,tests_cache}.rs`、`src/lib.rs` | 新增/修改：`CACHE_TTL_SECONDS`/`cache_is_fresh`/`cache_is_usable` + 2 单测并导出 |
+| `crates/uninstaller-app/src/app.rs` | 修改：命中缓存后按 TTL 判定，过期丢弃并全量扫描 |
 
 > `crates/` 本轮新增 `state/{db_actor,bg_scan}.rs` 并改动 `app.rs`/`state/*`/`Cargo.toml`；`VERSION`、README 徽章/页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`、`scripts/build-matrix.ps1` 均未动。

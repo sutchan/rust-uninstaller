@@ -697,6 +697,8 @@ tests/fixtures/
 | TC-DB-008 | 人为损坏 `config.json`（语法错误、类型错误） | 启动 | 备份为 `config.corrupt.<ts>.json` 并重建默认配置；保留最近 3 份；Warn 日志；启动成功 | 平台 / FR-09 异常分支、NFR-07 / R-05 / M1 |
 | TC-DB-009 | 构造指纹变化与 TTL 超期两种情形 | 启动 | `source_fingerprint` 不符或 `scanned_at` 超 7 天 → 丢弃缓存并重扫；F5 始终全量重扫，不发生「用旧缓存冒充新结果」 | 平台 / NFR-01、DATA-MODEL §7 / R-09 / M1 |
 
+> **TC-DB-009 本机实现（2027-01-02）**：判据落在 core `scan::{CACHE_TTL_SECONDS = 7 天, cache_is_fresh, cache_is_usable}`（`cache_is_usable` 取条目最大 `scanned_at`，空集即不可用；未来时间戳按时钟回拨不判过期），app 首屏命中缓存后先判 TTL、过期则丢弃并全量扫描（`tracing::info!("apps_cache 已过期…")`）。单测 `scan::tests_cache`（TTL 7 天含等号边界 / 超 1 秒过期 / 空缓存不可用 / 1 小时前可用 / 8 天前不可用）已入 `cargo test -p uninstaller-core`（92 passed）。真机「指纹变化 + 跨天 TTL」组合场景仍属 §6.19 外部环境未验证。
+
 ### 6.22 验收标准（AC）→ 用例映射（56 条逐条覆盖）
 
 | AC | 主用例 | 辅助用例 | 里程碑 |
