@@ -1,8 +1,8 @@
 // crates/uninstaller-app/src/ui/tests_theme.rs v0.1.0
 //! `ui/theme.rs` 的对照度复核用例（TC-THEME-005，`docs/UI-UX-SPEC.md` §7.1 注）。
 //!
-//! 只在测试期编译；阈值口径：正文 ≥4.5:1、非文本控件边界 ≥3:1、
-//! 装饰性 hairline（`border.default`）只要求可辨识且明显弱于 `border.strong`。
+//! 只在测试期编译；阈值口径：正文 ≥4.5:1、非文本控件边界（含 `border.default`
+//! 分隔线与输入框边框）≥3:1，且 `border.default` 仍明显弱于 `border.strong`。
 
 use super::theme::{apply, color, contrast_ratio, Mode, TOKENS};
 use egui::Context;
@@ -62,14 +62,20 @@ fn border_strong_meets_non_text_threshold() {
 }
 
 #[test]
-fn border_default_is_decorative_hairline() {
+fn border_default_meets_non_text_threshold_and_stays_weaker() {
     for mode in [Mode::Light, Mode::Dark] {
+        for bg in ["bg.surface", "bg.base"] {
+            let weak = ratio("border.default", bg, mode);
+            assert!(
+                weak >= 3.0,
+                "{mode:?} border.default on {bg} = {weak:.2} < 3.0"
+            );
+        }
         let weak = ratio("border.default", "bg.surface", mode);
         let strong = ratio("border.strong", "bg.surface", mode);
-        assert!(weak >= 1.3, "{mode:?} border.default = {weak:.2} 过弱");
         assert!(
             weak < strong,
-            "{mode:?} border.default 应弱于 border.strong"
+            "{mode:?} border.default 应弱于 border.strong（{weak:.2} vs {strong:.2}）"
         );
     }
 }

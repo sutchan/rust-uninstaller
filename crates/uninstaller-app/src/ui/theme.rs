@@ -2,8 +2,8 @@
 //! 主题 color token（`docs/UI-UX-SPEC.md` §7.1）与对比度复核（TC-THEME-005）。
 //!
 //! token 名与色值以 `docs/UI-UX-SPEC.md` §7.1 为唯一来源；组件不得硬编码色值。
-//! `border.strong` 已按 TC-THEME-005 复核结论加深到非文本边界 ≥3:1；
-//! `border.default` 是装饰性 hairline（WCAG 1.4.11 不适用），保持原值。
+//! `border.strong` 与 `border.default` 均按 TC-THEME-005 复核结论达非文本边界 ≥3:1，
+//! 且 `border.default` 仍明显弱于 `border.strong`（层次不变）。
 
 use egui::{Color32, Context};
 
@@ -40,7 +40,7 @@ pub const TOKENS: &[(&str, [&str; 2])] = &[
     ("bg.base", ["#F5F6F8", "#16181C"]),
     ("bg.surface", ["#FFFFFF", "#1E2126"]),
     ("bg.surface_alt", ["#EDEFF2", "#262A31"]),
-    ("border.default", ["#D6D9DE", "#343A44"]),
+    ("border.default", ["#868B94", "#737B89"]),
     ("border.strong", ["#7F858F", "#7A8290"]),
     ("text.primary", ["#1A1C1F", "#E6E8EB"]),
     ("text.secondary", ["#4B5158", "#B5BAC2"]),

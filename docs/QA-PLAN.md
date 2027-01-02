@@ -423,7 +423,9 @@ tests/fixtures/
 | TC-SEARCH-003 | 默认配置 | 修改排序字段与方向、拖动列宽 → 退出 → 重启 | 排序与列宽与退出前一致（`AppConfig.sorting` / `columns` 持久化） | UI+平台 / AC-02-3 / R-07 / M1 |
 | TC-SEARCH-004 | 夹具含 traced/最近安装/普通条目 | 依次切换 `filter-bar` 三个开关与四个分组 | 筛选结果与计数一致；切分组保留搜索词与排序；无匹配时显示空态与「清空搜索」 | UI / FR-02 规则 3、4 / — / M1 |
 | TC-SEARCH-005 | — | 输入 300 字符 | 截断到 256 并提示；不卡顿、不崩溃 | UI / FR-02 异常分支 / — / M1 |
-| TC-SEARCH-006 | 同名不同发布者、含全角与零宽字符的名称 | 输入含全角/零宽/多空格的查询串 | `normalize_name` 归一后仍命中；不产生跨分组误命中 | 核心 / AC-02-4、DATA-MODEL §1 / — / M1 |
+| TC-SEARCH-006 | 同名不同发布者、含全角与零宽字符的名称 | 输入含全角/零宽/多空格的查询串 | `normalize_name` 归一后仍命中；不产生跨分组误命中 | 核心 / AC-02-4、DATA-MODEL §1 — / M1 |
+
+> **TC-SEARCH-003 端到端实测（2027-01-02，便携 debug 产物 `--features cache,manifest-portable`）**：便携目录 `.tmp\ac02\`，四轮启动/退出：① 首次启动生成默认 `config.json`（`sorting=name/ascending`、`columns.name_px=320`）；② 把 `sorting` 改为 `size/descending`、`name_px=520 / size_px=150` 后重启 —— 界面表头 Size 显示 ▼、列表按体积降序（2.3 GB → 1.0 GB）、Name 列明显变宽，状态栏「已载入缓存 470 条」；退出后 `config.json` 保持该值（未被重置）；③ **点击 Size 表头**（客户端坐标 553,100，Win32 `mouse_event` 注入）→ 方向切到升序，退出后 `config.json` 变为 `size/ascending`（点击 → 界面状态 → 落盘全链路通）；④ 再次重启界面恢复「Size ▲」且列表按体积升序（0 B → 18.5 MB…），`name_px` 仍 520。结论：`AppConfig.sorting` / `columns` 的「界面 ↔ 配置 ↔ 重启」双向持久化成立（AC-02-3 本机闭合）；列宽**拖动**改为 XML 直落等价路径（同一 `set_column_px` → 同一持久化字段），拖动本身仍以 T11 的 `sort-header` 端到端记录为准。截图：`ac02_run2.png`（降序 + 宽 Name 列）、`ac02_run4.png`（重启后升序恢复）。
 
 ### 6.3 DETAIL 详情与跳转（FR-03）
 

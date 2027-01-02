@@ -430,7 +430,7 @@
 | `bg.base` | `#F5F6F8` | `#16181C` | 窗口背景 |
 | `bg.surface` | `#FFFFFF` | `#1E2126` | 列表/面板/对话框表面 |
 | `bg.surface_alt` | `#EDEFF2` | `#262A31` | 表头、分组标题、隔行 |
-| `border.default` | `#D6D9DE` | `#343A44` | 分隔线、输入框边框 |
+| `border.default` | `#868B94` | `#737B89` | 分隔线、输入框边框（TC-THEME-005 复核后加深至 ≥3:1，见下注） |
 | `border.strong` | `#7F858F` | `#7A8290` | 焦点环外侧、拖拽把手（TC-THEME-005 复核后加深至 ≥3:1，见下注） |
 | `text.primary` | `#1A1C1F` | `#E6E8EB` | 正文、标题 |
 | `text.secondary` | `#4B5158` | `#B5BAC2` | 次要信息 |
@@ -446,7 +446,7 @@
 
 - **对比度目标**：正文与背景 ≥ 4.5:1；大号文字（≥18pt 或 ≥14pt 粗体）≥ 3:1；非文本控件边界 ≥ 3:1。当前取值在设计上满足该目标，**QA 须在 M1 用对比度工具逐 token 复核**并记录到 `docs/QA-PLAN.md`（不满足则调整色值，不改 token 语义）。
 - **TC-THEME-005 复核结论（2027-01-01，工程自检，QA 复验待做）**：以 WCAG 相对亮度公式逐 token 计算，落码 `crates/uninstaller-app/src/ui/theme.rs`（token 表 + 单测守卫 `ui/tests_theme.rs`）。**文本类 12 组全部达标**（明色最低 `text.muted`/`bg.surface` = 5.81:1，暗色最低 `state.danger`/`bg.surface` = 5.78:1）。**非文本边界原值不达标**：`border.default` 明/暗 = 1.42/1.41，`border.strong` 明/暗 = 1.97/2.04。处置：① `border.strong` 按本条规则加深为明 `#7F858F`（3.71 / 3.43）、暗 `#7A8290`（4.17 / 4.59），达 ≥3:1；② `border.default` 判定为**装饰性 hairline**（行分隔线、静态边框，非可交互控件边界），WCAG 1.4.11 不适用，保持原值并只要求可辨识（≥1.3）且明显弱于 `border.strong`，该口径已写入单测；③ `state.disabled_fg`/`state.disabled_bg`（2.59 / 3.08）按 WCAG 1.4.3 对**禁用控件**豁免，不调整。
-- **待裁决**：`border.default` 的装饰性豁免口径需 QA/主理人确认（若要求行分隔线也达 3:1，需把明色加深到约 `#868B94`、暗色到约 `#737B89`，视觉明显变重）。
+- **待裁决（2027-01-02 已裁决并落码）**：`border.default` 不再按「装饰性 hairline」豁免，直接加深到达标——明 `#868B94`（3.42 / 3.17，对 `bg.surface` / `bg.base`）、暗 `#737B89`（3.79 / 4.17），仍弱于 `border.strong`（3.71 / 4.17 与 4.17 / 4.59），层次不变；单测 `border_default_meets_non_text_threshold_and_stays_weaker` 守住 ≥3:1 与「弱于 strong」两条。`state.disabled_fg`/`state.disabled_bg` 的禁用控件豁免维持。
 - 跟随系统：仅切换 token 表，不改变布局与间距。
 - `risk-badge` 颜色映射：`safe` → `state.success`、`caution` → `state.warning`、`critical` → `state.danger`，且**必须同时带文本标签**（safe/caution/critical 的本地化文案），不得仅用颜色区分。
 
