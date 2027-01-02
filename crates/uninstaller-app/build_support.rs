@@ -4,17 +4,18 @@
 // 资源编译器优先级：`embed-resource`（`rc.exe` / `windres`）→ 自建 `windres` 调用
 // （`RC_WINDRES` 指定程序、`RC_PREPROCESSOR` 指定预处理器，如 `cl.exe /EP`）→ 告警跳过。
 
-/// 生成 `resources/app.rc` 内容（UTF-8 BOM + code_page 65001，保证 `·` 不乱码）。
-/// `1 24` 即 `RT_MANIFEST` 的 `CREATEPROCESS_MANIFEST_RESOURCE_ID`，是 manifest 真正嵌入的位置。
-fn render_rc(icon_path: &Path, manifest_path: &Path, version: &str, build_id: &str) -> String {
+/// 生成 `resources/app.rc` 内容（UTF-8 BOM + code_page 65001）：图标 + VERSIONINFO。
+/// **manifest 不走 `.rc`**：`windres` 的 raw 资源嵌入实测会让 Windows SxS 报
+/// 「无效的 Xml 语法」而无法启动（缺 `rc.exe`/`mt.exe` 时无法可靠嵌入），故 M1 保持
+/// 「无 manifest，仅图标与版本信息」；正式发布须在带 Windows SDK 的环境重建。
+fn render_rc(icon_path: &Path, version: &str, build_id: &str) -> String {
     let icon = icon_path.to_string_lossy().replace('\\', "\\\\");
-    let manifest = manifest_path.to_string_lossy().replace('\\', "\\\\");
     let (v1, v2, v3) = version_tuple(version);
-    let product_version = format!("V{version}\u{00B7} build {build_id}");
+    let product_version = format!("V{version} build {build_id}");
     let mut out = String::new();
     out.push('\u{FEFF}');
     out.push_str("#pragma code_page(65001)\n");
-    out.push_str(&format!("1 ICON \"{icon}\"\n1 24 \"{manifest}\"\n\n"));
+    out.push_str(&format!("1 ICON \"{icon}\"\n\n"));
     out.push_str("1 VERSIONINFO\n");
     out.push_str(&format!("FILEVERSION {v1},{v2},{v3},0\n"));
     out.push_str(&format!("PRODUCTVERSION {v1},{v2},{v3},0\n"));
@@ -75,7 +76,10 @@ fn windres_embed(rc_path: &Path) -> bool {
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap_or_else(|_| ".".to_string()));
     let obj = out_dir.join("app_res.o");
     let mut cmd = std::process::Command::new(&windres);
-    cmd.args(["-O", "coff", "-i"]).arg(rc_path).arg("-o").arg(&obj);
+    cmd.args(["-O", "coff", "-c", "65001", "-i"])
+        .arg(rc_path)
+        .arg("-o")
+        .arg(&obj);
     if let Ok(pre) = env::var("RC_PREPROCESSOR") {
         cmd.arg(format!("--preprocessor={pre}"));
         for token in ["/EP", "/nologo"] {

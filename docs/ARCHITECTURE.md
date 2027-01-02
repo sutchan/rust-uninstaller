@@ -1532,13 +1532,13 @@ cargo build --release -p uninstaller-app --no-default-features --features manife
 
 1. 读仓库根 `VERSION`（如 `0.1.0`）→ 与 `CARGO_PKG_VERSION` 比对，不一致即 `panic!`。
 2. 生成 build 号：`yymmddhhmm`（两位年+月+日+时+分），来源优先 `BUILD_ID` 环境变量，缺失时按**构建时 UTC 时间**即时生成并 `cargo:rustc-env=APP_BUILD_ID=<yymmddhhmm>`；同时 `cargo:rustc-env=APP_VERSION=<VERSION>`。**只注入、不回写**：`build.rs` 不得修改 `VERSION`/`CHANGELOG.md`/`README` 等任何仓库文件（D8/Q-08，`VERSION` 为唯一来源）。
-3. 写 `resources/app.rc`（运行时生成，不入库）：图标 `assets/app.ico`、`RT_MANIFEST`（`1 24 "<manifest 绝对路径>"`，**manifest 真正嵌入的位置**；M1 曾漏写，见 §15.4 注记）、版本资源（ProductName/FileVersion/ProductVersion 由上述两个值拼 `V0.1.0· build 2612301639`）。
-4. 按 feature 二选一嵌入 manifest：`manifest-installed` → `app.manifest`；`manifest-portable` → `app.portable.manifest`；嵌入走 `embed-resource`（需 `rc.exe`/`windres`），失败回退自建 `windres` 调用（`RC_WINDRES` 指程序、`RC_PREPROCESSOR` 指预处理器如 `cl.exe /EP`，产物经 `cargo:rustc-link-arg` 交链接器），两者都不可用才 `cargo:warning` 跳过且不崩溃。
+3. 写 `resources/app.rc`（运行时生成，不入库）：图标 `assets/app.ico` 与版本资源（ProductName/FileVersion/ProductVersion，`ProductVersion` 用 ASCII `V<ver> build <id>` 以免资源编译器转码乱码）。
+4. 按 feature 二选一决定 manifest（`manifest-installed` → `app.manifest`；`manifest-portable` → `app.portable.manifest`），嵌入由资源编译器（`rc.exe`，缺失时回退 `windres`：`RC_WINDRES` 指程序、`RC_PREPROCESSOR` 指预处理器如 `cl.exe /EP`）或 `mt.exe` 完成；两者都不可用时 `cargo:warning` 跳过且不崩溃。
 5. `cargo:rerun-if-changed=VERSION`、`cargo:rerun-if-changed=resources/`、`cargo:rerun-if-env-changed=BUILD_ID`。
-6. **禁止**在 `build.rs` 中做网络访问；外部程序只允许「资源编译器」（`embed-resource` 或其 `windres` 回退），不得执行其它命令（NFR-08）。
+6. **禁止**在 `build.rs` 中做网络访问；外部程序只允许资源编译器（`embed-resource` 及其 `windres` 回退），不得执行其它命令（NFR-08）。
 7. 渲染与资源编译代码放在 `crates/uninstaller-app/build_support.rs`，由 `build.rs` 以 `include!` 展开，保证两侧文件均 ≤200 行（§4.3）。
 
-> **M1 实测注记（2027-01-02）**：第 3 条的 `RT_MANIFEST` 曾缺失，导致 B1/B3 的「manifest 级别」断言长期不成立——`embed-resource` 报成功时也不会有 manifest。修复后以「二进制内检索 `level="requireAdministrator"` / `level="asInvoker"`」（manifest 以 UTF-8 原样存放，不是 UTF-16）与 `objdump -h` 的 `.rsrc` 段为校验手段；本机无 `rc.exe` 时用 `windres` + `cl.exe /EP` 回退已可完整嵌入 manifest 与图标。
+> **M1 实测注记（2027-01-02）**：本机无 Windows SDK（无 `rc.exe`/`mt.exe`）时，`windres` 的 raw 资源嵌入会让 Windows SxS 报「无效的 Xml 语法」直接起不来；UTF-16 清单与 `/MANIFESTINPUT` 亦不可行。故 M1 产物**只嵌图标与 VERSIONINFO，不嵌 manifest**，manifest 级别断言（`requireAdministrator` / `asInvoker`）须在带 SDK 的环境重建后才可核；校验手段是 `mt.exe` 或二进制内检索 `level="..."`。
 
 **哈希与标识生成规则（写死，可单测；与 `docs/DATA-MODEL.md` §2.3/§3.1 一致）**
 

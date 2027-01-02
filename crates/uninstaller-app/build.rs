@@ -66,7 +66,7 @@ fn main() {
     // 4. 生成 resources/app.rc（图标 + RT_MANIFEST + VERSIONINFO）
     let icon_path = repo_root.join("assets").join("app.ico");
     let rc_path = resources_dir.join("app.rc");
-    let rc_source = render_rc(&icon_path, &manifest_path, &version, &build_id);
+    let rc_source = render_rc(&icon_path, &version, &build_id);
     if let Err(err) = fs::write(&rc_path, rc_source) {
         panic!("写入 {} 失败：{err}", rc_path.display());
     }
@@ -78,7 +78,7 @@ fn main() {
         println!("cargo:rerun-if-changed={}", watched.display());
     }
 
-    // 5. 嵌入资源：rc.exe / windres 缺失时优雅跳过，不使 build.rs 崩溃
+    // 5. 嵌入资源：图标 / VERSIONINFO / manifest 全部走资源编译器，缺 rc.exe 时回退 windres
     embed_resources(&rc_path);
 }
 

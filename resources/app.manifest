@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  rust-uninstaller 安装版清单（manifest-installed，默认 feature）。
-  依据：docs/ARCHITECTURE.md §6.6、§15.4；docs/IMPLEMENTATION-SPEC.md §5.1（D5 方案 A）。
-  - requestedExecutionLevel = requireAdministrator：用户拒绝 UAC 时 Windows 不创建进程，
-    不进入只读模式；只读降级仅发生在 asInvoker 形态（便携版）。
-  - 与 resources/app.portable.manifest 互斥，build.rs 同时检测到两者时终止构建（QA-PLAN B5）。
+  rust-uninstaller installed build manifest (feature manifest-installed, default).
+  Refs: docs/ARCHITECTURE.md 6.6 / 15.4; docs/IMPLEMENTATION-SPEC.md 5.1 (D5 option A).
+  - requestedExecutionLevel = requireAdministrator: a denied UAC prompt means Windows will
+    not create the process (no read-only fallback); read-only degradation only happens in
+    the asInvoker portable build.
+  - Mutually exclusive with resources/app.portable.manifest (build.rs panics, QA-PLAN B5).
+  - Keep this file ASCII-only (except the XML declaration): resource compilers may transcode
+    raw manifest bytes, and a broken XML makes Windows fail with "side-by-side configuration is incorrect".
 -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <assemblyIdentity version="0.1.0.0" processorArchitecture="*" name="rust-uninstaller" type="win32" />
-  <description>rust-uninstaller — Windows 专业卸载与系统清理工具</description>
+  <description>rust-uninstaller - Windows app uninstaller and cleaner</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
@@ -16,7 +19,7 @@
       </requestedPrivileges>
     </security>
   </trustInfo>
-  <!-- per-monitor DPI 感知（Win10+ 生效；旧系统按系统 DPI 渲染） -->
+  <!-- Per-monitor DPI awareness (Win10+; older systems fall back to system DPI) -->
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
       <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
@@ -24,7 +27,7 @@
       <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
     </windowsSettings>
   </application>
-  <!-- 兼容性声明：Win7 SP1 / Win8 / Win8.1 / Win10 / Win11 -->
+  <!-- Compatibility: Win7 SP1 / Win8 / Win8.1 / Win10 / Win11 -->
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
     <application>
       <supportedOS Id="{35138b9a-5d96-4fbd-8e2d-a2440225f93a}" />

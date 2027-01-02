@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  rust-uninstaller 便携版清单（manifest-portable，--no-default-features --features manifest-portable）。
-  依据：docs/ARCHITECTURE.md §6.6、§15.4；docs/IMPLEMENTATION-SPEC.md §5.2（D6 便携零例外）。
-  - requestedExecutionLevel = asInvoker：最小权限；需管理员权限的动作在本形态下禁用并提示
-    改用标准安装版，不存在任何提权写入路径（/internal:apply-op 已废除）。
-  - 与 resources/app.manifest 互斥，build.rs 同时检测到两者时终止构建（QA-PLAN B5）。
+  rust-uninstaller portable build manifest (feature manifest-portable,
+  --no-default-features --features manifest-portable).
+  Refs: docs/ARCHITECTURE.md 6.6 / 15.4; docs/IMPLEMENTATION-SPEC.md 5.2 (D6 portable, no exceptions).
+  - requestedExecutionLevel = asInvoker: least privilege; actions needing admin are disabled with a
+    hint to use the installed build, and no elevation write path exists.
+  - Mutually exclusive with resources/app.manifest (build.rs panics, QA-PLAN B5).
+  - Keep this file ASCII-only (except the XML declaration): resource compilers may transcode
+    raw manifest bytes, and a broken XML makes Windows fail with "side-by-side configuration is incorrect".
 -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <assemblyIdentity version="0.1.0.0" processorArchitecture="*" name="rust-uninstaller-portable" type="win32" />
-  <description>rust-uninstaller 便携版 — Windows 专业卸载与系统清理工具（零系统写入）</description>
+  <description>rust-uninstaller portable - Windows app uninstaller and cleaner (no system writes)</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
