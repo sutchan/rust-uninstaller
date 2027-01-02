@@ -19,6 +19,8 @@ pub mod gl;
 #[cfg(windows)]
 pub mod icons;
 #[cfg(windows)]
+pub mod paths;
+#[cfg(windows)]
 pub mod registry;
 #[cfg(windows)]
 pub mod shell;

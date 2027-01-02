@@ -52,7 +52,8 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 11. **§6.18 性能基线（本机参考值）**：release 产物 `reports/artifact/rust-uninstaller-0.1.0.exe` 进程启动到主窗口出现 3 轮 = `3111 / 1420 / 1800 ms`（首次 3111ms，中位 1800ms），优于 TC-PERF-002 的首次无缓存 ≤8s 放宽线；`apps_cache` 未启用故 TC-PERF-001 的缓存命中 P95 无数据；已记录 `docs/QA-PLAN.md` §6.18 注记并标明「非基准机 ENV-06，不作验收通过」。
 12. **manifest 嵌入修复（2027-01-02，B1/B3 判据闭合）**：根因两条——`build.rs` 生成的 `resources/app.rc` **从未包含 `RT_MANIFEST`**（只有图标 + VERSIONINFO），且 `embed-resource` 无 `rc.exe` 时整段跳过。处置：① `render_rc` 增 `1 24 "<manifest>"`（`CREATEPROCESS_MANIFEST_RESOURCE_ID`）；② 渲染与资源编译从 `build.rs` 拆到新文件 `crates/uninstaller-app/build_support.rs`（用 `include!` 展开，两边均 ≤200 行：build.rs 139 行、build_support.rs 104 行）；③ 新增回退路径「自建 `windres` 调用 → `cargo:rustc-link-arg`」，由 `RC_WINDRES`（缺省查 PATH）与 `RC_PREPROCESSOR`（如 `cl.exe /EP`）驱动，皆缺时才告警跳过。**实测**：B1 产物 10 908 672 B、sha256 `d9b9dc99…b4610`，二进制内命中 `level="requireAdministrator"`；B3 便携产物同尺寸、sha256 `8251622f…5965a`，命中 `level="asInvoker"`；`.rsrc` 段 0x5068（`objdump -h` 核）。顺带发现 `windres` 缺 GCC 预处理器，故用 `cl.exe /EP /nologo` 作 `--preprocessor`；`windres` 生成的 COFF 对象 `link.exe` 与 `rust-lld` 均接受。门禁复跑：fmt 0、clippy 0、test（app 50 / core 90 / platform 18）全绿。
 13. **构建矩阵其余项**：B2/B4（i686）仍报 `LNK2001: 无法解析的外部符号 _memcpy`，根因是 MSVC 未装 `lib\x86`；`--features sqlite` 加 `CC=cl.exe` 后仍报 `sqlite3.c(356): fatal error C1034: stdarg.h`（缺 UCRT/SDK 头）；B3 的「便携 zip 含 `portable.flag`」打包物尚未产出（随 M5 打包脚本）。明细写 `docs/QA-PLAN.md` §3.3 与 `docs/TASKS.md` T16。
-14. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
+14. **便携模式数据根解析（FR-12 缺口补齐）**：原先 `WindowsProvider::new()` 恒用 `%LOCALAPPDATA%\rust-uninstaller`，B3 便携版也会往用户目录写。新增 `crates/uninstaller-platform/src/paths.rs`：`resolve_data_root(exe_dir, local_app_data)` 按「`portable.flag` 是文件 → 同级 `data` 是目录 → 安装默认」三层判定，返回 `DataRoot { path, mode }`（`RunMode::{Installed,Portable}`），纯函数可测（4 用例：无标记 / 标记文件 / `data` 目录 / 同名文件不算目录）；`windows_impl` 改为 `resolve_data_root(&exe_dir(), &local_app_data)`，`exe_dir()` 取 `current_exe().parent()`（失败退回 `.`）。platform 测试 18→22 passed。**端到端**（放 `portable.flag` 后退出写 `<exe_dir>\data\config.json`）待 GUI 冒烟复跑。
+15. **未改动**：`VERSION`（`0.1.0`）、README 版本徽章与页脚、`CHANGELOG.md` 的 `[0.1.0]` 小节、`PROMPT.md`。M1 期间不升版，T16 门禁通过后统一升 `0.2.0`。
 
 ---
 
@@ -111,6 +112,9 @@ A6 客户区截图 1100×720：① 正常启动 → 主界面正常（353 行数
 | `docs/TASKS.md` | 修改：T15/T16 状态与判据实测记录（含构建矩阵实测） |
 | `crates/uninstaller-app/build_support.rs` | 新增：`render_rc`（含 `1 24` manifest 资源）、`version_tuple`、`embed_resources`、`windres_embed` 回退、`which` |
 | `crates/uninstaller-app/build.rs` | 修改：资源渲染/编译移入 `build_support.rs`（`include!`），本文件 139 行 |
+| `crates/uninstaller-platform/src/paths.rs` | 新增：`resolve_data_root`（便携 `portable.flag`/`data` 判定）+ 4 单测 |
+| `crates/uninstaller-platform/src/windows_impl.rs` | 修改：数据根改走 `resolve_data_root(&exe_dir(), &local_app_data)`，新增 `exe_dir()` |
+| `crates/uninstaller-platform/src/lib.rs` | 修改：挂出 `pub mod paths` |
 | `docs/STATE.md` | 修改：重写为 T15 轮（本文件） |
 | `CHANGELOG.md` | 修改：`[Unreleased]` 增补 T15 新增/变更条目，修正 `config_io` 语言用例条目被截断的畸形行 |
 

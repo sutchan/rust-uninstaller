@@ -13,6 +13,7 @@
 
 ### 新增
 
+- 新增运行形态与数据根解析 `crates/uninstaller-platform/src/paths.rs`（FR-12 / §6.5）：`resolve_data_root(exe_dir, local_app_data)` 按「`portable.flag` 是文件 → exe 同级 `data` 是目录 → 安装默认」三层判定，返回 `DataRoot { path, mode }`（`RunMode::{Installed, Portable}`），纯函数 + 4 个单测（无标记 / 标记文件 / `data` 目录 / 同名普通文件不算目录）；`WindowsProvider::new()` 改用 `resolve_data_root(&exe_dir(), &local_app_data)`，`exe_dir()` 取 `current_exe().parent()`（失败退回当前目录）。此前便携版也会写 `%LOCALAPPDATA%`，属功能缺口。
 - 新增语义 id 登记表审计 `crates/uninstaller-app/src/ui/tests_ids.rs`（QG-06）：`ids::ALL` 33 项唯一且与 §10 一致、`M1_IMPLEMENTED` 为 `ALL` 子集、`M1_IMPLEMENTED` 的每个 id 在 `src/ui` 渲染代码中真实出现（字面量或 `ids::常量` 双通道）。
 - 新增主题 token 与对比度复核 `crates/uninstaller-app/src/ui/theme.rs`（T16 的 TC-THEME-005）：16 个 token 表（明/暗两套，值与 `docs/UI-UX-SPEC.md` §7.1 对齐）、`parse_hex`、WCAG `relative_luminance`/`contrast_ratio`（测试期）与 `apply`（把 token 写入 `ctx.global_style()`，幂等、不改布局间距），`ui/shell.rs` 首行接线；单测 `ui/tests_theme.rs` 5 个用例守卫阈值（文本 ≥4.5、`border.strong` ≥3、`border.default` 装饰性 ≥1.3）。复核结论：文本 12 组全达标；`border.strong` 由 `#B4B9C1`/`#4A525E` 加深为 `#7F858F`/`#7A8290` 以达 3:1，`border.default` 判为装饰性 hairline。
 - 新增 OpenGL 能力探测 `crates/uninstaller-platform/src/gl.rs`（T15）：`parse_gl_version(raw)` 从 `glGetString(GL_VERSION)` 原文（如 `4.6.0 NVIDIA 512.15`）取 `(major, minor)`，`supports_required(major, minor)` 以 `MIN_MAJOR = 2` 为门槛；带 3 个单测（含 `1.1.0` 判为不可用）。

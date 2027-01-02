@@ -2,7 +2,8 @@
 //! Windows 平台提供者（`PlatformProvider` / `AppSourceProvider` / `IconProvider`）。
 //!
 //! 能力在构造时**逐项运行时探测**（ADR-010，不比较版本号字符串）；
-//! 系统路径取自进程环境变量，数据根与图标缓存目录位于 `%LOCALAPPDATA%\rust-uninstaller` 下。
+//! 系统路径取自进程环境变量；数据根按运行形态解析（便携模式 `<exe_dir>\data`，
+//! 安装模式 `%LOCALAPPDATA%\rust-uninstaller`，见 `paths` 与 `docs/ARCHITECTURE.md` §6.5）。
 
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -42,6 +43,14 @@ impl Default for WindowsProvider {
     }
 }
 
+/// 当前进程可执行文件所在目录（取不到时退回当前目录）。
+fn exe_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
 impl WindowsProvider {
     /// 探测能力并组装系统路径与数据根。
     #[must_use]
@@ -59,7 +68,7 @@ impl WindowsProvider {
             .unwrap_or_else(|| PathBuf::from(r"C:\Users\Default\AppData\Roaming"));
         let local_app_data = env_path("LOCALAPPDATA")
             .unwrap_or_else(|| PathBuf::from(r"C:\Users\Default\AppData\Local"));
-        let data_root = local_app_data.join("rust-uninstaller");
+        let data_root = crate::paths::resolve_data_root(&exe_dir(), &local_app_data).path;
         Self {
             clock: SystemClock,
             paths: SystemPaths {
